@@ -42,7 +42,7 @@ algorithm are also discussed.
 -Permanent Zoom link for the whole semester is https://uio.zoom.us/my/mortenhj
 
 
-## January 19-23, 2026. Overview of first week, Basic Notions of Quantum Mechanics
+## January 18-22, 2026. Overview of first week, Basic Notions of Quantum Mechanics
 - Definitions, Linear Algebra reminder, Hilbert Space, Operators on Hilbert Spaces, Composite Systems
   - Definitions
   - Mathematical notation, Hilbert spaces and operators
@@ -53,7 +53,7 @@ algorithm are also discussed.
   - Teaching material in different formats at https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/pub/week1
   - _Reading recommendation_: Scherer chapter 2 and/or Hidary chapter 12
 
-## January 26 - January 30, 2026. Composite Systems and Tensor Products
+## January 25 - January 29, 2026. Composite Systems and Tensor Products
   - Spectral decomposition and measurements
   - Density matrices
   - Entanglement, pure and mixed states
@@ -62,13 +62,13 @@ algorithm are also discussed.
   - Video of lecture at https://youtu.be/KgMw2lC-oJY
   - Whiteboard notes at https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/HandWrittenNotes/2026/Lectureweek2.pdf
 
-## February 2-6, 2026. Density matrices and Measurements
+## February 1-5, 2026. Density matrices and Measurements
   - Density matrices, entanglement and entropies
   - Video of lecture at https://youtu.be/xkbXx6XIlvU
   - Whiteboard notes at https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/HandWrittenNotes/2026/Lectureweek3.pdf 
   - Teaching material in different formats at https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/pub/week3  
 
-## February 9-13, 2026. Entanglement and entropies
+## February 8-12, 2026. Entanglement and entropies
   - Reminder from last week on entanglement, density matrices and entropies
   - One-qubit and two-qubit gates, background and realizations
   - Simple Hamiltonian systems and getting started with the first project
@@ -77,7 +77,7 @@ algorithm are also discussed.
   - Video of lecture at https://youtu.be/4Ew5UNHnsdM
   - Whiteboard notes at https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/HandWrittenNotes/2026/Lectureweek4.pdf
   
-## February 16-20, 2026. Getting started with the VQE algorithm
+## February 15-19, 2026. Getting started with the VQE algorithm
   - Quantum gates and operations and simple quantum algorithms
   - Discussion of the VQE algorithm and discussions of project 1
   - Simple one-qubit and two-qubit Hamiltonians
@@ -87,7 +87,7 @@ algorithm are also discussed.
   - _Reading recommendation_: For the discussion of one-qubit, two-qubit and other gates, sections 2.6-2.11, 3.1-3.4 and 6.11.1-.6.11.3 of Hundt's book Quantum Computing for Programmers, contain most of the relevant information.
 
 
-## February 23-27, 2026. Implementing the VQE with measurements and evaluation of gradients
+## February 22-26, 2026. Implementing the VQE with measurements and evaluation of gradients
   - VQE and adaptive VQE, Variational Quantum Eigensolver and discussion of codes
   - Simulations of  of Hamiltonians, focus on the one- and two-qubit Hamiltonians
   - Start discussions of Lipkin model
@@ -95,14 +95,14 @@ algorithm are also discussed.
   - Whiteboard notes at https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/HandWrittenNotes/2026/Lectureweek6.pdf
   - Teaching material in different formats at https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/pub/week6
 
-##  March 2-6, 2026. VQE for two-qubit systems and the Lipkin model
+##  March 1-5, 2026. VQE for two-qubit systems and the Lipkin model
   - Implementing the VQE algorithm for the two-qubit and Lipkin-model Hamiltonians.
   - Video of lecture at https://youtu.be/g-hKlUYxfcw
   - Whiteboard notes at https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/HandWrittenNotes/2026/Lectureweek7.pdf
   - Teaching material in different formats at https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/pub/week7
 
 
-##  March 9-13, 2026. Solving quantum mechanical problems
+##  March 8-12, 2026. Solving quantum mechanical problems
   - Lipkin model and VQE
   - Jordan-Wigner transformation and other Hamiltonians as examples
   - Start discussion of Quantum Fourier Transforms
@@ -112,13 +112,14 @@ algorithm are also discussed.
   - Whiteboard notes at https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/HandWrittenNotes/2026/Lectureweek8.pdf
 
 
-## March 16-20, 2026. Discussions of project 1 and start discussion of Quantum Fourier transofrms
+## March 15-19, 2026. Discussions of project 1 and start discussion of Quantum Fourier transofrms
   - Quantum Fourier transforms
   - Lab/exercise session: Discussion of project 1 and work on finalizing project 1
   - Teaching material in different formats at https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/pub/week9
   - Video of lecture at https://youtu.be/qQw4zme7LyI
   - Whiteboard notes at https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/HandWrittenNotes/2026/Lectureweek9.pdf
 
+## March 22 - 27, 2026, Public holiday in Norway no classes
 
 ## March 23-27, 2026
   - Quantum Fourier Transforms, algorithm and implementation
@@ -128,7 +129,7 @@ algorithm are also discussed.
   - Video of lecture at https://youtu.be/hNiFE2OWdIg
   - Whiteboard notes at https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/HandWrittenNotes/2026/Lectureweek10.pdf
 
-## March 30 - April 3, 2026, Public holiday in Norway no classes
+
 
 ## April 6-10, 2026
   - Finalizing the QPE discussions, with codes and formalism
