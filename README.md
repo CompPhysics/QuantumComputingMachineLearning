@@ -14,7 +14,7 @@ During the spring semester of 2026 we have discussed for example quantum machine
 quantum neural networks, quantum support vector machines, quantum Boltzmann
 machines and the QAOA algorithm. Fault-tolerant algorithms like
 quantum Fourier transforms, quantum phase estimation and the HHL
-algorithm are also discussed.
+algorithm are also discussed. This is also a possibility during spring 2027.
 
 ###  Lecture notes
 - Book 1, first half on _Quantum Computing_ at https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureBooks/Part1/Book1/Book1.pdf and  see https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureBooks/Part1/JupyterBook/_build/html/index.html for the companion jupyter-book
