@@ -17,10 +17,10 @@ quantum Fourier transforms, quantum phase estimation and the HHL
 algorithm are also discussed. This is also a possibility during spring 2027.
 
 ###  Lecture notes in PDF format, as a Jupyter-book, programs, and weekly material 
-- Lecture notes in PDF format
-- Lecture notes as Jupyter-book
-- Programs for each chapter of the lecture notes
-- Weekly material, see also schedule below
+- [Lecture notes in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf)
+- [Lecture notes as Jupyter-book](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/Notebooks) (notebooks for each chapter and the files needed for building the Jupyter-book)
+- [Programs for each chapter of the lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/BookPrograms)
+- [Weekly material](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides) (slides and Jupyter notebook for each week), see also schedule below
 
 ### Other textbooks used:
 - Maria Schuld and Francesco Petruccione, Machine Learning with Quantum Computers, see https://link.springer.com/book/10.1007/978-3-030-83098-4
@@ -43,82 +43,125 @@ algorithm are also discussed. This is also a possibility during spring 2027.
 -Permanent Zoom link for the whole semester is https://uio.zoom.us/my/mortenhj
 
 ## Week 1, Thursday January 21, 2027. Overview of first week, Basic Notions of Quantum Mechanics
-- Definitions, Linear Algebra reminder, Hilbert Space, Operators on Hilbert Spaces, Composite Systems
-  - Definitions
-  - Mathematical notation, Hilbert spaces and operators
-  - Description of Quantum Systems and one-qubit systems 
-  - States in Hilbert Space, pure and mixed states
-  - _Reading recommendation_: Scherer chapter 2 and/or Hidary chapter 12
+  - Practicalities, why quantum computing and quantum computing in a nutshell
+  - Linear algebra reminder, Dirac notation, basis states and operators
+  - Composite systems and tensor products
+  - Measurements, operators and unitary transformations
+  - Getting started with Qiskit and the QDK: installation and one- and two-qubit gates
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week1/week1.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week1/week1.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 1, sections 2.1 and 2.2.1-2.2.5 of chapter 2, sections A.2-A.4 of appendix A (Qiskit and the QDK) and section B.2 of appendix B. See also Scherer chapter 2 and/or Hidary chapter 12
 
-## Week 2, Thursday January 28, 2027. Composite Systems and Tensor Products
-  - Spectral decomposition and measurements
-  - Density matrices
-  - Entanglement, pure and mixed states
-  - _Reading recommendation_: Scherer chapter 2 and sections 3.1-3.3. Hundt, Quantum Computing for Programmers, chapter 2.1-2.5. Hundt's text is relevant for the programming part where we build from scratch the ingredients we will need.
+## Week 2, Thursday January 28, 2027. Composite Systems and Tensor Products: Measurements, Density Matrices and Entanglement
+  - Hermitian operators and the spectral decomposition
+  - The Bloch sphere
+  - Measurements
+  - Density matrices, pure and mixed states
+  - Two qubits and entanglement
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week2/week2.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week2/week2.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 2, sections 2.2.6, 2.3, 2.4, 2.5.1 and 2.6.1-2.6.3. See also Scherer chapter 2 and sections 3.1-3.3 and Hundt, Quantum Computing for Programmers, chapter 2.1-2.5. Hundt's text is relevant for the programming part where we build from scratch the ingredients we will need.
 
-## Week 3, Thursday February 4, 2027. Density matrices and Measurements
-  - Density matrices, entanglement and entropies
+## Week 3, Thursday February 4, 2027. Density Matrices and Measurements: Entanglement and Entropies
+  - The Bell states and their density matrices
+  - Pure and mixed states, reduced density matrices and the partial trace
+  - Classical entropy and the von Neumann entropy
+  - Entanglement entropy, with codes
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week3/week3.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week3/week3.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 2, sections 2.5.1-2.5.2, 2.6.1-2.6.3 and 2.6.5. See also Olivares chapter 2 and/or Scherer chapter 2, and Hundt chapter 2 for the programming part
 
-## Week 4, Thursday February 11, 2027. Entanglement and entropies
+## Week 4, Thursday February 11, 2027. Quantum Gates, Circuits and Hamiltonians as Pauli Strings
   - Reminder from last week on entanglement, density matrices and entropies
-  - One-qubit and two-qubit gates, background and realizations
-  - Simple Hamiltonian systems and getting started with the first project
-  - _Reading recommendation_: For the discussion of one-qubit, two-qubit and other gates, sections 2.6-2.11 and 3.1-3.4 of Hundt's book Quantum Computing for Programmers, contain most of the relevant information.
-  
-## Week 5, Thursday February 18, 2027. Getting started with the VQE algorithm
-  - Quantum gates and operations and simple quantum algorithms
-  - Discussion of the VQE algorithm and discussions of project 1
-  - Simple one-qubit and two-qubit Hamiltonians
-  - _Reading recommendation_: For the discussion of one-qubit, two-qubit and other gates, sections 2.6-2.11, 3.1-3.4 and 6.11.1-.6.11.3 of Hundt's book Quantum Computing for Programmers, contain most of the relevant information.
+  - The Schmidt decomposition
+  - One-qubit and two-qubit gates and circuits
+  - Rewriting a Hamiltonian matrix in terms of Pauli strings, with a 2x2 and a 4x4 matrix as examples, and getting started with the first project
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week4/week4.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week4/week4.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), sections 2.6.4, 2.7, 2.8 and 2.10 of chapter 2, section 3.7.1 of chapter 3 and sections A.5.1-A.5.3 of appendix A. For the discussion of one-qubit, two-qubit and other gates, see also sections 2.6-2.11 and 3.1-3.4 of Hundt's book Quantum Computing for Programmers
 
-## Week 6, Thursday February 25, 2027. Implementing the VQE with measurements and evaluation of gradients
-  - VQE and adaptive VQE, Variational Quantum Eigensolver and discussion of codes
-  - Simulations of  of Hamiltonians, focus on the one- and two-qubit Hamiltonians
-  - Start discussions of Lipkin model
+## Week 5, Thursday February 18, 2027. The Variational Quantum Eigensolver (VQE)
+  - The variational principle and the VQE algorithm, parametrized circuits
+  - Measurements of Pauli strings with shots and why we measure on all qubits
+  - Gradients and the parameter-shift rule
+  - The VQE for the one-qubit (2x2) and the two-qubit (4x4) Hamiltonians from last week
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week5/week5.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week5/week5.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 6, sections 6.1-6.4, 6.5.1, 6.5.3 and 6.6, section 3.8.4 of chapter 3 and section A.5 of appendix A. See also section 6.11 of Hundt's book Quantum Computing for Programmers
 
-## Week 7, Thursday March 4, 2027. VQE for two-qubit systems and the Lipkin model
-  - Implementing the VQE algorithm for the two-qubit and Lipkin-model Hamiltonians.
+## Week 6, Thursday February 25, 2027. The Lipkin Model with the VQE and the ADAPT-VQE
+  - The Lipkin model and its Hamiltonian rewritten in terms of Pauli strings
+  - Circuits from exponentials of Pauli strings
+  - Measurements on all qubits
+  - The VQE for the Lipkin model with two and four particles
+  - The ADAPT-VQE algorithm
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week6/week6.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week6/week6.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 3, sections 3.3.1, 3.5.4, 3.7.4, 3.8.1 and 3.8.4, and chapter 6, sections 6.3, 6.4, 6.5.3, 6.7.1-6.7.2 and 6.8
 
-## Week 8, Thursday March 11, 2027. Solving quantum mechanical problems
-  - Lipkin model and VQE
-  - Jordan-Wigner transformation and other Hamiltonians as examples
-  - Start discussion of Quantum Fourier Transforms
+## Week 7, Thursday March 4, 2027. The Pairing Model with the VQE and the ADAPT-VQE
+  - From fermions to qubits, the Jordan-Wigner transformation
+  - The pairing model and its Hamiltonian rewritten in terms of Pauli strings
+  - Circuits which conserve the number of pairs and measurements on all qubits
+  - The VQE and the ADAPT-VQE for the pairing model with four levels
+  - Hardware-efficient circuits and barren plateaus
+  - The VQE with noisy shots
+  - Summary of the VQE and its family of methods (weeks 5-7), material for the first midterm
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week7/week7.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week7/week7.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 3, sections 3.3.2, 3.6.3, 3.7 (with 3.7.2 and 3.7.4) and 3.8.3-3.8.5, chapter 6, sections 6.3.2, 6.4.1, 6.5.2-6.5.4, 6.7.1-6.7.2 and 6.8, and section A.6 of appendix A
+
+## Week 8, Thursday March 11, 2027. Quantum Fourier Transforms
+  - Quantum Fourier transforms, from the discrete Fourier transform to the quantum Fourier transform
   - Lab/exercise session: work on project 1
+  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week8](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week8)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, sections 5.1 and 5.2
 
-## Week 9, Thursday March 18, 2027. Discussions of project 1 and start discussion of Quantum Fourier transforms
-  - Quantum Fourier transforms
+## Week 9, Thursday March 18, 2027. Quantum Fourier Transforms and Quantum Phase Estimation
+  - Quantum Fourier Transforms, algorithm and implementation
+  - Quantum phase estimation (QPE) algorithm
+  - Setting up circuits for QFTs and the QPE and discussion of codes
   - Lab/exercise session: Discussion of project 1 and work on finalizing project 1
+  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week9](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week9)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, sections 5.2 and 5.3
 
 ## Thursday March 25, 2027. Maundy Thursday (Easter break), public holiday in Norway, no classes
 
-## Week 10, Thursday April 1, 2027
-  - Quantum Fourier Transforms, algorithm and implementation
-  - Quantum phase estimation (QPE) algorithm
-  - Setting up circuits for QFTs and the QPE  and discussion of codes
-
-## Week 11, Thursday April 8, 2027
+## Week 10, Thursday April 1, 2027. Quantum Phase Estimation and the HHL Algorithm
   - Finalizing the QPE discussions, with codes and formalism
   - The HHL algorithm for solving linear algebra problems
+  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week10](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week10)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, sections 5.3-5.6 (QPE) and 5.7 (HHL)
 
-## Week 12, Thursday April 15, 2027
+## Week 11, Thursday April 8, 2027. The HHL Algorithm
   - The HHL algorithm, codes and algorithms
+  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week11](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week11)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, section 5.7, and sections B.2 and B.3 of appendix B
 
-## Week 13, Thursday April 22, 2027. Quantum Machine Learning
+## Week 12, Thursday April 15, 2027. The Quantum Approximate Optimization Algorithm (QAOA)
   - QAOA algorithm and implementation
+  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week12](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week12)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 10 and section 6.9 of chapter 6
+
+## Week 13, Thursday April 22, 2027. QAOA and Quantum Machine Learning
+  - First lecture: QAOA algorithm and implementation, continued from previous week
+  - Second lecture: start of quantum machine learning
+  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week13](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week13)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 10 (QAOA) and chapter 8 (introduction to quantum machine learning)
 
 ## Week 14, Thursday April 29, 2027. Quantum machine learning
-  - Basics of quantum machine learning (QML) 
+  - Basics of quantum machine learning (QML)
   - Quantum neural networks (QNN) and links to QAOA and other methods
-  
+  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week14](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week14)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapters 8 and 11 and section A.7 of appendix A
+
 ## Thursday May 6, 2027. Ascension Day, public holiday in Norway, no classes
 
 ## Week 15, Thursday May 13, 2027. Quantum Machine Learning
   - Quantum neural networks and Quantum Physics Informed Neural Networks (QPINNs)
   - Solving differential equations with QPINNs
+  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week15](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week15)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 11, with section 11.8 on physics-informed quantum neural networks
 
 ## Week 16, Thursday May 20, 2027
   - Quantum neural networks and quantum Boltzmann machines
-  
+  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week16](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week16)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapters 11 and 12
 
 ## Week 17, Thursday May 27, 2027
   - Quantum Boltzmann machines (continued from previous week) and summary of course and discussion of and work on project 2
+  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week17](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week17)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapters 12 and 14
