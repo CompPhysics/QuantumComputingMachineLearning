@@ -16,9 +16,11 @@ machines and the QAOA algorithm. Fault-tolerant algorithms like
 quantum Fourier transforms, quantum phase estimation and the HHL
 algorithm are also discussed. This is also a possibility during spring 2027.
 
-###  Lecture notes
-- Book 1, first half on _Quantum Computing_ at https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureBooks/Part1/Book1/Book1.pdf and  see https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureBooks/Part1/JupyterBook/_build/html/index.html for the companion jupyter-book
-- Book 2, second half of semester on _Quantum Machine Learning_ at https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureBooks/Part2/Book2/QMLBook.pdf and  see https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureBooks/Part2/JupyterBook/_build/html/index.html for the companion jupyter-book
+###  Lecture notes in PDF format, as a Jupyter-book, programs, and weekly material 
+- Lecture notes in PDF format
+- Lecture notes as Jupyter-book
+- Programs for each chapter of the lecture notes
+- Weekly material, see also schedule below
 
 ### Other textbooks used:
 - Maria Schuld and Francesco Petruccione, Machine Learning with Quantum Computers, see https://link.springer.com/book/10.1007/978-3-030-83098-4
