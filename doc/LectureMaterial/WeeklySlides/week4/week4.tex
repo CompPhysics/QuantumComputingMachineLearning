@@ -1,0 +1,1259 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 4, Thursday February 11, 2027
+%%  Quantum gates, circuits and Hamiltonians as Pauli strings
+%%  Sources: doc/src/week4/week4.do.txt (2026) of the course repository, and chapters 2 and 3
+%%  and Appendix A.5 of the lecture notes.  The notebook
+%%  week4.ipynb is generated from this file with ../beamer_to_notebook.py; edit this file,
+%%  not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 4: Gates, circuits and Pauli strings]{Quantum Gates, Circuits and Hamiltonians as Pauli Strings}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{February 11, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item revisited the Bell states and their density matrices, which are pure, $\rho^2=\rho$
+  \item used the reduced density matrix $\rho_A=\mathrm{Tr}_B\,\rho_{AB}$ to describe measurements on one qubit
+  \item introduced the Shannon entropy as a measure of classical uncertainty
+  \item introduced the von Neumann entropy $S(\rho)=-\mathrm{Tr}\left(\rho\log_2\rho\right)$ and, for a pure state of two systems, the entanglement entropy $S(\rho_A)$
+\end{enumerate}
+\end{block}
+Today we close the discussion of entanglement with the Schmidt decomposition. Thereafter we turn to gates and circuits, and to how a Hamiltonian matrix is rewritten in terms of Pauli matrices. This is the starting point for the variational quantum eigensolver, the topic of the next three weeks.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday February 11, 10.15--12}
+\begin{enumerate}
+  \item Reminder on density matrices and entropies, and the Schmidt decomposition
+  \item One-qubit gates: Pauli, Hadamard and phase gates, and rotations
+  \item Two-qubit gates and circuits: controlled gates, CNOT and SWAP
+  \item From a Hamiltonian matrix to a sum of Pauli strings: the basic steps
+  \item A $2\times 2$ matrix (one qubit) and a $4\times 4$ matrix (two qubits) written as Pauli strings
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday February 11, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides) follow up the lecture: four theoretical and two computational exercises. They are also the first steps of the first project
+  \item Run the notebook of the week, \texttt{week4.ipynb}; its functions are a starting point for your own code
+\end{itemize}
+\end{block}
+\begin{block}{The coming weeks}
+Weeks 5, 6 and 7 are dedicated to the variational quantum eigensolver (VQE) and its adaptive version: the two matrices of today in week 5, the Lipkin model in week 6 and the pairing model in week 7.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Textbooks}
+\begin{itemize}
+  \item Hundt, Quantum Computing for Programmers, sections 2.6--2.11 and 3.1--3.4, for one-qubit, two-qubit and other gates
+  \item Nielsen and Chuang, Quantum Computation and Quantum Information, sections 2.5 (Schmidt decomposition) and 4.2--4.3 (gates)
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Section 2.6.4 (Schmidt decomposition) and Sections 2.7 and 2.8 (gates and circuits)
+  \item Section 2.10 (a first Hamiltonian: the two-level system) and Section 3.7.1 (Pauli strings and Pauli sums)
+  \item Appendix A.5.1--A.5.3: from a matrix to Pauli strings, with the $2\times 2$ and the $4\times 4$ matrices of today
+  \item Programs: \texttt{pauli.py}, \texttt{gates.py} and \texttt{own\_basics.py}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Reminder from last week}
+%% ============================================================
+
+\begin{frame}{Reminder on density matrices and traces}
+We have the spectral decomposition of a given operator $\bm{A}$ given by
+
+\[
+\bm{A}=\sum_i\lambda_i\vert i \rangle\langle i\vert,
+\]
+with the ONB $\vert i\rangle$ being eigenvectors of $\bm{A}$ and $\lambda_i$ being the eigenvalues. Similarly, an operator which is a function of $\bm{A}$ is given by
+\[
+f(\bm{A})=\sum_if(\lambda_i)\vert i \rangle\langle i\vert.
+\]
+The trace of a product of matrices is cyclic, that is
+\[
+\mathrm{tr}[\bm{ABC}]=\mathrm{tr}[\bm{BCA}]=\mathrm{tr}[\bm{CAB}],
+\]
+and we have also 
+\[
+\mathrm{tr}[\bm{A}\vert \psi\rangle\langle\psi\vert]=\langle\psi\vert\bm{A}\vert\psi\rangle.
+\]
+\end{frame}
+
+\begin{frame}{Definition of the density matrix}
+Using the spectral decomposition we defined also the density matrix as
+\[
+\rho = \sum_i p_i\vert i \rangle\langle i\vert,
+\]
+where the probabilities $p_i$ are the eigenvalues of the density matrix, linked with the ONB $\vert i \rangle$.
+
+The trace of the density matrix is $\mathrm{tr}\rho=1$ and it is invariant under unitary transformations
+$\vert i'\rangle = \bm{U}\vert i\rangle$.
+The unitary transformation of the density matrix gives, with
+$\bm{U}^{\dagger}\bm{U}=\bm{U}\bm{U}^{\dagger}=\bm{I}$,
+\[
+\bm{U}\rho\bm{U}^{\dagger}=\sum_ip_i\bm{U}\vert i\rangle\langle i\vert\bm{U}^{\dagger},
+\]
+and with the unitary transformation it is easy to show that the trace of the transformed density matrix is equal to one,
+\[
+\mathrm{tr}\left[ \bm{U}\rho\bm{U}^{\dagger}\right]=\mathrm{tr}\left[ \bm{U}^{\dagger}\bm{U}\rho\right]=\mathrm{tr}\left[\rho\right]=1.
+\]
+\end{frame}
+
+\begin{frame}{Von Neumann entropy and entanglement entropy}
+Using the density matrix $\rho$, we define the quantum mechanical equivalent of the classical entropy as
+\[
+S=-\mathrm{Tr}[\rho\log_2{\rho}]=-\sum_i p_i\log_2{p_i},
+\]
+where $p_i$ are the eigenvalues of $\rho$. This is the so-called von Neumann entropy.
+
+For a pure state $\vert\psi\rangle$ of a system composed of two parts $A$ and $B$, the entropy of the whole system is zero, while the entropy of the reduced density matrix
+\[
+\rho_A=\mathrm{Tr}_B\left[\vert\psi\rangle\langle\psi\vert\right],
+\]
+the entanglement entropy $S(\rho_A)$, measures how entangled the two parts are. It is zero for a product state and one bit for the Bell states.
+\end{frame}
+
+%% ============================================================
+\section{The Schmidt decomposition}
+%% ============================================================
+
+\begin{frame}{Schmidt decomposition}
+A way to study entanglement is through the so-called Schmidt decomposition,
+which is essentially an application of the
+singular-value decomposition.
+\end{frame}
+
+\begin{frame}{Pure states and Schmidt decomposition}
+The Schmidt decomposition allows us to define a pure state in a
+bipartite Hilbert space composed of systems $A$ and $B$ as
+
+\[
+\vert\psi\rangle=\sum_{i=0}^{d-1}\sigma_i\vert i\rangle_A\vert i\rangle_B,
+\]
+where the amplitudes $\sigma_i$ are real and positive and their
+squared values sum up to one, $\sum_i\sigma_i^2=1$. The states $\vert
+i\rangle_A$ and $\vert i\rangle_B$ form orthonormal bases for systems
+$A$ and $B$ respectively, the amplitudes $\sigma_i$ are the so-called
+Schmidt coefficients and the Schmidt rank $d$ is equal to the number
+of nonzero Schmidt coefficients and is smaller than or equal to the minimum
+dimensionality of system $A$ and system $B$, that is $d\leq
+\mathrm{min}(\mathrm{dim}(A), \mathrm{dim}(B))$.
+\end{frame}
+
+\begin{frame}{Proof of the Schmidt decomposition}
+The proof for the above decomposition is based on the singular-value
+decomposition. To see this, assume that we have two orthonormal basis
+sets for systems $A$ and $B$, respectively. That is we have two ONBs
+$\vert i\rangle_A$ and $\vert j\rangle_B$. We can always construct a
+pure state as
+
+\[ \vert\psi \rangle = \sum_{ij} c_{ij}\vert i\rangle_A\vert
+j\rangle_B,
+\]
+where the coefficients $c_{ij}$ are the overlap coefficients which
+belong to a matrix $\bm{C}$.
+\end{frame}
+
+\begin{frame}{Further parts of the proof}
+If we now assume that the
+dimensionalities of the two subsystems $A$ and $B$ are the same $d$,
+we can always rewrite the matrix $\bm{C}$ in terms of a singular-value
+decomposition with unitary/orthogonal matrices $\bm{U}$ and $\bm{V}$
+of dimension $d\times d$ and a matrix $\bm{\Sigma}$ which contains the
+(diagonal) singular values $\sigma_0\geq \sigma_1 \geq \dots \geq \sigma_{d-1}\geq 0$ as
+
+\[
+\bm{C}=\bm{U}\bm{\Sigma}\bm{V}^{\dagger}.
+\]
+
+Note that the singular values can be organized either as a descending series, as here and in NumPy, or as an ascending series.
+\end{frame}
+
+\begin{frame}{SVD parts in the proof}
+This means we can rewrite the coefficients $c_{ij}$ in terms of the singular-value decomposition
+\[
+c_{ij}=\sum_k u_{ik}\sigma_kv^*_{jk},
+\]
+and inserting this in the definition of the pure state $\vert \psi\rangle$ we have
+
+\[
+\vert\psi \rangle = \sum_{ij} \left(\sum_k u_{ik}\sigma_kv^*_{jk} \right)\vert i\rangle_A\vert j\rangle_B.
+\]
+\end{frame}
+
+\begin{frame}{Slight rewrite}
+We rewrite the last equation as
+
+\[
+\vert\psi \rangle = \sum_{k}\sigma_k \left(\sum_i u_{ik}\vert i\rangle_A\right)\otimes\left(\sum_jv^*_{jk}\vert j\rangle_B\right),
+\]
+which we identify simply as, since the matrices $\bm{U}$ and $\bm{V}$ represent unitary transformations and the states $\vert k\rangle_A=\sum_i u_{ik}\vert i\rangle_A$ and $\vert k\rangle_B=\sum_jv^*_{jk}\vert j\rangle_B$ therefore are orthonormal,
+\[
+\vert\psi \rangle = \sum_{k}\sigma_k \vert k\rangle_A\vert k\rangle_B.
+\]
+\end{frame}
+
+\begin{frame}{Different dimensionalities and entanglement}
+It is straightforward to prove this relation in case systems $A$ and
+$B$ have different dimensionalities.  Once we know the Schmidt
+decomposition of a state, we can immediately say whether it is
+entangled or not. If a state $\psi$ is entangled, then its Schmidt
+decomposition has more than one term. Stated differently, the state is
+entangled if the so-called Schmidt rank is greater than one.
+
+There
+is another important property of the Schmidt decomposition which is
+related to the properties of the density matrices and their trace
+operations and the entropies, see the next slides. These concepts can be studied for example
+with the two-qubit Hamiltonian of the first project, which we meet later in this lecture.
+\end{frame}
+
+\begin{frame}{Schmidt decomposition and the reduced density matrices}
+The other important property of the Schmidt decomposition is its link with the reduced density matrices. With
+$\vert\psi \rangle = \sum_{k}\sigma_k \vert k\rangle_A\vert k\rangle_B$ and orthonormal states on both sides we find
+\[
+\rho_A=\mathrm{Tr}_B\left[\vert\psi\rangle\langle\psi\vert\right]=\sum_k\sigma_k^2\vert k\rangle_A\langle k\vert_A,\qquad
+\rho_B=\mathrm{Tr}_A\left[\vert\psi\rangle\langle\psi\vert\right]=\sum_k\sigma_k^2\vert k\rangle_B\langle k\vert_B.
+\]
+\begin{itemize}
+  \item The Schmidt states are the eigenstates of the reduced density matrices and the squared Schmidt coefficients $\sigma_k^2$ are their eigenvalues
+  \item The two reduced density matrices have the same nonzero eigenvalues, also when $A$ and $B$ have different dimensions
+  \item The entanglement entropy is the same seen from $A$ and from $B$,
+\[
+S(\rho_A)=S(\rho_B)=-\sum_k\sigma_k^2\log_2{\sigma_k^2}.
+\]
+\end{itemize}
+A product state has one Schmidt coefficient, $\sigma_0=1$, and zero entropy.
+\end{frame}
+
+\begin{frame}{Examples with two qubits}
+For two qubits the coefficients $c_{ij}$ of $\vert\psi\rangle=\sum_{ij}c_{ij}\vert ij\rangle$ form a $2\times 2$ matrix
+\[
+\bm{C}=\begin{bmatrix} c_{00} & c_{01}\\ c_{10} & c_{11}\end{bmatrix}.
+\]
+\begin{itemize}
+  \item The Bell state $\vert\Phi^+\rangle=(\vert 00\rangle+\vert 11\rangle)/\sqrt{2}$ has $\bm{C}=\bm{I}/\sqrt{2}$ with the singular values $\sigma_0=\sigma_1=1/\sqrt{2}$: Schmidt rank two and an entropy of one bit
+  \item The product state $\frac{1}{\sqrt{2}}(\vert 0\rangle+\vert 1\rangle)\otimes\vert 1\rangle$ has
+$\bm{C}=\frac{1}{\sqrt{2}}\begin{bmatrix} 0 & 1\\ 0 & 1\end{bmatrix}$, a matrix of rank one with the singular values $1$ and $0$
+  \item The state $\cos\theta\vert 00\rangle+\sin\theta\vert 11\rangle$ of last week is already written as a Schmidt decomposition, with $\sigma_0=\cos\theta$ and $\sigma_1=\sin\theta$ for $0\le\theta\le\pi/4$
+\end{itemize}
+A matrix of rank one has a vanishing determinant: a two-qubit state is a product state if and only if $c_{00}c_{11}-c_{01}c_{10}=0$.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the ingredients from the first weeks}
+\begin{lstlisting}
+import functools
+import itertools
+import os
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.set_printoptions(precision=6, suppress=True)
+os.makedirs("figures", exist_ok=True)
+rng = np.random.default_rng(2027)
+ket0 = np.array([1, 0], dtype=complex)
+ket1 = np.array([0, 1], dtype=complex)
+ket00, ket01 = np.kron(ket0, ket0), np.kron(ket0, ket1)
+ket10, ket11 = np.kron(ket1, ket0), np.kron(ket1, ket1)
+I2 = np.eye(2, dtype=complex)
+X = np.array([[0, 1], [1, 0]], dtype=complex)
+Y = np.array([[0, -1j], [1j, 0]])
+Z = np.array([[1, 0], [0, -1]], dtype=complex)
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)     # the Hadamard matrix
+S = np.array([[1, 0], [0, 1j]])                                 # the phase matrix
+\end{lstlisting}
+In the code \texttt{H} is the Hadamard matrix, as in the first weeks. The Hamiltonian matrices of today are called \texttt{Ham2} and \texttt{Ham4}.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Schmidt decomposition}
+\begin{lstlisting}
+def schmidt(psi, dA, dB):
+    """Schmidt coefficients and Schmidt states of a pure state of the systems A and B."""
+    C = np.asarray(psi).reshape(dA, dB)           # the coefficient matrix c_ij
+    U, sigma, Vh = np.linalg.svd(C)               # C = U Sigma V^dagger
+    return sigma, U, Vh
+
+def entropy(p):
+    """Entropy in bits of a set of probabilities."""
+    p = p[p > 1e-15]
+    return float(-np.sum(p * np.log2(p)) + 0.0)
+
+states = {"Bell state": (ket00 + ket11) / np.sqrt(2),
+          "product state": np.kron(H @ ket0, ket1),
+          "cos|00> + sin|11>": np.cos(np.pi / 8) * ket00 + np.sin(np.pi / 8) * ket11}
+for name, psi in states.items():
+    sigma, U, Vh = schmidt(psi, 2, 2)
+    rebuilt = sum(sigma[k] * np.kron(U[:, k], Vh[k, :]) for k in range(2))
+    assert np.allclose(rebuilt, psi)              # sum_k sigma_k |k>_A |k>_B
+    print(name, sigma, int(np.sum(sigma > 1e-12)), round(entropy(sigma**2), 6))
+\end{lstlisting}
+The columns of $\bm{U}$ are the Schmidt states of $A$ and the rows of $\bm{V}^{\dagger}$ those of $B$. The lines printed give the Schmidt coefficients, the Schmidt rank and the entanglement entropy.
+\end{frame}
+
+%% ============================================================
+\section{One-qubit gates}
+%% ============================================================
+
+\begin{frame}{Gates, the whys and hows}
+In quantum computing it is common to rewrite various unitary
+transformations acting on a given state, in terms of so-called gates
+(one-qubit, two-qubit or more qubit gates). These unitary
+transformations do actually represent specific interactions of the system with the
+environment.
+
+Each such operation is by convention written in terms of gates and a
+chain of such gates represents a circuit. The latter represents then a
+specific set of operations on an initial state in order to perform what we will label
+as experiments.
+
+The aim of the first set of notes this week is to link these gates
+(and thereby circuits) to their respective unitary
+transformation. These unitary transformations represent selected
+physical processes. 
+\end{frame}
+
+\begin{frame}{Quantum gates and quantum circuits}
+Quantum gates are physical actions that are applied to the physical
+system representing the qubits. Mathematically, they are
+complex-valued, unitary matrices which act on the complex-valued
+normalized vectors that represent qubits. As the quantum analog of
+classical logic gates (such as AND and OR), there is a corresponding
+quantum gate for every classical gate; however, there are quantum
+gates that have no classical counterpart. They act on a set of qubits
+and change their state. That is, if $U$ is a quantum gate and
+$\vert q \rangle $ is a qubit, then acting with the gate $U$ on the qubit $\vert q \rangle $
+transforms the qubit as follows:
+
+\[
+\vert q \rangle \overset{U}{\to}U\vert q \rangle .
+\]
+\end{frame}
+
+\begin{frame}{Quantum circuits}
+Quantum circuits are diagrammatic representations of quantum
+algorithms. The horizontal dimension corresponds to time; moving left
+to right corresponds to forward motion in time. They consist of a set
+of qubits $\vert q_n\rangle$ which are stacked vertically on the left-hand
+side of the diagram. Lines, called quantum wires, extend horizontally
+to the right from each qubit, representing its state moving forward in
+time. Additionally, they contain a set of quantum gates that are
+applied to the quantum wires. Gates are applied chronologically, left
+to right.
+\end{frame}
+
+\begin{frame}{Single-qubit gates}
+A single-qubit gate is a physical action that is applied to one
+qubit. It is represented by a unitary $2\times 2$ matrix, which up to a global phase is a matrix $\bm{U}$ from the group $\mathrm{SU}(2)$. Any
+single-qubit gate can be parameterized by three angles $\theta$,
+$\phi$ and $\lambda$ as follows
+\[
+\bm{U}(\theta,\phi,\lambda)=\begin{bmatrix}
+\cos\frac{\theta}{2} & -e^{i\lambda}\sin\frac{\theta}{2}
+\\
+e^{i\phi}\sin\frac{\theta}{2} & e^{i(\phi+\lambda)}\cos\frac{\theta}{2}
+\end{bmatrix}.
+\]
+Acting on $\vert 0\rangle$ it gives the first column,
+\[
+\bm{U}(\theta,\phi,\lambda)\vert 0\rangle=\cos\frac{\theta}{2}\vert 0\rangle+e^{i\phi}\sin\frac{\theta}{2}\vert 1\rangle,
+\]
+the point with the angles $\theta$ and $\phi$ on the Bloch sphere of the second week.
+\end{frame}
+
+\begin{frame}{Widely used gates}
+There are several widely used quantum gates. Perhaps the most famous are
+the Pauli gates, which correspond to the Pauli matrices, together with the identity,
+\[
+\bm{I}=\begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix},\qquad
+\bm{X} =\begin{bmatrix} 0 & 1 \\ 1 & 0\end{bmatrix},\qquad
+\bm{Y}=\begin{bmatrix}0 & -i \\i & 0\end{bmatrix},\qquad
+\bm{Z}=\begin{bmatrix} 1 & 0 \\ 0 & -1\end{bmatrix}.
+\]
+We write $\bm{X}=\sigma_x$, $\bm{Y}=\sigma_y$ and $\bm{Z}=\sigma_z$ from now on. They are Hermitian and unitary, with
+\[
+\bm{X}^2=\bm{Y}^2=\bm{Z}^2=\bm{I},\qquad \bm{X}\bm{Y}=i\bm{Z},\qquad \bm{Y}\bm{Z}=i\bm{X},\qquad \bm{Z}\bm{X}=i\bm{Y},
+\]
+and different Pauli matrices anticommute, $\bm{X}\bm{Y}=-\bm{Y}\bm{X}$.
+\end{frame}
+
+\begin{frame}{Algebra basis}
+The Pauli matrices $\bm{X}$, $\bm{Y}$ and $\bm{Z}$ (multiplied with $i$) form a basis for
+the algebra $\mathfrak{su}(2)$. Exponentiating them will thus give us
+the elements of $\mathrm{SU}(2)$, the group within which all single-qubit gates
+live, up to a global phase.
+
+Together with the identity, the Pauli matrices form a basis for all $2\times 2$ matrices. We use this property below when we rewrite a Hamiltonian matrix in terms of Pauli matrices.
+\end{frame}
+
+\begin{frame}{Exponentiated Pauli gates}
+These exponentiated Pauli gates are called rotation gates
+$R_{\sigma}(\theta)$ because they rotate the quantum state around the
+axis $\sigma=x,y,z$ of the Bloch sphere by an angle $\theta$. They are
+defined as
+\[
+R_x(\theta)=e^{-i\frac{\theta}{2}\bm{X}}=
+\begin{bmatrix}
+\cos\frac{\theta}{2} & -i\sin\frac{\theta}{2} \\
+-i\sin\frac{\theta}{2} & \cos\frac{\theta}{2}
+\end{bmatrix},\qquad
+R_y(\theta)=e^{-i\frac{\theta}{2}\bm{Y}}=
+\begin{bmatrix}
+\cos\frac{\theta}{2} & -\sin\frac{\theta}{2} \\
+\sin\frac{\theta}{2} & \cos\frac{\theta}{2}
+\end{bmatrix},
+\]
+and
+\[
+R_z(\theta)=e^{-i\frac{\theta}{2}\bm{Z}}=\begin{bmatrix}
+e^{-i\theta/2} & 0 \\
+0 & e^{i\theta/2}\end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{More on rotation operators}
+The matrices of the previous slide follow from the property that a Pauli matrix squares to the identity. For $\bm{P}^2=\bm{I}$ the even powers in the series of the exponential function are proportional to $\bm{I}$ and the odd powers to $\bm{P}$, so that
+\[
+e^{-i\frac{\theta}{2}\bm{P}}=\cos{\frac{\theta}{2}}\,\bm{I}-i \sin{\frac{\theta}{2}}\,\bm{P}.
+\]
+This gives
+\[
+R_x(\theta)=\cos{\frac{\theta}{2}}\bm{I}-i \sin{\frac{\theta}{2}}\bm{X},\qquad
+R_y(\theta)=\cos{\frac{\theta}{2}}\bm{I}-i \sin{\frac{\theta}{2}}\bm{Y},\qquad
+R_z(\theta)=\cos{\frac{\theta}{2}}\bm{I}-i \sin{\frac{\theta}{2}}\bm{Z}.
+\]
+The matrix $R_y(\theta)$ is real. Acting on $\vert 0\rangle$ it gives a state with real amplitudes,
+\[
+R_y(\theta)\vert 0\rangle=\cos{\frac{\theta}{2}}\vert 0\rangle+\sin{\frac{\theta}{2}}\vert 1\rangle,
+\]
+which becomes our first variational state next week.
+\end{frame}
+
+\begin{frame}{Any single-qubit gate from three rotations}
+Because the rotations generate $\mathrm{SU}(2)$, any single-qubit gate
+can be decomposed into three rotation gates. Indeed
+\[
+R_z(\phi)R_y(\theta)R_z(\lambda)=
+\begin{bmatrix}
+e^{-i\phi/2} & 0 \\
+0 & e^{i\phi/2}
+\end{bmatrix}
+\begin{bmatrix}
+\cos\frac{\theta}{2} & -\sin\frac{\theta}{2} \\
+\sin\frac{\theta}{2} & \cos\frac{\theta}{2}
+\end{bmatrix}
+\begin{bmatrix}
+e^{-i\lambda/2} & 0 \\
+0 & e^{i\lambda/2}
+\end{bmatrix},
+\]
+which we can rewrite as
+\[
+e^{-i(\phi+\lambda)/2}
+\begin{bmatrix}
+\cos\frac{\theta}{2} & -e^{i\lambda}\sin\frac{\theta}{2}\\
+e^{i\phi}\sin\frac{\theta}{2} & e^{i(\phi+\lambda)}\cos\frac{\theta}{2}
+\end{bmatrix},
+\]
+which is, up to a global phase, equal to the expression for an arbitrary single-qubit gate.
+\end{frame}
+
+\begin{frame}{Hadamard and phase gates, and a change of basis}
+From the first week we have the Hadamard gate and the phase gates
+\[
+\bm{H}=\frac{1}{\sqrt{2}}\begin{bmatrix} 1 & 1 \\ 1 & -1\end{bmatrix},\qquad
+\bm{S}=\begin{bmatrix} 1 & 0 \\ 0 & i\end{bmatrix},\qquad
+\bm{S}^{\dagger}=\begin{bmatrix} 1 & 0 \\ 0 & -i\end{bmatrix},\qquad
+\bm{T}=\begin{bmatrix} 1 & 0 \\ 0 & e^{i\pi/4}\end{bmatrix},
+\]
+with $\bm{H}^2=\bm{I}$, $\bm{S}^2=\bm{Z}$ and $\bm{T}^2=\bm{S}$. The Hadamard gate interchanges the eigenstates of $\bm{Z}$ and $\bm{X}$, and the phase gate takes $\bm{X}$ to $\bm{Y}$,
+\[
+\bm{X}=\bm{H}\bm{Z}\bm{H},\qquad \bm{Z}=\bm{H}\bm{X}\bm{H},\qquad \bm{Y}=\bm{S}\bm{X}\bm{S}^{\dagger}=\bm{S}\bm{H}\bm{Z}\bm{H}\bm{S}^{\dagger}.
+\]
+\begin{block}{Why this matters}
+A quantum computer measures its qubits in the computational basis, the eigenbasis of $\bm{Z}$. With these relations a measurement of $\bm{X}$ or $\bm{Y}$ becomes a measurement of $\bm{Z}$ after one or two extra gates. This is how we measure a Hamiltonian next week.
+\end{block}
+In the slides $\bm{H}$ is the Hadamard gate, while a Hamiltonian is written as $\mathcal{H}$.
+\end{frame}
+
+\begin{frame}[fragile]{Code: single-qubit gates}
+\begin{lstlisting}
+T = np.diag([1, np.exp(1j * np.pi / 4)])
+
+def rotation(P, theta):
+    """exp(-i theta P / 2) for a matrix P with P @ P = I."""
+    return np.cos(theta / 2) * np.eye(len(P)) - 1j * np.sin(theta / 2) * P
+
+def rx(theta):
+    return rotation(X, theta)
+
+def ry(theta):
+    return rotation(Y, theta)
+
+def rz(theta):
+    return rotation(Z, theta)
+
+def u3(theta, phi, lam):
+    """The general single-qubit gate U(theta, phi, lambda)."""
+    c, s = np.cos(theta / 2), np.sin(theta / 2)
+    return np.array([[c, -np.exp(1j * lam) * s],
+                     [np.exp(1j * phi) * s, np.exp(1j * (phi + lam)) * c]])
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: testing the single-qubit gates}
+\begin{lstlisting}
+theta, phi, lam = 0.7, 1.9, -0.4
+for U in (X, Y, Z, H, S, T, rx(theta), ry(theta), rz(theta), u3(theta, phi, lam)):
+    assert np.allclose(U.conj().T @ U, I2)        # every gate is unitary
+
+w, V = np.linalg.eigh(Y)                          # the exponential from the eigenvalues
+assert np.allclose(V @ np.diag(np.exp(-1j * theta * w / 2)) @ V.conj().T, ry(theta))
+
+phase = np.exp(1j * (phi + lam) / 2)              # three rotations and a global phase
+assert np.allclose(phase * rz(phi) @ ry(theta) @ rz(lam), u3(theta, phi, lam))
+assert np.allclose(u3(np.pi / 2, 0, np.pi), H)    # the Hadamard gate
+
+assert np.allclose(H @ Z @ H, X) and np.allclose(H @ X @ H, Z)
+assert np.allclose(S @ H @ Z @ H @ S.conj().T, Y)
+print(ry(np.pi / 2) @ ket0)                       # (|0> + |1>)/sqrt(2)
+print(ry(theta) @ ket0, np.cos(theta / 2), np.sin(theta / 2))
+\end{lstlisting}
+The second test computes the exponential of $\bm{Y}$ from its spectral decomposition, the function of an operator from the second week, and compares with the closed form.
+\end{frame}
+
+%% ============================================================
+\section{Two-qubit gates and circuits}
+%% ============================================================
+
+\begin{frame}{Two-qubit gates}
+A two-qubit gate is a physical action that is applied to two
+qubits. It can be represented by a matrix $U$ from the group
+$\mathrm{SU}(4)$, up to a global phase. One important type of two-qubit gates are controlled gates,
+which work as follows: Suppose $U$ is a single-qubit gate. A
+controlled-$U$ gate ($CU$) acts on two qubits: a control qubit
+$\vert x \rangle $ and a target qubit $\vert y \rangle $. The controlled-$U$ gate
+applies the identity $I$ or the single-qubit gate $U$ to the target
+qubit if the control qubit is in the zero state $\vert 0\rangle$ or the one
+state $\vert 1\rangle$, respectively.
+\end{frame}
+
+\begin{frame}{The controlled-$U$ gate in matrix form}
+The control qubit is not acted
+upon. With $x,y\in\{0,1\}$ this can be represented as
+\[
+CU\vert xy\rangle=\vert x\rangle\otimes \bm{U}^x\vert y\rangle,
+\]
+that is $CU\vert 0y\rangle=\vert 0y\rangle$ and $CU\vert 1y\rangle=\vert 1\rangle\otimes\bm{U}\vert y\rangle$.
+
+It is easier to see in a matrix form.
+It can be written in matrix form by writing it as a sum of
+the two possible cases, each written as a simple tensor product,
+\[
+CU = \vert 0\rangle\langle 0\vert\otimes \bm{I} + \vert 1\rangle\langle 1 \vert \otimes \bm{U}=\begin{bmatrix}
+1 & 0 & 0 & 0 \\
+0 & 1 & 0 & 0 \\
+0 & 0 & u_{00} & u_{01} \\
+0 & 0 & u_{10} & u_{11}
+\end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{The CNOT gate}
+One of the most fundamental controlled gates is the CNOT gate. It is
+defined as the controlled-$X$ gate $CX$. It can be written in matrix form as follows:
+
+\[
+\mathrm{CNOT}=\mathrm{CX}=\begin{bmatrix}
+1 & 0 & 0 & 0 \\
+0 & 1 & 0 & 0 \\
+0 & 0 & 0 & 1 \\
+0 & 0 & 1 & 0
+\end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{The $\mathrm{CX}$ gate acting on the basis states}
+It changes, when operating on a two-qubit state where the first qubit is the control qubit and the second qubit is the target qubit, the states (check this)
+\[
+\mathrm{CX}\vert 00\rangle=\vert 00\rangle,
+\]
+\[
+\mathrm{CX}\vert 10\rangle= \vert 11\rangle,
+\]
+\[
+\mathrm{CX}\vert 01\rangle= \vert 01\rangle,
+\]
+\[
+\mathrm{CX}\vert 11\rangle= \vert 10\rangle,
+\]
+which you can easily see by simply multiplying the above matrix with any of the above states.
+\end{frame}
+
+\begin{frame}{The SWAP gate}
+A widely used two-qubit gate that goes beyond the simple controlled function is the SWAP gate. It swaps the states of the two qubits it acts upon
+
+\[
+\mathrm{SWAP}\vert xy\rangle=\vert yx\rangle,
+\]
+and has the following matrix form
+
+\[
+\mathrm{SWAP}
+=\begin{bmatrix}
+1 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 \\
+0 & 1 & 0 & 0 \\
+0 & 0 & 0 & 1
+\end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{A first circuit: from the computational basis to the Bell states}
+A Hadamard gate on the first qubit followed by a CNOT gate turns the four computational basis states into the four Bell states.
+\begin{center}
+\begin{quantikz}
+\lstick{$\vert a\rangle$} & \gate{H} & \ctrl{1} & \qw \\
+\lstick{$\vert b\rangle$} & \qw & \targ{} & \qw
+\end{quantikz}
+\end{center}
+For $\vert ab\rangle=\vert 00\rangle$ we have
+\[
+\mathrm{CNOT}\left(\bm{H}\otimes \bm{I}\right)\vert 00\rangle = \mathrm{CNOT}\,\frac{1}{\sqrt{2}}\left(\vert 00\rangle+\vert 10\rangle\right)=\frac{1}{\sqrt{2}}\left(\vert 00\rangle+\vert 11\rangle\right)=\vert\Phi^+\rangle,
+\]
+and similarly $\vert 01\rangle\to\vert\Psi^+\rangle$, $\vert 10\rangle\to\vert\Phi^-\rangle$ and $\vert 11\rangle\to\vert\Psi^-\rangle$.
+
+The CNOT gate cannot be written as a tensor product of two single-qubit gates. It creates entanglement, and the single-qubit gates together with the CNOT gate are sufficient to build any unitary transformation on $n$ qubits.
+\end{frame}
+
+\begin{frame}[fragile]{Code: two-qubit gates}
+\begin{lstlisting}
+P0, P1 = np.outer(ket0, ket0.conj()), np.outer(ket1, ket1.conj())     # |0><0| and |1><1|
+
+def controlled(U):
+    """Controlled-U gate with the first (leftmost) qubit as control."""
+    return np.kron(P0, I2) + np.kron(P1, U)
+
+CNOT = controlled(X)
+CNOT10 = np.kron(I2, P0) + np.kron(X, P1)         # control: second qubit, target: first
+SWAP = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]], dtype=complex)
+print(CNOT.real.astype(int))
+for U in (CNOT, CNOT10, SWAP, controlled(ry(0.3))):
+    assert np.allclose(U.conj().T @ U, np.eye(4))
+assert np.allclose(CNOT @ CNOT10 @ CNOT, SWAP)    # three CNOT gates make a SWAP gate
+
+for name, ket in (("00", ket00), ("01", ket01), ("10", ket10), ("11", ket11)):
+    psi = CNOT @ np.kron(H, I2) @ ket             # the circuit of the previous slide
+    sigma, _, _ = schmidt(psi, 2, 2)
+    print(name, psi.real.round(4), round(entropy(sigma**2), 6))
+\end{lstlisting}
+The four states printed are the Bell states $\vert\Phi^+\rangle$, $\vert\Psi^+\rangle$, $\vert\Phi^-\rangle$ and $\vert\Psi^-\rangle$, each with an entanglement entropy of one bit.
+\end{frame}
+
+%% ============================================================
+\section{From a Hamiltonian matrix to Pauli strings}
+%% ============================================================
+
+\begin{frame}{From matrices to operations on qubits}
+So far a Hamiltonian has been a matrix which we diagonalize. A quantum computer does not store a Hamiltonian as a matrix. What it can do is to
+\begin{itemize}
+  \item prepare a state $\vert\psi\rangle$ of its qubits by applying gates to $\vert 00\dots 0\rangle$, and
+  \item measure the qubits in the computational basis, the eigenbasis of the Pauli $\bm{Z}$ matrix of every qubit.
+\end{itemize}
+\begin{block}{Consequence}
+To find the expectation value $\langle\psi\vert\mathcal{H}\vert\psi\rangle$ of a Hamiltonian on a quantum computer, we have to rewrite $\mathcal{H}$ in terms of operators whose expectation values can be measured: tensor products of Pauli matrices, the so-called Pauli strings.
+\end{block}
+This rewriting is the first step of the first project and of most of the algorithms of this course. We start with a $2\times 2$ matrix (one qubit) and continue with a $4\times 4$ matrix (two qubits). Next week the two matrices are our first examples for the variational quantum eigensolver.
+\end{frame}
+
+\begin{frame}{Pauli strings}
+A Pauli string, such as $\bm{XIYZ}$, is a tensor product of Pauli matrices and identity matrices acting on different qubits.
+The Pauli string $\bm{XIYZ}$ is defined as (from qubit zero to qubit three, from left to right)
+\[
+	\bm{XIYZ} \equiv \bm{X}_0 \otimes \bm{I}_1 \otimes \bm{Y}_2 \otimes \bm{Z}_3.
+\]
+For $n$ qubits a Pauli string is a $2^n\times 2^n$ matrix
+\[
+\bm{P}=\sigma_0\otimes\sigma_1\otimes\cdots\otimes\sigma_{n-1},\qquad \sigma_q\in\{\bm{I},\bm{X},\bm{Y},\bm{Z}\}.
+\]
+\begin{itemize}
+  \item There are $4^n$ different strings: $4$ for one qubit and $16$ for two qubits
+  \item Every string is Hermitian and unitary, and its square is the identity. Its eigenvalues are therefore $\pm 1$
+\end{itemize}
+Hamiltonians are rewritten or decomposed in terms of Pauli strings since these can be easily implemented and measured on quantum computers.
+\end{frame}
+
+\begin{frame}{The Pauli strings form a basis}
+For one qubit we have $\mathrm{Tr}[\bm{I}]=2$ and $\mathrm{Tr}[\bm{X}]=\mathrm{Tr}[\bm{Y}]=\mathrm{Tr}[\bm{Z}]=0$. Since the product of two different Pauli matrices is, up to a phase, the third one, we have for $\sigma_a,\sigma_b\in\{\bm{I},\bm{X},\bm{Y},\bm{Z}\}$
+\[
+\mathrm{Tr}[\sigma_a\sigma_b]=2\delta_{ab}.
+\]
+The trace of a tensor product is the product of the traces, $\mathrm{Tr}[\bm{A}\otimes\bm{B}]=\mathrm{Tr}[\bm{A}]\mathrm{Tr}[\bm{B}]$, and for two strings $\bm{P}$ and $\bm{Q}$ on $n$ qubits this gives
+\[
+\mathrm{Tr}[\bm{P}\bm{Q}]=\prod_{q=0}^{n-1}\mathrm{Tr}[\sigma_q\sigma_q']=2^n\delta_{\bm{P}\bm{Q}}.
+\]
+The $4^n$ strings are thus orthogonal with respect to the inner product $\mathrm{Tr}[\bm{A}^{\dagger}\bm{B}]$ of matrices. A $2^n\times 2^n$ matrix has $2^n\times 2^n=4^n$ elements, so that the strings form a basis for all matrices of this dimension.
+\end{frame}
+
+\begin{frame}{The coefficients of a Hamiltonian}
+Every $2^n\times 2^n$ Hamiltonian matrix can thus be written as a weighted sum of Pauli strings,
+\[
+\mathcal{H}=\sum_{\bm{P}}h_{\bm{P}}\,\bm{P},\qquad \bm{P}\in\{\bm{I},\bm{X},\bm{Y},\bm{Z}\}^{\otimes n}.
+\]
+Multiplying with a string $\bm{Q}$ and taking the trace, the orthogonality leaves one term, $\mathrm{Tr}[\bm{Q}\mathcal{H}]=\sum_{\bm{P}}h_{\bm{P}}\mathrm{Tr}[\bm{Q}\bm{P}]=2^nh_{\bm{Q}}$, and we obtain
+\[
+h_{\bm{P}}=\frac{1}{2^n}\mathrm{Tr}\left[\bm{P}\,\mathcal{H}\right].
+\]
+\begin{itemize}
+  \item For a Hermitian matrix all coefficients are real, since $\mathrm{Tr}[\bm{P}\mathcal{H}]^*=\mathrm{Tr}[(\bm{P}\mathcal{H})^{\dagger}]=\mathrm{Tr}[\mathcal{H}\bm{P}]=\mathrm{Tr}[\bm{P}\mathcal{H}]$
+  \item This is the same projection on basis vectors as $c_i=\langle i\vert\psi\rangle$ for a state; the vectors are now matrices
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The basic steps in converting a Hamiltonian matrix}
+\begin{block}{From a matrix to Pauli strings}
+\begin{enumerate}
+  \item \textbf{Dimension.} A register of $n$ qubits has matrices of dimension $2^n\times 2^n$. A matrix whose dimension is not a power of two is embedded in the next one, with extra diagonal elements which place the added states outside the part of the spectrum we study
+  \item \textbf{Basis.} List the $4^n$ Pauli strings on $n$ qubits
+  \item \textbf{Coefficients.} Compute $h_{\bm{P}}=\mathrm{Tr}\left[\bm{P}\,\mathcal{H}\right]/2^n$ for every string
+  \item \textbf{Selection.} Keep the strings with $h_{\bm{P}}\ne 0$
+  \item \textbf{Test.} Sum the strings with their coefficients and compare with the original matrix and its eigenvalues
+  \item \textbf{Measurement.} Sort the strings according to the basis in which they are measured
+\end{enumerate}
+\end{block}
+Two rules reduce the work. A diagonal matrix needs only strings made of $\bm{I}$ and $\bm{Z}$. A real symmetric matrix needs only strings with an even number of $\bm{Y}$ matrices, since $\bm{Y}$ is the only purely imaginary Pauli matrix.
+\end{frame}
+
+\begin{frame}{One qubit: a $2\times 2$ matrix}
+For one qubit there are four strings, $\bm{I}$, $\bm{X}$, $\bm{Y}$ and $\bm{Z}$, and
+\[
+\mathcal{H}=h_I\bm{I}+h_X\bm{X}+h_Y\bm{Y}+h_Z\bm{Z}=
+\begin{bmatrix} h_I+h_Z & h_X-ih_Y \\ h_X+ih_Y & h_I-h_Z\end{bmatrix}.
+\]
+Comparing with a general Hermitian matrix
+\[
+\mathcal{H} = \begin{bmatrix} H_{11} & H_{12} \\ H_{12}^* & H_{22}
+\end{bmatrix},
+\]
+or using $h_{\bm{P}}=\mathrm{Tr}[\bm{P}\mathcal{H}]/2$, we find
+\[
+h_I=\frac{H_{11}+H_{22}}{2},\qquad h_Z=\frac{H_{11}-H_{22}}{2},\qquad h_X=\mathrm{Re}\,H_{12},\qquad h_Y=-\mathrm{Im}\,H_{12}.
+\]
+The identity carries the mean value of the diagonal, $\bm{Z}$ the difference of the diagonal elements and $\bm{X}$ and $\bm{Y}$ the off-diagonal element. A real symmetric matrix has $h_Y=0$.
+\end{frame}
+
+\begin{frame}{Our first Hamiltonian: a one-qubit system}
+We start with a simple $2\times 2$ Hamiltonian matrix, the first Hamiltonian of the first project.
+We define a real and symmetric matrix $\mathcal{H}\in {\mathbb{R}}^{2\times 2}$ and let $\mathcal{H} = \mathcal{H}_0 + \mathcal{H}_I$, where
+\[
+\mathcal{H}_0= \begin{bmatrix} E_1 & 0 \\ 0 & E_2\end{bmatrix},
+\]
+is a diagonal matrix. Similarly,
+\[
+\mathcal{H}_I= \begin{bmatrix} V_{11} & V_{12} \\ V_{21} & V_{22}\end{bmatrix},
+\]
+where $V_{ij}$ represent various interaction matrix elements.
+We can view $\mathcal{H}_0$ as the non-interacting solution
+\[
+       \mathcal{H}_0\vert 0 \rangle =E_1\vert 0 \rangle,\qquad \mathcal{H}_0\vert 1\rangle =E_2\vert 1\rangle,
+\]
+where we have defined the orthogonal computational one-qubit basis states $\vert 0\rangle$ and $\vert 1\rangle$.
+\end{frame}
+
+\begin{frame}{Using Pauli matrices}
+We rewrite $\mathcal{H}$ (and $\mathcal{H}_0$ and $\mathcal{H}_I$) via Pauli matrices, with the coefficients of the previous slides,
+\[
+\mathcal{H}_0 = \mathcal{E} \bm{I} + \Omega \bm{Z}, \quad \mathcal{E} = \frac{E_1
+  + E_2}{2}, \; \Omega = \frac{E_1-E_2}{2},
+\]
+and
+\[
+\mathcal{H}_I = c \bm{I} +\omega_z\bm{Z} + \omega_x\bm{X},
+\]
+with $c = (V_{11}+V_{22})/2$, $\omega_z = (V_{11}-V_{22})/2$ and $\omega_x = V_{12}=V_{21}$.
+We let our Hamiltonian depend linearly on a strength parameter $\lambda$
+\[
+\mathcal{H}=\mathcal{H}_0+\lambda \mathcal{H}_I=\left(\mathcal{E}+\lambda c\right)\bm{I}+\left(\Omega+\lambda\omega_z\right)\bm{Z}+\lambda\omega_x\bm{X},
+\]
+with $\lambda \in [0,1]$, where the limits $\lambda=0$ and $\lambda=1$
+represent the non-interacting (or unperturbed) and fully interacting
+system, respectively. The model is an eigenvalue problem with only
+two available states.
+\end{frame}
+
+\begin{frame}{Selecting parameters}
+Here we set the parameters $E_1=0$,
+$E_2=4$, $V_{11}=-V_{22}=3$ and $V_{12}=V_{21}=0.2$. This gives $\mathcal{E}=2$, $\Omega=-2$, $c=0$, $\omega_z=3$ and $\omega_x=0.2$, and
+\[
+\mathcal{H}=2\bm{I}+\left(3\lambda-2\right)\bm{Z}+0.2\lambda\bm{X},\qquad \mathcal{H}(\lambda=1)=2\bm{I}+\bm{Z}+0.2\bm{X}.
+\]
+With $\mathcal{H}=h_I\bm{I}+h_Z\bm{Z}+h_X\bm{X}$ the eigenvalues are $E_{\pm}=h_I\pm\sqrt{h_Z^2+h_X^2}$, and at $\lambda=1$ the lowest one is $2-\sqrt{1.04}=0.980196$.
+
+The non-interacting solutions represent our computational basis.
+Pertinent to our choice of parameters is that for $\lambda> 2/3$
+the lowest eigenstate is dominated by $\vert 1\rangle$ while the upper
+is dominated by $\vert 0 \rangle$. At $\lambda=1$ the $\vert 0 \rangle$ component of
+the lowest eigenstate is $1\%$, while for $\lambda\leq 0.6$ we have a
+$\vert 0 \rangle$ component of more than $90\%$. At $\lambda=2/3$, where $h_Z=0$, the two basis states are mixed equally. The character of the
+eigenvectors has therefore been interchanged when passing $\lambda=2/3$. The
+value of the parameter $V_{12}$ represents the strength of the coupling
+between the two states.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Pauli decomposition of a matrix}
+\begin{lstlisting}
+PAULI = {"I": I2, "X": X, "Y": Y, "Z": Z}
+
+@functools.lru_cache(maxsize=None)
+def pauli_matrix(label):
+    """Matrix of a Pauli string such as 'ZI'; the leftmost letter acts on qubit 0."""
+    P = np.eye(1, dtype=complex)
+    for letter in label:
+        P = np.kron(P, PAULI[letter])
+    return P
+
+def pauli_decompose(A, tol=1e-12):
+    """The coefficients h_P = Tr(P A)/2^n of a 2^n x 2^n matrix, as {string: h_P}."""
+    n = int(round(np.log2(A.shape[0])))
+    assert A.shape == (2**n, 2**n), "the dimension must be a power of two"
+    hermitian = np.allclose(A, A.conj().T)
+    terms = {}
+    for letters in itertools.product("IXYZ", repeat=n):      # the 4^n strings
+        label = "".join(letters)
+        h = np.trace(pauli_matrix(label) @ A) / 2**n
+        if abs(h) > tol:
+            terms[label] = float(h.real) if hermitian else complex(h)
+    return terms
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: testing the decomposition}
+\begin{lstlisting}
+def pauli_sum(terms):
+    """The matrix sum_P h_P P of a dictionary {string: h_P}."""
+    return sum(h * pauli_matrix(label) for label, h in terms.items())
+
+labels = ["".join(letters) for letters in itertools.product("IXYZ", repeat=2)]
+for P, Q in itertools.product(labels, repeat=2):  # Tr(PQ) = 4 delta_PQ for two qubits
+    trace = np.trace(pauli_matrix(P) @ pauli_matrix(Q))
+    assert np.isclose(trace, 4.0 if P == Q else 0.0)
+
+A = rng.normal(size=(8, 8)) + 1j * rng.normal(size=(8, 8))
+A = A + A.conj().T                                # a random Hermitian matrix, three qubits
+terms = pauli_decompose(A)
+assert np.allclose(pauli_sum(terms), A)           # the test of step 5
+print(len(terms), "strings for a Hermitian 8 x 8 matrix")
+
+B = rng.normal(size=(8, 8))
+B = (B + B.T).astype(complex)                     # a random real symmetric matrix
+terms = pauli_decompose(B)
+assert all(label.count("Y") % 2 == 0 for label in terms)
+print(len(terms), "strings for a real symmetric 8 x 8 matrix")
+\end{lstlisting}
+A Hermitian matrix on three qubits needs all $4^3=64$ strings, a real symmetric one the $36$ strings with an even number of $\bm{Y}$ matrices: the numbers of real parameters of such matrices, $d^2$ and $d(d+1)/2$ for $d=8$.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the $2\times 2$ Hamiltonian}
+\begin{lstlisting}
+def hamiltonian_2x2(lam, E1=0.0, E2=4.0, V11=3.0, V22=-3.0, V12=0.2):
+    """H = H0 + lam * HI of the one-qubit example."""
+    H0 = np.diag([E1, E2])
+    HI = np.array([[V11, V12], [V12, V22]])
+    return (H0 + lam * HI).astype(complex)
+
+Ham2 = hamiltonian_2x2(1.0)
+print(Ham2.real)
+terms2 = pauli_decompose(Ham2)
+print(terms2)                                     # {'I': 2.0, 'X': 0.2, 'Z': 1.0}
+assert np.allclose(pauli_sum(terms2), Ham2)
+
+hI, hZ, hX = terms2["I"], terms2["Z"], terms2["X"]
+exact2 = np.linalg.eigvalsh(Ham2)
+print(exact2, hI - np.hypot(hZ, hX), hI + np.hypot(hZ, hX))
+for lam in (0.5, 0.6, 2 / 3, 1.0):                # the |0> component of the lowest state
+    w, v = np.linalg.eigh(hamiltonian_2x2(lam))
+    print(round(lam, 4), w, round(abs(v[0, 0]) ** 2, 4))
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Two qubits: a $4\times 4$ matrix}
+For two qubits there are sixteen strings, and $h_{\bm{P}}=\mathrm{Tr}[\bm{P}\mathcal{H}]/4$. In the basis $\vert 00\rangle$, $\vert 01\rangle$, $\vert 10\rangle$, $\vert 11\rangle$ they fall in four groups, according to which matrix elements they produce:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Strings & Action & Matrix elements \\
+\midrule
+$\bm{II}$, $\bm{ZI}$, $\bm{IZ}$, $\bm{ZZ}$ & no qubit is flipped & the diagonal \\
+$\bm{IX}$, $\bm{IY}$, $\bm{ZX}$, $\bm{ZY}$ & the second qubit is flipped & $\vert 00\rangle\leftrightarrow\vert 01\rangle$ and $\vert 10\rangle\leftrightarrow\vert 11\rangle$ \\
+$\bm{XI}$, $\bm{YI}$, $\bm{XZ}$, $\bm{YZ}$ & the first qubit is flipped & $\vert 00\rangle\leftrightarrow\vert 10\rangle$ and $\vert 01\rangle\leftrightarrow\vert 11\rangle$ \\
+$\bm{XX}$, $\bm{XY}$, $\bm{YX}$, $\bm{YY}$ & both qubits are flipped & $\vert 00\rangle\leftrightarrow\vert 11\rangle$ and $\vert 01\rangle\leftrightarrow\vert 10\rangle$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+A look at where the nonzero elements of a matrix are tells us which strings can appear. The first string of every group gives equal elements, and the factors $\bm{Z}$ and $\bm{Y}$ distribute signs and phases. As an example,
+\[
+\bm{X}\otimes\bm{X}=\begin{bmatrix} 0 & 0 & 0 & 1\\ 0 & 0 & 1 & 0\\ 0 & 1 & 0 & 0\\ 1 & 0 & 0 & 0\end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{The diagonal part of a two-qubit matrix}
+The four diagonal strings have the diagonal elements
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+ & $\vert 00\rangle$ & $\vert 01\rangle$ & $\vert 10\rangle$ & $\vert 11\rangle$ \\
+\midrule
+$\bm{I}\otimes\bm{I}$ & $1$ & $1$ & $1$ & $1$ \\
+$\bm{Z}\otimes\bm{I}$ & $1$ & $1$ & $-1$ & $-1$ \\
+$\bm{I}\otimes\bm{Z}$ & $1$ & $-1$ & $1$ & $-1$ \\
+$\bm{Z}\otimes\bm{Z}$ & $1$ & $-1$ & $-1$ & $1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+For a diagonal matrix with the elements $\epsilon_{00}$, $\epsilon_{01}$, $\epsilon_{10}$ and $\epsilon_{11}$ the trace formula gives then
+\[
+\epsilon_{II}=\frac{\epsilon_{00}+\epsilon_{01}+\epsilon_{10}+\epsilon_{11}}{4},\qquad
+\epsilon_{ZI}=\frac{\epsilon_{00}+\epsilon_{01}-\epsilon_{10}-\epsilon_{11}}{4},
+\]
+\[
+\epsilon_{IZ}=\frac{\epsilon_{00}-\epsilon_{01}+\epsilon_{10}-\epsilon_{11}}{4},\qquad
+\epsilon_{ZZ}=\frac{\epsilon_{00}-\epsilon_{01}-\epsilon_{10}+\epsilon_{11}}{4},
+\]
+the two-qubit version of the mean value and the difference of the diagonal elements of the one-qubit case.
+\end{frame}
+
+\begin{frame}{Our second Hamiltonian: a two-qubit system}
+The second Hamiltonian of the first project is a $4\times 4$ matrix. In the basis $\vert 00\rangle$, $\vert 01\rangle$, $\vert 10\rangle$, $\vert 11\rangle$ we have again $\mathcal{H}=\mathcal{H}_0+\lambda\mathcal{H}_I$, now with
+\[
+\mathcal{H}=\begin{bmatrix} \epsilon_{00}+\lambda H_z & 0 & 0 & \lambda H_x \\
+                       0  & \epsilon_{01}-\lambda H_z & \lambda H_x & 0 \\
+		       0 & \lambda H_x & \epsilon_{10}-\lambda H_z & 0 \\
+		       \lambda H_x & 0 & 0 & \epsilon_{11} +\lambda H_z \end{bmatrix}.
+\]
+The non-interacting part $\mathcal{H}_0$ is diagonal with the elements $\epsilon_{00}$, $\epsilon_{01}$, $\epsilon_{10}$ and $\epsilon_{11}$. Following the steps above, the diagonal contribution $\pm\lambda H_z$ has the signs of $\bm{Z}\otimes\bm{Z}$ and the off-diagonal elements are those of $\bm{X}\otimes\bm{X}$, so that
+\[
+\mathcal{H}_0=\epsilon_{II}\bm{I}\otimes\bm{I}+\epsilon_{ZI}\bm{Z}\otimes\bm{I}+\epsilon_{IZ}\bm{I}\otimes\bm{Z}+\epsilon_{ZZ}\bm{Z}\otimes\bm{Z},
+\]
+and
+\[
+\mathcal{H}_I=H_z\bm{Z}\otimes\bm{Z}+H_x\bm{X}\otimes\bm{X}.
+\]
+\end{frame}
+
+\begin{frame}{Selecting parameters for the two-qubit system}
+We set $\epsilon_{00}=0$, $\epsilon_{01}=2.5$, $\epsilon_{10}=6.5$ and $\epsilon_{11}=7$, and $H_x=2$ and $H_z=3$. This gives $\epsilon_{II}=4$, $\epsilon_{ZI}=-2.75$, $\epsilon_{IZ}=-0.75$ and $\epsilon_{ZZ}=-0.5$, and
+\[
+\mathcal{H} = 4\,\bm{II} - 2.75\,\bm{ZI} - 0.75\,\bm{IZ} + \left(3\lambda-0.5\right)\bm{ZZ} + 2\lambda\,\bm{XX},
+\]
+five of the sixteen strings.
+\begin{block}{A symmetry}
+The string $\bm{Z}\otimes\bm{Z}$, the parity of the number of qubits in the state $\vert 1\rangle$, commutes with every term. The matrix splits into an even block with the states $\vert 00\rangle$ and $\vert 11\rangle$ and an odd block with $\vert 01\rangle$ and $\vert 10\rangle$, with the lowest eigenvalues
+\[
+E_{\mathrm{even}}=3.5+3\lambda-\sqrt{12.25+4\lambda^2},\qquad
+E_{\mathrm{odd}}=4.5-3\lambda-2\sqrt{1+\lambda^2} .
+\]
+\end{block}
+At $\lambda=0$ the ground state is $\vert 00\rangle$. The two blocks cross at $\lambda=0.4057$, and beyond the crossing the ground state is a superposition of $\vert 01\rangle$ and $\vert 10\rangle$, an entangled state. At $\lambda=1$ we have $E_0=\frac{3}{2}-2\sqrt{2}=-1.328427$.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the $4\times 4$ Hamiltonian}
+\begin{lstlisting}
+def hamiltonian_4x4(lam, eps=(0.0, 2.5, 6.5, 7.0), Hx=2.0, Hz=3.0):
+    """H = H0 + lam * HI of the two-qubit example, in the basis |00>, |01>, |10>, |11>."""
+    HI = Hx * np.kron(X, X) + Hz * np.kron(Z, Z)
+    return np.diag(eps).astype(complex) + lam * HI
+
+Ham4 = hamiltonian_4x4(1.0)
+print(Ham4.real)
+terms4 = pauli_decompose(Ham4)
+print(terms4)             # {'II': 4.0, 'IZ': -0.75, 'XX': 2.0, 'ZI': -2.75, 'ZZ': 2.5}
+assert np.allclose(pauli_sum(terms4), Ham4)
+
+exact4 = np.linalg.eigvalsh(Ham4)
+print(exact4, 1.5 - 2 * np.sqrt(2))               # the lowest eigenvalue is -1.328427
+parity = np.kron(Z, Z)
+assert np.allclose(parity @ Ham4, Ham4 @ parity)  # the symmetry
+
+w, v = np.linalg.eigh(Ham4)
+sigma, _, _ = schmidt(v[:, 0], 2, 2)              # the ground state is entangled
+print(v[:, 0].real.round(6) + 0.0, round(entropy(sigma**2), 4))
+\end{lstlisting}
+The ground state at $\lambda=1$ is, up to a sign, $\cos{(\pi/8)}\vert 01\rangle-\sin{(\pi/8)}\vert 10\rangle$, with an entanglement entropy of $0.60$ bits.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the energy as a sum of expectation values}
+\begin{lstlisting}
+def expectation(psi, terms):
+    """The energy sum_P h_P <psi|P|psi> from the expectation values of the Pauli strings."""
+    return sum(h * np.vdot(psi, pauli_matrix(P) @ psi).real for P, h in terms.items())
+
+w, v = np.linalg.eigh(Ham4)
+ground = v[:, 0]                                  # the exact ground state at lambda = 1
+for label, h in terms4.items():                   # coefficient and expectation value
+    print(label, h, round(np.vdot(ground, pauli_matrix(label) @ ground).real, 6))
+assert np.isclose(expectation(ground, terms4), w[0])
+
+ZI = np.vdot(ground, pauli_matrix("ZI") @ ground).real
+IZ = np.vdot(ground, pauli_matrix("IZ") @ ground).real
+ZZ = np.vdot(ground, pauli_matrix("ZZ") @ ground).real
+print(round(ZZ, 6), round(ZI * IZ, 6))            # -1.0 and -0.5
+\end{lstlisting}
+The energy $-1.328427$ is the sum of the five coefficients times the expectation values of their strings. This is the form in which a quantum computer obtains an energy.
+
+Note the last line: $\langle\bm{Z}\otimes\bm{Z}\rangle=-1$ is not the product $\langle\bm{Z}\otimes\bm{I}\rangle\langle\bm{I}\otimes\bm{Z}\rangle=-0.5$. The ground state is entangled, and the expectation value of a string on two qubits is a property of the two qubits together. We return to this next week.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the eigenvalues as functions of the interaction strength}
+\begin{lstlisting}
+lams = np.linspace(0, 1, 201)
+spectrum2 = np.array([np.linalg.eigvalsh(hamiltonian_2x2(lam)) for lam in lams])
+spectrum4 = np.array([np.linalg.eigvalsh(hamiltonian_4x4(lam)) for lam in lams])
+for lam in (0.0, 0.5, 1.0):                       # the strings change, the method does not
+    print(lam, pauli_decompose(hamiltonian_4x4(lam)))
+
+fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.2))
+for ax, spectrum, title in ((axes[0], spectrum2, r"$2\times 2$ matrix"),
+                            (axes[1], spectrum4, r"$4\times 4$ matrix")):
+    ax.plot(lams, spectrum, lw=1.2)
+    ax.set_xlabel(r"$\lambda$")
+    ax.set_title(title)
+axes[0].set_ylabel("Energy")
+fig.savefig("figures/spectra.png", dpi=150, bbox_inches="tight")
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The spectra of the two Hamiltonians}
+\begin{center}
+\includegraphics[width=0.7\textwidth]{figures/spectra.png}
+\end{center}
+The eigenvalues of the two Hamiltonians as functions of $\lambda$. The one-qubit Hamiltonian has an avoided crossing near $\lambda=2/3$: the states mix and the ground state changes its character smoothly. The two-qubit Hamiltonian has a true crossing of the two parity blocks at $\lambda=0.4057$, where the ground state changes discontinuously. These lowest eigenvalues are what the variational quantum eigensolver has to find next week.
+\end{frame}
+
+\begin{frame}{How many strings?}
+\begin{itemize}
+  \item A general $2^n\times 2^n$ matrix needs all $4^n$ strings, and the trace formula needs the matrix itself. For $n=2$ this is no problem; for $n=50$ neither the matrix nor the list of strings can be written down
+  \item The Hamiltonians of physics are not general matrices. They are sums of one-body and two-body operators, and the number of strings grows as a polynomial in the number of qubits. Our two-qubit Hamiltonian has five strings and not sixteen
+  \item For such systems the strings are obtained directly from the operators, without the matrix. We return to this with the Lipkin model and the Jordan-Wigner transformation in the coming weeks
+\end{itemize}
+\begin{block}{What we have achieved}
+The expectation value of the energy is now a weighted sum of expectation values of Pauli strings,
+\[
+\langle\psi\vert\mathcal{H}\vert\psi\rangle=\sum_{\bm{P}}h_{\bm{P}}\langle\psi\vert\bm{P}\vert\psi\rangle,
+\]
+and each of these can be measured on a quantum computer.
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary of the fourth week}
+\footnotesize
+\begin{block}{What we did}
+\begin{itemize}
+  \item The Schmidt decomposition $\vert\psi \rangle = \sum_{k}\sigma_k \vert k\rangle_A\vert k\rangle_B$ is the singular-value decomposition of the coefficient matrix; a state is entangled if it has more than one term
+  \item Single-qubit gates are rotations, $R_\sigma(\theta)=e^{-i\theta\sigma/2}$; with the CNOT gate they build circuits which entangle qubits
+  \item The $4^n$ Pauli strings form a basis for all $2^n\times 2^n$ matrices, and a Hamiltonian is a sum of Pauli strings, $\mathcal{H}=\sum_{\bm{P}}h_{\bm{P}}\bm{P}$ with $h_{\bm{P}}=\mathrm{Tr}[\bm{P}\mathcal{H}]/2^n$
+  \item Our $2\times 2$ matrix is $2\bm{I}+\bm{Z}+0.2\bm{X}$ at $\lambda=1$, three strings; our $4\times 4$ matrix has five strings, $\bm{II}$, $\bm{ZI}$, $\bm{IZ}$, $\bm{ZZ}$ and $\bm{XX}$
+  \item The energy of a state is the sum of the coefficients times the expectation values of the strings
+\end{itemize}
+\end{block}
+\begin{block}{Next week, February 18}
+\begin{enumerate}
+  \item The variational quantum eigensolver (VQE): variational principle and ansatz
+  \item Measurements of Pauli strings, and why we measure all qubits
+  \item Gradients and the parameter-shift rule
+  \item The VQE for the $2\times 2$ and the $4\times 4$ matrices, with the circuits we need
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the fourth week, exercise session February 11}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--4 are theoretical: the Schmidt decomposition, gates, and the two Hamiltonians rewritten in terms of Pauli strings
+  \item Exercises 5 and 6 are computational: the Schmidt and Pauli decompositions in your own code, and the eigenvalues and expectation values of the two Hamiltonians
+\end{itemize}
+\end{block}
+Exercises 3--6 are at the same time the first steps of the first project (deadline March 18 at midnight), which starts with the one-qubit and the two-qubit Hamiltonians of this lecture.
+\end{frame}
+
+\begin{frame}{Exercise 1: The Schmidt decomposition (theory)}
+\begin{enumerate}
+  \item Consider the two-qubit state
+\[
+\vert\psi\rangle=\frac{1}{\sqrt{3}}\left(\vert 00\rangle+\vert 01\rangle+\vert 10\rangle\right).
+\]
+Set up the coefficient matrix $\bm{C}$ and find its singular values from the eigenvalues of $\bm{C}\bm{C}^{\dagger}$. What is the Schmidt rank? Compute the entanglement entropy.
+  \item Show that a two-qubit state $\sum_{ij}c_{ij}\vert ij\rangle$ is a product state if and only if $c_{00}c_{11}-c_{01}c_{10}=0$.
+  \item Use the Schmidt decomposition to show that the reduced density matrices $\rho_A$ and $\rho_B$ of a pure state have the same nonzero eigenvalues, also when the two systems have different dimensions, and that $S(\rho_A)=S(\rho_B)$.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: Gates (theory)}
+\begin{enumerate}
+  \item Use $\bm{P}^2=\bm{I}$ to show that
+\[
+e^{-i\frac{\theta}{2}\bm{P}}=\cos{\frac{\theta}{2}}\,\bm{I}-i \sin{\frac{\theta}{2}}\,\bm{P},
+\]
+and write out the matrices $R_x(\theta)$, $R_y(\theta)$ and $R_z(\theta)$.
+  \item Show that the Pauli $\bm{X}$ matrix can be rewritten in terms of the Hadamard matrix and the Pauli $\bm{Z}$ matrix, that is
+\[
+\bm{X}=\bm{H}\bm{Z}\bm{H},
+\]
+and show also that $\bm{Y}=\bm{S}\bm{X}\bm{S}^{\dagger}=\bm{S}\bm{H}\bm{Z}\bm{H}\bm{S}^{\dagger}$.
+  \item Show that $R_z(\phi)R_y(\theta)R_z(\lambda)$ is equal to the general single-qubit gate $\bm{U}(\theta,\phi,\lambda)$ up to a global phase, and find the angles which give the Hadamard gate.
+  \item Show that the circuit with a Hadamard gate on the first qubit followed by a CNOT gate transforms the four computational basis states into the four Bell states.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: The one-qubit Hamiltonian (theory)}
+As an initial test, we consider a simple $2\times 2$ real
+Hamiltonian consisting of a diagonal part $\mathcal{H}_0$ and a part
+$\mathcal{H}_I$, playing the roles of a non-interacting one-body part and an interacting
+two-body part, respectively. Defined through their matrix elements, we
+express them in the basis $\vert 0\rangle$ and $\vert 1 \rangle$,
+\[
+\mathcal{H} = \mathcal{H}_0 + \mathcal{H}_I,\qquad
+        \mathcal{H}_0 = \begin{bmatrix}
+            E_1 & 0 \\
+            0 & E_2
+        \end{bmatrix}, \qquad
+        \mathcal{H}_I = \lambda \begin{bmatrix}
+            V_{11} & V_{12} \\
+            V_{21} & V_{22}
+        \end{bmatrix},
+\]
+where $\lambda \in [0,1]$ is a coupling constant parameterizing the strength of the interaction.
+\begin{enumerate}
+  \item Define $E_+ = (E_1 + E_2)/2$ and $E_- = (E_1 - E_2)/2$ and show that $\mathcal{H}_0 = E_+ \bm{I} + E_- \bm{Z}$.
+  \item For $\mathcal{H}_I$ we use the same trick to fill the diagonal, defining $V_+ = (V_{11} + V_{22})/2$ and $V_- = (V_{11} - V_{22})/2$. From the hermiticity requirements of $\mathcal{H}$, we note that $V_{12} = V_{21} \equiv V_o$. Use this to show that $\mathcal{H}_I = \lambda\left(V_+ \bm{I} + V_- \bm{Z} + V_o \bm{X}\right)$.
+  \item Find the eigenvalues as functions of $\lambda$, and show that the energy in the state $R_y(\theta)\vert 0\rangle$ has the form $h_I+h_Z\cos\theta+h_X\sin\theta$, with a minimum equal to the lowest eigenvalue.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: The two-qubit Hamiltonian (theory)}
+\begin{enumerate}
+  \item Show that $\mathrm{Tr}[\bm{P}\bm{Q}]=4\delta_{\bm{P}\bm{Q}}$ for the sixteen Pauli strings on two qubits, and use this to derive $h_{\bm{P}}=\mathrm{Tr}[\bm{P}\mathcal{H}]/4$.
+  \item Find the coefficients $\epsilon_{II}$, $\epsilon_{ZI}$, $\epsilon_{IZ}$ and $\epsilon_{ZZ}$ of a diagonal $4\times 4$ matrix with the elements $\epsilon_{00}$, $\epsilon_{01}$, $\epsilon_{10}$ and $\epsilon_{11}$.
+  \item Write out the matrices $\bm{X}\otimes\bm{X}$ and $\bm{Y}\otimes\bm{Y}$. Which combination of the two has matrix elements between $\vert 01\rangle$ and $\vert 10\rangle$ only?
+  \item Rewrite the two-qubit Hamiltonian of the lecture, with $\epsilon=(0,2.5,6.5,7)$, $H_x=2$ and $H_z=3$, in terms of Pauli strings.
+  \item Show that $\bm{Z}\otimes\bm{Z}$ commutes with this Hamiltonian, and find the four eigenvalues as functions of $\lambda$ from the two $2\times 2$ blocks. For which $\lambda$ do the two lowest eigenvalues cross?
+  \item Find the ground state at $\lambda=1$ and compute $\langle\bm{Z}\otimes\bm{Z}\rangle$, $\langle\bm{Z}\otimes\bm{I}\rangle$ and $\langle\bm{I}\otimes\bm{Z}\rangle$. Is $\langle\bm{Z}\otimes\bm{Z}\rangle$ the product of the other two?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: Schmidt and Pauli decompositions in your own code (computation)}
+\begin{enumerate}
+  \item Write a function which returns the Schmidt coefficients of a pure state of two systems of dimensions $d_A$ and $d_B$, and test it on your results from exercise 1.
+  \item Write a function which returns the Pauli strings and their coefficients for a $2^n\times 2^n$ matrix, and a function which builds the matrix from the strings. Test them on the $2\times 2$ and the $4\times 4$ Hamiltonians and on your results from exercises 3 and 4.
+  \item Generate random real symmetric and random Hermitian matrices for three qubits. How many strings have nonzero coefficients in the two cases, and why?
+  \item The real symmetric matrix
+\[
+\bm{A}=\begin{bmatrix} -2 & 0 & -1\\ 0 & 0 & 0\\ -1 & 0 & 2\end{bmatrix}
+\]
+has a dimension which is not a power of two. Embed it in a $4\times 4$ matrix with an additional diagonal element $\Lambda$ and find its Pauli strings. How should $\Lambda$ be chosen if we want the lowest eigenvalue from a variational calculation? Matrices of this form appear in the Lipkin model in week 6.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 6: Eigenvalues and expectation values (computation)}
+Use the parameters of the lecture for the one-qubit Hamiltonian ($E_1=0$, $E_2=4$, $V_{11}=-V_{22}=3$, $V_{12}=V_{21}=0.2$) and the two-qubit Hamiltonian ($\epsilon=(0,2.5,6.5,7)$, $H_x=2$, $H_z=3$).
+\begin{enumerate}
+  \item Diagonalize both Hamiltonians for $\lambda\in[0,1]$ and plot the eigenvalues. Compare with your results from exercises 3 and 4.
+  \item Compute the expectation values of all strings in the two ground states as functions of $\lambda$, and check that the coefficients times the expectation values sum up to the lowest eigenvalue.
+  \item Compute the entanglement entropy of the ground state of the two-qubit Hamiltonian as function of $\lambda$ with your code from exercise 5 or from last week. What happens at $\lambda=0.4057$?
+  \item Compare $\langle\bm{Z}\otimes\bm{Z}\rangle$ with $\langle\bm{Z}\otimes\bm{I}\rangle\langle\bm{I}\otimes\bm{Z}\rangle$ as functions of $\lambda$. For which values of $\lambda$ do they agree, and why?
+\end{enumerate}
+Qiskit's \texttt{SparsePauliOp.from\_operator} (from \texttt{qiskit.quantum\_info}) can be used to check your Pauli strings; it reads a label like \texttt{ZI} as $\bm{Z}\otimes\bm{I}$, as we do.
+\end{frame}
+
+\begin{frame}{References}
+\begin{itemize}
+  \item R. Hundt, \emph{Quantum Computing for Programmers} (Cambridge University Press, 2022), sections 2.6--2.11 and 3.1--3.4
+  \item M. A. Nielsen and I. L. Chuang, \emph{Quantum Computation and Quantum Information} (Cambridge University Press, 2010), sections 2.5 (Schmidt decomposition) and 4.2--4.5 (gates)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapters 2 and 3 and Appendix A
+\end{itemize}
+\end{frame}
+
+\end{document}

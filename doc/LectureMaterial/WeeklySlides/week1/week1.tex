@@ -1,0 +1,2104 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 1, Thursday January 21, 2027
+%%  Overview of first week, Basic Notions of Quantum Mechanics
+%%  Source: doc/src/week1/week1.do.txt (2026) of the course repository and
+%%  chapters 1-2 of the lecture notes.  The notebook week1.ipynb is generated
+%%  from this file with ../beamer_to_notebook.py; edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 1: Basic notions of quantum mechanics]{Overview of the First Week and Basic Notions of Quantum Mechanics}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{January 21, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \footnotesize
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\begin{block}{Lecture, Thursday January 21, 10.15--12}
+\begin{enumerate}
+  \item Practicalities: projects, schedule, textbooks and the course material
+  \item Why quantum computing, and quantum computing in a nutshell
+  \item Linear algebra reminder: vectors, matrices, inner and outer products
+  \item Dirac notation, Hilbert spaces and operators; description of quantum systems and one-qubit systems
+  \item States in Hilbert space, pure states and their density matrices, first operators and simple gates
+  \item Composite systems and tensor products, measurements and unitary transformations
+  \item Getting started with Qiskit and the QDK
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday January 21, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides) follow up the lecture: theory, your own code and the software
+  \item Get Python with NumPy and Jupyter running, execute the notebook of the week, \texttt{week1.ipynb}, and install Qiskit and the QDK
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\begin{block}{Textbooks}
+\begin{enumerate}
+  \item Scherer, Mathematics of Quantum Computing, chapter 2, \url{https://link.springer.com/book/10.1007/978-3-030-12358-1}
+  \item Hidary, Quantum Computing: An Applied Approach, chapter 12, \url{https://link.springer.com/book/10.1007/978-3-030-23922-0}
+  \item You may also find chapters 1--2 of Olivares useful, \url{https://link.springer.com/book/10.1007/978-3-031-83361-8}
+\end{enumerate}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 1 (motivation) and Sections 2.1 (quantum computing in a nutshell) and 2.2.1--2.2.5 (linear algebra in Dirac notation) of the lecture notes \emph{Quantum Computing and Quantum Machine Learning}
+  \item Appendix A, Sections A.2--A.4 (Qiskit and the QDK), and Appendix B.2 (norms and distances)
+\end{itemize}
+\end{block}
+The slides aim at a basic overview of the central mathematical elements; for more details we refer to the texts above.
+\end{frame}
+
+\begin{frame}{Course material: notes, programs and notebooks}
+\begin{block}{What exists for every week}
+\begin{itemize}
+  \item These slides, \texttt{week1.pdf}, and a Jupyter notebook with the same sections and all the code, \texttt{week1.ipynb}
+  \item The lecture notes as a PDF file and as a Jupyter book, with one executed notebook per chapter
+  \item The programs of the lecture notes, one folder per chapter
+\end{itemize}
+\end{block}
+\begin{block}{For this week}
+\begin{itemize}
+  \item Programs of chapter 2 of the notes: \texttt{dirac\_algebra.py} (the worked examples of this lecture), \texttt{gates.py} (the gate matrices) and \texttt{statevector.py} (a state-vector simulator)
+  \item Notebook of chapter 2 of the notes: \texttt{chapter2.ipynb}
+\end{itemize}
+\end{block}
+All material is reached from the course site, \url{https://github.com/CompPhysics/QuantumComputingMachineLearning}. The codes of the slides are written from scratch with NumPy; libraries such as Qiskit and PennyLane come second.
+\end{frame}
+
+%% ============================================================
+\section{Practicalities}
+%% ============================================================
+
+\begin{frame}{Practicalities}
+\begin{block}{}
+\begin{enumerate}
+  \item Weekly lectures with weekly exercise sessions and assignments. The assignments are meant as background for the two projects
+  \item We plan to work on two projects which will define the content of the course
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{More on projects and final grade}
+\begin{block}{}
+\begin{enumerate}
+  \item Two projects which count $50\%$ each for the final grade
+  \item Deadline for the first project: March 18 at midnight
+  \item Deadline for the second project: June 1 at midnight
+  \item All info at the GitHub address \url{https://github.com/CompPhysics/QuantumComputingMachineLearning}
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Topics for the projects}
+\begin{block}{}
+\begin{enumerate}
+  \item First project: Quantum computing and simulation of quantum mechanical systems using the VQE algorithm
+  \item Second project: Continuation of the first topic with  more realistic systems and using adaptive VQE
+  \item Second project: Applications and implementations of quantum machine learning algorithms
+  \item Second project: Studies of entanglement and physical realization of quantum gates and circuits
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{More topics for the second project I}
+\begin{block}{}
+\begin{enumerate}
+  \item Second project: Implementation of quantum simulators on actual (real) quantum computers
+  \item Second project: Simulation of linear algebra systems on quantum computers, solving differential equations
+  \item Second project: Implementation and studies of the Quantum Approximate Optimization Algorithm (QAOA)
+  \item Second project: Implement quantum neural networks for PINNs
+  \item Second project: Implementing Shor's algorithm or other algorithms
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{More topics for the second project II}
+\begin{block}{}
+\begin{enumerate}
+  \item Second project: Parallelizing the Variational Quantum Eigensolver with multi-GPU scaling, see \url{https://arxiv.org/abs/2601.09951}
+  \item Second project: Comparing the quantum phase estimation algorithm with VQE, see recent QPE paper at \url{https://arxiv.org/abs/2601.05788}
+  \item Second project: Implementing unitary coupled cluster theory on a quantum computer, see \url{https://arxiv.org/abs/2501.15893}
+  \item Second project: Studies of quantum reinforcement learning
+  \item Second project: Studies of hyperparameters in VQE, see for example \url{https://arxiv.org/abs/2601.16679} and other ideas
+\end{enumerate}
+\end{block}
+
+Project two examples at \url{https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/Projects/ProjectExamples}
+\end{frame}
+
+\begin{frame}{Schedule}
+\begin{block}{}
+\begin{enumerate}
+  \item Lectures: Thursdays 10.15--12, first lecture January 21, last lecture May 27. The lectures are recorded
+  \item Exercise sessions: Thursdays 12.15--14, same day as the lecture
+  \item No classes on March 25 (Easter break) and May 6 (Ascension Day)
+  \item Permanent Zoom link for the whole semester: \url{https://uio.zoom.us/my/mortenhj}
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Possible  textbooks, Quantum Computing}
+\begin{block}{}
+\begin{enumerate}
+  \item Wolfgang Scherer, Mathematics of Quantum Computing, see \url{https://link.springer.com/book/10.1007/978-3-030-12358-1}
+  \item Hidary, Quantum Computing: An Applied Approach, see \url{https://link.springer.com/book/10.1007/978-3-030-23922-0}
+  \item Stefano Olivares, A Student's Guide to Quantum Computing, see \url{https://link.springer.com/book/10.1007/978-3-031-83361-8}
+  \item Robert Hundt, Quantum Computing for Programmers, \url{https://www.cambridge.org/core/books/quantum-computing-for-programmers/BA1C887BE4AC0D0D5653E71FFBEF61C6}
+  \item Robert Loredo, Learn Quantum Computing with Python and IBM Quantum Experience, see \url{https://github.com/PacktPublishing/Learn-Quantum-Computing-with-Python-and-IBM-Quantum-Experience}
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Possible  textbooks, Quantum ML}
+\begin{block}{}
+\begin{enumerate}
+  \item Maria Schuld and Francesco Petruccione, Machine Learning with Quantum Computers, see \url{https://link.springer.com/book/10.1007/978-3-030-83098-4}
+  \item Claudio Conti, Quantum Machine Learning (Springer), see \url{https://link.springer.com/book/10.1007/978-3-031-44226-1}
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Classic texts and lecture notes}
+\begin{enumerate}
+  \item Michael A. Nielsen and Isaac L. Chuang, Quantum Computation and Quantum Information, see \url{https://www.cambridge.org/highereducation/books/quantum-computation-and-quantum-information/01E10196D0A682A6AEFFEA52D53BE9AE}
+  \item Jack Hidary, Quantum Computing : An Applied Approach, see \url{https://link.springer.com/book/10.1007/978-3-030-23922-0}
+  \item Lectures by John Preskill at \url{https://www.preskill.caltech.edu/ph229/}
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Online material of possible interest}
+\begin{enumerate}
+  \item See IBM's Quantum Computer Programming: Hands-On Workshop at \url{https://quantgates.com/learn-quantum}
+  \item IBM quantum challenge at \url{https://github.com/qiskit-community/ibm-quantum-challenge-2024?tab=readme-ov-file}
+  \item IBM learning at \url{https://learning.quantum.ibm.com/course/}
+  \item Coding with Qiskit \url{https://www.youtube.com/watch?v=93-zLTppFZw} and \url{https://github.com/derek-wang-ibm/coding-with-qiskit/tree/main}
+  \item Coding with QuTip, see \url{https://qutip.org/}
+  \item Qbraid at \url{https://www.qbraid.com}
+  \item PennyLane at \url{https://pennylane.ai/} (tailored to machine learning)
+\end{enumerate}
+\end{frame}
+
+%% ============================================================
+\section{Why quantum computing?}
+%% ============================================================
+
+\begin{frame}{What is quantum computing?}
+\begin{block}{}
+It is computation (and more generally, information processing) based on the principles of quantum mechanics, rather than classical physics. Quantum mechanics is a description of nature at its most fundamental level.
+\end{block}
+\begin{block}{}
+Quantum mechanics, formulated in the early 20th century, and its specializations (quantum field theory, quantum chromodynamics, many-body physics etc.), have been spectacularly successful in explaining microscopic physical phenomena.
+\end{block}
+\end{frame}
+
+\begin{frame}{The exponentiality of QM}
+\begin{block}{}
+After nearly a century of study, the best (classical) methods for predicting the behavior of general quantum systems require exponential resources.
+\begin{enumerate}
+  \item The state of $N$ particles requires at least $2^{N}$ numbers to describe.
+  \item For $N \sim 300$ (the number of particles in a single uranium atom and looking only at spin degrees of freedom),
+  \[
+    2^{300} \approx 2\times 10^{90} \gg 10^{82}\quad (\text{number of atoms in the observable universe}).
+  \]
+\end{enumerate}
+Nature seems to be doing extravagant amounts of computation \emph{behind the scenes}!
+\end{block}
+\end{frame}
+
+\begin{frame}{How do physicists do quantum physics?}
+\begin{block}{How do physicists actually do (quantum) physics?}
+\begin{enumerate}
+  \item Answer 1: 100+ years of extremely clever approximations and shortcuts for calculations.
+  \begin{itemize}
+    \item Examples: Bethe ansatz, Feynman diagrams, perturbation theory, mean field approximations, $\dots$
+  \end{itemize}
+  \item Answer 2: Computer simulations
+  \begin{itemize}
+    \item Examples: Density functional theory, Quantum Markov Chain Monte Carlo, Full Configuration interaction theory, Coupled-Cluster, DMRG, $\dots$
+  \end{itemize}
+  \item Answer 3: studying systems that allow for Answers 1 and 2 above
+  \begin{itemize}
+    \item Systems that are mostly classical
+    \item Very often we simulate systems with non-strongly interacting particles (1), but can do strongly interacting (Monte Carlo methods)
+    \item Most systems  studied assume that a single-particle basis is a good approximation.
+  \end{itemize}
+\end{enumerate}
+\end{block}
+But simulating general quantum physics problems is still  a hard task.
+\end{frame}
+
+\begin{frame}{Feynman's question}
+\begin{block}{}
+In 1981, in his talk titled \emph{``Simulating Physics with Computers''}, Richard Feynman asked the following question:
+\textbf{Can probabilistic computers simulate quantum mechanics?}.
+\end{block}
+\begin{block}{}
+His conclusion, after a lengthy exploration was that quantum mechanics [doesn't] seem to be imitable by a local classical computer.
+Instead we need a computer  built of quantum mechanical elements which obey quantum mechanical laws.
+Feynman, along with David Deutsch, Paul Benioff and Yuri Manin, are credited with the idea of computing based on quantum mechanical principles.
+\end{block}
+\end{frame}
+
+\begin{frame}{The early days}
+\begin{block}{}
+\begin{enumerate}
+  \item Feynman's motivation for quantum computers is the most obvious one: simulating quantum systems.
+  \item To physicists in the '80s, this idea might have seemed obvious. To a computer scientist in the '80s, QCs would have seemed like a wild crackpot idea.
+  \item Also in the '80s, David Deutsch contemplated other applications of quantum computers. He gave an example of a (classical) problem where the ``parallel universes'' of QM seem to speed up (by a constant factor).
+  \item 1993--1994: Dan Simon came up with an example of a problem that could be solved exponentially faster on a QC.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Shor's breakthrough}
+\begin{block}{}
+\begin{enumerate}
+  \item 1994: Peter Shor realized that Simon's idea could be extended to efficiently solve the following problem:
+  \item \textbf{Integer Factorization:} Given integer $N>0$, find integer $M>1$ such that $M$ divides $N$.
+  \item The security of the RSA cryptosystem (the most widely deployed public-key encryption on the internet) crucially relies on the assumption that factoring integers is hard!
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Crossroads}
+Since Shor's algorithm, physicists and computer scientists have been faced with three options:
+\begin{block}{}
+\begin{enumerate}
+  \item Quantum mechanics is wrong.
+  \item There is a fast classical algorithm for factoring.
+  \item Quantum computers are more powerful than classical computers.
+\end{enumerate}
+\end{block}
+
+At least one of these must be true! Which do you think is most likely to be true?
+\end{frame}
+
+\begin{frame}{Which is wrong?}
+\begin{block}{}
+\begin{enumerate}
+  \item Option 1: QM is wrong
+  \begin{itemize}
+    \item Perhaps the most successful theory of nature to date.
+    \item In all its domains of applicability, we have never found experimental disagreement (for example \href{https://iopscience.iop.org/article/10.1088/1742-6596/306/1/012036/pdf}{test of the Pauli principle}).
+  \end{itemize}
+  \item Option 2: Polynomial-time classical factoring algorithm.
+  \begin{itemize}
+    \item RSA has been out for nearly 50 years. There is enormous economic pressure to discover weaknesses, if it exists.
+    \item The \textbf{Gauss argument}: if the Prince of Mathematics couldn't find it, then it probably doesn't exist.
+  \end{itemize}
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Which is wrong? The third option}
+\begin{block}{}
+\begin{enumerate}
+  \item Option 3: Quantum computers are more powerful than classical computers.
+  \begin{itemize}
+    \item This would refute the Extended Church--Turing Thesis.
+    \item Church--Turing Thesis: A Turing machine can simulate any effective computation process.
+    \item Extended Church-Turing (ECT) Thesis: A probabilistic Turing machine can efficiently simulate any effective computation process.
+    \item Option 3 would violate the ECT (assuming factoring is hard for classical computers)!
+  \end{itemize}
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{The options}
+Since Shor's algorithm, physicists and computer scientists have been faced with three options:
+\begin{block}{}
+\begin{enumerate}
+  \item Quantum mechanics is wrong.
+  \item There is a fast classical algorithm for factoring.
+  \item Quantum computers are more powerful than classical computers.
+\end{enumerate}
+\end{block}
+At least one of these must be true!
+\end{frame}
+
+\begin{frame}{Naive yet popular statement}
+A naive, yet popular, statement says that quantum computers can
+provide an exponential speedup over classical computers because their
+internal states live in an exponentially large space of dimension
+$2^N$ for an $N$-qubit quantum computer. The number of dimensions
+grows so fast with $N$ that classical supercomputers cannot even hold
+this state in memory as soon as $N>50$; hence, classical computing is
+supposedly doomed to address these states.
+\end{frame}
+
+\begin{frame}{More to the picture than meets the eye}
+Yet, despite this supposed impossibility, a rather large number of
+such exponentially large states have been calculated, sometimes with
+machine precision, using classical algorithms.
+
+\textbf{The solution of this small paradox is the
+same as in other successes of physics: apparently very complex
+phenomena have internal mathematical structures that, when revealed,
+allow one to make precise predictions.}
+\end{frame}
+
+\begin{frame}{Present day}
+Quantum computing is an extremely active and exciting field:
+\begin{block}{}
+\begin{enumerate}
+  \item Quantum engineering: quantum computers are being built.
+  \item Theoretical developments: new algorithms, new cryptographic protocols, new insights into how quantum computing compares to classical computing.
+  \item Deep connections to other sciences: condensed matter physics, quantum gravity, materials science, chemistry, computer science, pure mathematics. Fundamental aspects of quantum mechanics.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Emerging quantum computers}
+\begin{block}{}
+\begin{enumerate}
+  \item Until 2017 or so, most quantum computing devices had $\sim 10$ qubits.
+  \item Suddenly, there was a flood of resources devoted to quantum engineering efforts, and now we are seeing programmable quantum computers with $50+$ qubits.
+\end{enumerate}
+\end{block}
+\begin{block}{Major problem: devices are insanely noisy! We are in the ``NISQ'' era:}
+\begin{enumerate}
+  \item Noisy Intermediate-Scale Quantum
+  \item Noisy devices with $\sim 100$ qubits.
+  \item Not capable of running Shor's algorithm, but should still be capable of solving interesting, hard problems.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Quantum supremacy}
+\begin{block}{}
+\begin{enumerate}
+  \item In Fall 2019, Google announced that they had achieved ``Quantum Supremacy'' using their 53-qubit Sycamore quantum processor.
+  \item \textbf{Quantum supremacy:} a moment when there is a convincing real-world demonstration of a quantum computing task that cannot feasibly be performed by a classical computer.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Summary of hardware efforts}
+\begin{block}{}
+\begin{enumerate}
+  \item We are in the NISQ era, but we have compelling evidence that we can already perform super-classical tasks using these machines.
+  \item There is a \textbf{qubit race} going on, but qubit count is not everything!
+  \item Scaling up (i.e. more, higher-quality qubits) is a tough quantum engineering challenge, but no fundamental obstacles to building a QC with $10^{6}$ noiseless qubits.
+  \item \href{https://qunorth.com/}{QUNorth} in Denmark and \href{https://lumi-supercomputer.eu/europe-takes-a-quantum-leap-lumi-q-consortium-signs-contract/}{LUMIQ} as a European project
+  \item Still, large-scale fault-tolerant QCs look like they're many years away.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Quantum algorithms I}
+\begin{block}{}
+\begin{enumerate}
+  \item Exponential speedups for structured, algebraic problems
+  \item Factoring (Shor's algorithm)
+  \item Polynomial speedups for unstructured search problems
+  \item Grover search
+  \item Exponential speedups for quantum simulation
+  \begin{itemize}
+    \item Simulating quantum physics and chemistry (Feynman's dream and mine as well). Probably the most important application of quantum computers so far!
+  \end{itemize}
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Quantum algorithms II}
+\begin{block}{Algorithms to be run on near-term QCs:}
+\begin{enumerate}
+  \item \textbf{Variational eigensolvers} and \textbf{Variational Quantum Circuits}
+  \item \textbf{Classical--quantum hybrid algorithms}
+  \item \textbf{Quantum Machine Learning}
+  \item Linear system solvers / SDPs / Convex Optimization
+  \item \textbf{Quantum neural nets}
+  \item Solving differential equations
+  \item more
+\end{enumerate}
+\end{block}
+
+Connections with fundamental physics: Perhaps key to a theory of Quantum Gravity could be quantum entanglement, and quantum error correcting codes.
+\end{frame}
+
+\begin{frame}{The basic concepts}
+Quantum technologies leverage principles of quantum mechanics to perform computations beyond classical capabilities.
+
+\begin{block}{Key Concepts:}
+\begin{enumerate}
+  \item \textbf{Superposition:} Qubits can exist in a combination of states.
+  \item \textbf{Entanglement:} Correlation between qubits regardless of distance.
+  \item \textbf{Quantum Interference:} Probability amplitudes interfere. Is a core tool in quantum algorithms. It is used to amplify the probability of finding the correct answer while suppressing incorrect ones.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Quantum Speedups}
+\begin{block}{Why Quantum?}
+\begin{enumerate}
+  \item \textbf{Quantum Parallelism:} Process multiple states simultaneously.
+  \item \textbf{Quantum Entanglement:} Correlated states for richer information.
+  \item \textbf{Quantum Interference:} Constructive and destructive interference to enhance solutions, is a core tool in quantum algorithms.
+\end{enumerate}
+\end{block}
+
+\begin{block}{}
+\textbf{Grover's Algorithm:}
+\[
+\text{Quantum Search Complexity: } O(\sqrt{N}) \text{ vs. } O(N)
+\]
+\textbf{Advantage:} Speedups in high-dimensional optimization and linear algebra problems.
+\end{block}
+\end{frame}
+
+\begin{frame}{Challenges and Limitations}
+\begin{block}{Quantum Hardware Limitations:}
+\begin{enumerate}
+  \item Noisy Intermediate-Scale Quantum (NISQ) devices.
+  \item Decoherence and limited qubit coherence times.
+\end{enumerate}
+\end{block}
+
+\begin{block}{Data Encoding:}
+\begin{enumerate}
+  \item Efficient embedding of classical data into quantum states.
+\end{enumerate}
+\end{block}
+
+\begin{block}{Scalability:}
+\begin{enumerate}
+  \item Difficult to scale circuits to large datasets.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{1. Quantum Communication}
+\begin{block}{Quantum Teleportation:}
+\begin{enumerate}
+  \item Entanglement enables the transmission of quantum states using classical communication.
+  \item No need to send the physical quantum particle.
+\end{enumerate}
+\end{block}
+
+\begin{block}{Advantage:}
+\begin{enumerate}
+  \item Instantaneous state transfer within quantum mechanics constraints.
+  \item Quantum networks rely on entanglement for secure communication.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{2. Quantum Cryptography}
+\begin{block}{Quantum Key Distribution:}
+\begin{enumerate}
+  \item Entanglement ensures secure communication.
+  \item Eavesdropping disturbs quantum states, revealing interception attempts.
+\end{enumerate}
+\end{block}
+
+\begin{block}{}
+\begin{enumerate}
+  \item Any measurement by a third party collapses the wavefunction.  
+  \item Ensures security based on quantum mechanics, not computational hardness.
+\end{enumerate}
+\end{block}
+\textbf{Advantage:} Unconditional security guaranteed by the laws of physics.
+\end{frame}
+
+\begin{frame}{3. Quantum Computing}
+\begin{block}{Speedup in Quantum Algorithms:}
+\begin{enumerate}
+  \item Entanglement provides exponential state space.
+  \item Quantum parallelism arises from entangled qubits.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{4. Quantum Metrology}
+\begin{block}{Quantum Metrology:}
+\begin{enumerate}
+  \item Uses entangled states for ultra-precise measurements.
+  \item Overcomes the classical shot-noise limit.
+\end{enumerate}
+\end{block}
+
+\begin{block}{}
+\begin{enumerate}
+  \item Quantum entanglement improves sensitivity beyond classical limits.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Challenges of Quantum Entanglement}
+\begin{block}{Decoherence:}
+\begin{enumerate}
+  \item Entangled states are fragile.
+  \item Interaction with the environment collapses the wavefunction.
+\end{enumerate}
+\end{block}
+
+\begin{block}{Scalability:}
+\begin{enumerate}
+  \item Difficult to entangle large numbers of qubits.
+  \item Error correction requires complex protocols.
+\end{enumerate}
+\end{block}
+
+\begin{block}{Measurement Problem:}
+\begin{enumerate}
+  \item Measurement destroys entanglement.
+  \item Trade-off between information gain and entanglement preservation.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{What is Quantum Machine Learning?}
+\textbf{Quantum Machine Learning (QML)} integrates quantum computing with machine learning algorithms to exploit quantum advantages.
+
+\begin{block}{Motivation:}
+\begin{enumerate}
+  \item High-dimensional Hilbert spaces for better feature representation.
+  \item Quantum parallelism for faster computation.
+  \item Quantum entanglement for richer data encoding.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{DiVincenzo criteria}
+\begin{block}{Quantum computing requirements}
+\begin{enumerate}
+  \item A scalable physical system with well-characterized qubit
+  \item The ability to initialize the state of the qubits to a simple fiducial state
+  \item Long relevant Quantum coherence times longer than the gate operation time
+  \item A \textbf{universal} set of quantum gates
+  \item A qubit-specific measurement capability
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Quantum platforms}
+\begin{block}{}
+\begin{enumerate}
+  \item Superconducting qubits use Josephson junction circuits operated at millikelvin temperatures
+  \item Trapped-ion computers confine ions (for example $^{171}$Yb$^+$, $^{40}$Ca$^+$) in electromagnetic traps, encoding qubits in internal electronic states. Gates are implemented with laser or microwave fields coupling to vibrational modes.
+  \item Photonic quantum computing employs photons (in dual-rail or  continuous-variable encodings) as qubits
+  \item Spin qubits---realized in silicon quantum dots, donor atoms, or color centers---encode information in electron or nuclear spin states.
+  \item Electrons on helium/neon and other
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Quantum computing in a nutshell}
+%% ============================================================
+
+\begin{frame}{Quantum computing in a nutshell}
+A quantum computer is a well-controlled out-of-equilibrium quantum
+many-body system that one intends to use to perform a
+calculation. Such a system can be described at several levels: from
+the actual underlying physics (usually described in terms of its
+Hamiltonian, that is with time and energies) up to an abstract
+representation used to describe quantum algorithms, the so-called \textbf{gate-based quantum computer}.
+\end{frame}
+
+\begin{frame}{An exponentially large internal state}
+The abstract \textbf{gate-based} quantum computer is defined as follows. We
+have a set of $N$ two-level systems, called quantum bits or qubits
+(for instance, the spin of an electron), that can be in the states
+$\vert 0\rangle$ and $\vert 1 \rangle$. The most general state of the quantum
+computer has the form
+\[
+\vert\Psi\rangle = \sum_{i_1i_2\cdots i_N} \Psi_{i_1i_2\cdots i_N} \vert i_1i_2\cdots i_N\rangle.
+\]
+\end{frame}
+
+\begin{frame}{The sum over qubit values}
+Here  the sum runs over all qubit values $i_a \in \{0,1\}$, and
+$\vert i_1i_2\cdots i_N\rangle$ is a shorthand for the tensor product
+$\vert i_1i_2\cdots i_N\rangle = \vert i_1\rangle\otimes
+\vert i_2\rangle\otimes\cdots\otimes\vert i_N\rangle$.  The tensor
+$\Psi_{i_1i_2\cdots i_N}$ can be thought of as a large vector
+containing $2^N$ complex values. The potential capabilities of quantum
+computers stem from the fact that this vector is exponentially large
+and, once $N\gtrsim 50$, cannot be stored in a classical computer.
+\end{frame}
+
+\begin{frame}{Quantum circuits}
+When one operates a quantum computer, one initializes it with an
+initial state $\vert \Psi\rangle^{(0)}$ (usually $\vert \Psi\rangle^{(0)} =
+\vert 000\cdots{}0\rangle$), and the state of the system evolves according to
+the Schrödinger equation, which transforms $\vert \Psi\rangle^{(n)}$ into
+$\vert \Psi\rangle^{(n+1)} = \hat U^{(n)} \vert \Psi\rangle^{(n)}$, with the
+evolution operator $\hat U^{(n)}$ given by
+\[
+\hat U^{(n)} = T e^{-i\int_{t_n}^{t_{n+1}} dt \hat H(t)}.
+\]
+
+Here
+where $T$ is the time-ordering operator and $\hat H(t)$ is the
+Hamiltonian of the system.
+\end{frame}
+
+\begin{frame}{Unitary evolution operator in quantum computing}
+In physics, the system is described by
+$\hat H(t)$. In quantum computing, one actually starts with the
+evolution operators $\hat U^{(n)}$, assuming that someone else has
+worked out how to engineer appropriate Hamiltonians. The different
+evolution operators that one will use are called \textbf{gates} and fall
+into two categories, depending on whether they act on a single qubit
+or on two qubits.
+\end{frame}
+
+\begin{frame}{Single-qubit gate}
+A single-qubit gate is defined on one qubit as $\hat
+U\vert i\rangle = \sum_j U_{ji}\vert j\rangle$, where the $2\times 2$ matrix
+$U_{ij}$ is unitary. In terms of the wavefunction $\Psi^{(n)}$, such a
+single-qubit gate on qubit $a$ translates into a matrix that acts as
+
+\[
+\Psi_{i_1i_2\cdots{}i_N}^{(n+1)} = \sum_{i'_a} U^{(n)}_{i_ai'_a}
+\Psi_{i_1\cdots{}i_{a-1}i'_a i_{a+1}\cdots{}i_N}^{(n)}.
+\]
+\end{frame}
+
+\begin{frame}{Two-qubit gate}
+Likewise, a two-qubit gate acting on qubits $a$ and $b$ is described
+by a $4\times 4$ matrix and transforms the wavefunction into
+\[
+\Psi_{i_1i_2\cdots{}i_N}^{(n+1)} = \sum_{i'_a,i'_b} U^{(n)}_{i_ai_b,i'_ai'_b}
+\Psi_{i_1\cdots{}i_{a-1}i'_a i_{a+1}\cdots{}i_{b-1}i'_b i_{b+1}\cdots{}i_N}^{(n)}.
+\]
+Depending on the quantum hardware, some gates are easier to implement
+than others.
+\end{frame}
+
+\begin{frame}{The Pauli gates}
+Typical examples include the one-qubit gates (the first
+three are the Pauli matrices)
+
+\begin{eqnarray}
+X &=& \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}, \\
+Y &=& \begin{pmatrix} 0 & -i \\ i & 0 \end{pmatrix}, \\
+Z &=& \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix}, \\
+H &=& \frac{1}{\sqrt{2}} \begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}, \\
+T &=& \begin{pmatrix} 1 & 0 \\ 0 & e^{i\pi/4} \end{pmatrix}.
+\end{eqnarray}
+\end{frame}
+
+\begin{frame}{And the controlled NOT (or CNOT) two-qubit gate}
+\[
+C_X = \begin{pmatrix} 1 & 0 & 0 & 0 \\
+                      0 & 1 & 0 & 0 \\
+                      0 & 0 & 0 & 1 \\
+                      0 & 0 & 1 & 0 \end{pmatrix}.
+\]
+Sequences of such gates are drawn as so-called quantum circuits (next slide), which
+are read a little like music, with one line per qubit.
+\end{frame}
+
+\begin{frame}{A first quantum circuit}
+A circuit is read from left to right, with one line per qubit. The circuit below applies a Hadamard gate to the first qubit and then a CNOT gate with the first qubit as control and the second as target, and measures both qubits.
+\begin{center}
+\begin{quantikz}
+\lstick{$\vert 0\rangle$} & \gate{H} & \ctrl{1} & \meter{} \\
+\lstick{$\vert 0\rangle$} & \qw & \targ{} & \meter{}
+\end{quantikz}
+\end{center}
+In terms of the gates of the previous slides the state before the measurement is
+\[
+C_X\left(H\otimes I\right)\vert 00\rangle = \frac{1}{\sqrt{2}}\left(\vert 00\rangle+\vert 11\rangle\right),
+\]
+a state that we meet again next week as one of the Bell states.
+\end{frame}
+
+\begin{frame}{Measurement}
+The last ingredient of the quantum computer gate model is measurement. When a qubit $a$ is
+measured, it returns the value $\alpha$ ($\alpha = 0$ or 1) with probability
+
+\[
+P_\alpha = \sum_{i_1\cdots{}i_{a-1} i_{a+1}\cdots{}i_N} \left|
+\Psi_{i_1\cdots{}i_{a-1} \alpha i_{a+1}\cdots{}i_N}^{(n)} \right|^2.
+\]
+\end{frame}
+
+\begin{frame}{After measurement}
+The new wavefunction becomes
+
+\[
+\Psi_{i_1\cdots{}i_N}^{(n)}\rightarrow
+\delta_{i_a,\alpha} \frac{1}{\sqrt{P_\alpha}}
+\Psi_{i_1\cdots{}i_{a-1} \alpha i_{a+1}\cdots{}i_N}^{(n)}.
+\]
+
+And that's essentially it. The above set of equations entirely
+describes what a quantum computer is supposed to do. The entire field
+of quantum algorithms consists of using
+these rules to perform useful computations.
+\end{frame}
+
+\begin{frame}{Quantum computing in a nutshell: summary}
+In a nutshell, a quantum computer allows one to perform a subset
+of linear algebra, namely matrix-vector multiplications, with very
+special matrices (the \textbf{gates} that act only on certain indices and
+belong to a fixed set of unitary matrices) on exponentially large
+vectors (the wavefunction $\Psi_{i_1\cdots{}i_N}^{(n)}$). The appeal
+of quantum computers clearly comes from the exponentially large size
+of those wavefunctions.
+\end{frame}
+
+\begin{frame}{Downside}
+However, a very strong downside is that at the
+end of the calculation one does not hold the corresponding
+exponentially large vector of $2^N$ values, but only a much smaller
+set: $N$ bits of (probabilistic) information. We get a single sample
+of the distribution $|\Psi_{i_1\cdots{}i_N}^{(n)}|^2$. This is one of
+the two Achilles' heels of quantum computing, which we dub the I/O
+bottleneck (well, more the O bottleneck for this aspect).
+\end{frame}
+
+\begin{frame}{Inaccessible parts of the space}
+It is very important to realize that the largest part of the Hilbert
+space of dimension $2^N$ will remain forever inaccessible to quantum
+computers (and classical methods). This can be understood using a
+simple counting argument. Suppose that the quantum circuit consists of
+$D$ layers of gates ($D$ being the depth of the circuit). We also
+suppose that each layer is packed with as many gates as possible
+(meaning that all the qubits are acted upon). Lastly, each gate is
+parametrized by a few angles. Then the total dimension of the subspace
+that can be spanned by these circuits is $O(D N)$, which is obviously
+much smaller than $2^N$.
+\end{frame}
+
+\begin{frame}{Some numbers}
+Now let us put some realistic numbers. Suppose that we work with
+$N=100$ qubits. The total dimension of the Hilbert space is $2^{100}
+\approx 10^{30}$. Typical depths that can be considered with existing
+hardware are of the order of $D\approx 100$, but let us  suppose that
+this number is scaled up to $D=10^6$. The explorable subspace would
+still have 20 orders of magnitude fewer degrees of freedom than the
+full Hilbert space. So the question really is: does this subspace
+belong to the \textbf{relevant} part of the Hilbert space?
+\end{frame}
+
+\begin{frame}{Degrees of freedom}
+And, conversely,
+is the \textbf{relevant} part of the Hilbert space amenable to classical
+simulations? The word relevant is defined very loosely here, but there
+are several scientific articles that start to give it a more precise
+meaning. For instance, the problem of the \textbf{barren plateaus} in the
+variational quantum eigensolver (VQE) algorithm has been traced back
+to the fact that most of the states in the $O(N D)$-dimensional
+subspace manifold are essentially chaotic, hence irrelevant.
+
+See LaRocca et al. at \url{https://www.nature.com/articles/s42254-025-00813-9} for further discussions.
+\end{frame}
+
+%% ============================================================
+\section{Linear algebra reminder}
+%% ============================================================
+
+\begin{frame}{Notations and definitions}
+Vectors, matrices and higher-order tensors are always boldfaced, with vectors
+given by lower case letters and matrices and higher-order tensors given by upper case letters.
+
+Unless otherwise stated, the elements $v_i$ of a vector $\bm{v}$ are assumed to be real. That is a vector of length $n$ is defined as
+$\bm{x}\in \mathbb{R}^{n}$ and if we have a complex vector we have $\bm{x}\in \mathbb{C}^{n}$.
+
+For a matrix of dimension $n\times n$ we have 
+$\bm{A}\in \mathbb{R}^{n\times n}$ and the first matrix element starts with row element (row-wise ordering) zero and column element zero.
+\end{frame}
+
+\begin{frame}{Some  mathematical notations}
+\begin{enumerate}
+  \item For all/any  $\forall$
+  \item Implies $\implies$
+  \item Equivalent $\equiv$
+  \item Real variable $\mathbb{R}$
+  \item Integer variable $\mathbb{Z}$
+  \item Complex  variable $\mathbb{C}$
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Vectors}
+We start by defining a vector $\bm{x}$  with $n$ components, with $x_0$ as our first element, as
+
+\[
+\bm{x} = \begin{bmatrix} x_0\\ x_1 \\ x_2 \\ \dots \\ \dots \\ x_{n-1} \end{bmatrix}.
+\]
+and its transpose 
+\[
+\bm{x}^{T} = \begin{bmatrix} x_0 & x_1 & x_2 & \dots & \dots & x_{n-1} \end{bmatrix},
+\]
+In case we have a complex vector we define the hermitian conjugate
+\[
+\bm{x}^{\dagger} = \begin{bmatrix} x_0^* & x_1^* & x_2^* & \dots & \dots & x_{n-1}^* \end{bmatrix},
+\]
+\end{frame}
+
+\begin{frame}{Inner products of vectors}
+With a given vector $\bm{x}$, we define the inner product as
+\[
+\bm{x}^T \bm{x} = \sum_{i=0}^{n-1} x_ix_i=x_0^2+x_1^2+\dots + x_{n-1}^2,
+\]
+or in case of a complex vector
+\[
+\bm{x}^{\dagger} \bm{x} = \sum_{i=0}^{n-1} x_i^*x_i=\vert x_0\vert^2+\vert x_1\vert^2+\dots + \vert x_{n-1}\vert^2,
+\]
+\end{frame}
+
+\begin{frame}{Hermitian conjugate}
+The hermitian conjugate of a matrix is obtained by taking the complex
+conjugate of each element and then taking the transpose of the
+resulting matrix. Often we will just say the transpose or just the
+conjugate, it should be clear from the context that we will mainly
+deal with hermitian quantities and our matrices will in most cases be square matrices.
+
+Unitarity, as we will see below, plays also a central role in this course.
+\end{frame}
+
+\begin{frame}{Outer products of vectors}
+In addition to inner products between vectors/states, the outer
+product plays a central role in many applications. It is
+defined as
+\[
+\bm{x}\bm{y}^T = \begin{bmatrix}
+               x_0y_0 & x_0y_1 & x_0y_2 & \dots & \dots & x_0y_{n-2} & x_0y_{n-1} \\
+	       x_1y_0 & x_1y_1 & x_1y_2 & \dots & \dots & x_1y_{n-2} & x_1y_{n-1} \\
+	       x_2y_0 & x_2y_1 & x_2y_2 & \dots & \dots & x_2y_{n-2} & x_2y_{n-1} \\	       
+               \dots &   \dots   & \dots  & \dots & \dots & \dots & \dots \\
+               \dots &   \dots   & \dots  & \dots & \dots & \dots & \dots \\	       
+	       x_{n-2}y_0 & x_{n-2}y_1 & x_{n-2}y_2 & \dots & \dots & x_{n-2}y_{n-2} & x_{n-2}y_{n-1} \\
+	       x_{n-1}y_0 & x_{n-1}y_1 & x_{n-1}y_2 & \dots & \dots & x_{n-1}y_{n-2} & x_{n-1}y_{n-1} \end{bmatrix}	       
+\]
+The latter defines also our basic matrix layout.
+\end{frame}
+
+\begin{frame}{Basic Matrix Features}
+A general $n\times n$ matrix is given by 
+\[
+ \bm{A} =
+\begin{bmatrix}
+               a_{00} & a_{01} & a_{02} & \dots & \dots & a_{0n-2} & a_{0n-1} \\
+               a_{10} & a_{11} & a_{12} & \dots & \dots & a_{1n-2} & a_{1n-1} \\
+               \dots &   \dots   & \dots  & \dots & \dots & \dots & \dots \\
+               \dots &   \dots   & \dots  & \dots & \dots & \dots & \dots \\	       
+               a_{n-20} & a_{n-21} & a_{n-22} & \dots & \dots & a_{n-2n-2} & a_{n-2n-1} \\
+               a_{n-10} & a_{n-11} & a_{n-12} & \dots & \dots & a_{n-1n-2} & a_{n-1n-1} \end{bmatrix},	       
+\]
+or in terms of its column vectors $\bm{a}_i$ as
+\[
+ \bm{A} =
+\begin{bmatrix}\bm{a}_{0} & \bm{a}_{1} & \bm{a}_{2} & \dots & \dots & \bm{a}_{n-2} & \bm{a}_{n-1}\end{bmatrix}.	       
+\]
+We can think of a matrix as a diagram of in general $n$ rows and $m$ columns. In the example here we have a square matrix.
+\end{frame}
+
+\begin{frame}{The inverse of a matrix}
+\begin{block}{}
+The inverse of a square matrix (if it exists) is defined by
+
+\[
+\bm{A}^{-1} \bm{A} = \bm{A}\bm{A}^{-1} = \bm{I},
+\]
+where $\bm{I}$ is the unit matrix.
+\end{block}
+\end{frame}
+
+\begin{frame}{Selected Matrix Features}
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+\textbf{Relations} & \textbf{Name} & \textbf{matrix elements} \\
+\midrule
+$\bm{A} = \bm{A}^{T}$ & symmetric & $a_{ij} = a_{ji}$ \\
+$\bm{A} = \left (\bm{A}^{T} \right )^{-1}$ & real orthogonal & $\sum_k a_{ik} a_{jk} = \sum_k a_{ki} a_{kj} = \delta_{ij}$ \\
+$\bm{A} = \bm{A}^{*}$ & real matrix & $a_{ij} = a_{ij}^{*}$ \\
+$\bm{A} = \bm{A}^{\dagger}$ & hermitian & $a_{ij} = a_{ji}^{*}$ \\
+$\bm{A} = \left (\bm{A}^{\dagger} \right )^{-1}$ & unitary & $\sum_k a_{ik} a_{jk}^{*} = \sum_k a_{ki}^{*} a_{kj} = \delta_{ij}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{Some famous Matrices}
+\begin{itemize}
+  \item Diagonal if $a_{ij}=0$ for $i\ne j$
+  \item Upper triangular if $a_{ij}=0$ for $i > j$
+  \item Lower triangular if $a_{ij}=0$ for $i < j$
+  \item Upper Hessenberg if $a_{ij}=0$ for $i > j+1$
+  \item Lower Hessenberg if $a_{ij}=0$ for $j > i+1$
+  \item Tridiagonal if $a_{ij}=0$ for $|i -j| > 1$
+  \item Lower banded with bandwidth $p$: $a_{ij}=0$ for $i > j+p$
+  \item Upper banded with bandwidth $p$: $a_{ij}=0$ for $j > i+p$
+  \item Banded, block upper triangular, block lower triangular....
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Matrix Features}
+\begin{block}{Some equivalent statements for square matrices}
+For an $n\times n$ matrix  $\bm{A}$ the following properties are all equivalent
+
+\begin{itemize}
+  \item If the inverse of $\bm{A}$ exists, $\bm{A}$ is nonsingular.
+  \item The equation $\bm{Ax}=0$ implies $\bm{x}=0$.
+  \item The rows of $\bm{A}$ form a basis of $\mathbb{C}^{n}$.
+  \item The columns of $\bm{A}$ form a basis of $\mathbb{C}^{n}$.
+  \item $\bm{A}$ is a product of elementary matrices. Can you name one example?
+  \item $0$ is not an eigenvalue of $\bm{A}$.
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Important mathematical operations: matrices}
+The basic matrix operations that we will deal with are addition and subtraction
+
+\[
+\bm{A}= \bm{B}\pm\bm{C}  \Longrightarrow a_{ij} = b_{ij}\pm c_{ij},
+\]
+and scalar-matrix multiplication
+
+\[
+\bm{A}= \gamma\bm{B}  \Longrightarrow a_{ij} = \gamma b_{ij}.
+\]
+\end{frame}
+
+\begin{frame}{Vector-matrix and Matrix-matrix multiplication}
+We have also vector-matrix multiplications 
+\[
+\bm{y}=\bm{Ax}   \Longrightarrow y_{i} = \sum_{j=0}^{n-1} a_{ij}x_j,
+\]
+and matrix-matrix multiplications
+
+\[
+\bm{A}=\bm{BC}   \Longrightarrow a_{ij} = \sum_{k=0}^{n-1} b_{ik}c_{kj},
+\]
+and transpositions of a matrix
+
+\[
+\bm{A}=\bm{B}^T   \Longrightarrow a_{ij} = b_{ji}.
+\]
+\end{frame}
+
+\begin{frame}{Important mathematical operations: vectors}
+Similarly, important vector operations that we will deal with are addition and subtraction
+
+\[
+\bm{x}= \bm{y}\pm\bm{z}  \Longrightarrow x_{i} = y_{i}\pm z_{i},
+\]
+scalar-vector multiplication
+
+\[
+\bm{x}= \gamma\bm{y}  \Longrightarrow x_{i} = \gamma y_{i},
+\]
+\end{frame}
+
+\begin{frame}{Other important mathematical operations}
+and vector-vector multiplication (called Hadamard multiplication)
+\[
+\bm{x}=\bm{yz}   \Longrightarrow x_{i} = y_{i}z_i.
+\]
+Finally, as already mentioned, the inner or so-called dot product  resulting in a constant
+
+\[
+x=\bm{y}^T\bm{z}   \Longrightarrow x = \sum_{j=0}^{n-1} y_{j}z_{j},
+\]
+and the outer product, which yields a matrix,
+
+\[
+\bm{A}=  \bm{y}\bm{z}^T \Longrightarrow  a_{ij} = y_{i}z_{j},
+\]
+\end{frame}
+
+\begin{frame}[fragile]{Code: vectors, inner and outer products}
+The examples of the previous slides with NumPy. The function \texttt{np.vdot} conjugates its first argument, as the bra does.
+\begin{lstlisting}
+import numpy as np
+
+x = np.array([1 - 1j, 2 + 1j])
+print(np.vdot(x, x).real)                 # <x|x> = 7
+x = x / np.linalg.norm(x)                 # the normalized state
+assert np.isclose(np.vdot(x, x), 1)
+
+x = np.array([-1, 2j, 1])
+y = np.array([1, 0, 1j])
+print(np.vdot(x, y), np.vdot(y, x))       # <x|y> = -1+i and <y|x> = -1-i
+assert np.isclose(np.conj(np.vdot(x, y)), np.vdot(y, x))
+
+print(np.outer(x, y.conj()))              # the outer product |x><y|, a 3 x 3 matrix
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Dirac notation, basis states and operators}
+%% ============================================================
+
+\begin{frame}{Defining basis states and quantum mechanical operators}
+We extend now to quantum mechanics our definitions of vectors, matrices and more.
+
+We start by defining a state vector $\bm{x}$ (meant to represent
+various quantum mechanical degrees of freedom) with $n$ components as
+
+\[
+\bm{x} = \begin{bmatrix} x_0\\ x_1 \\ x_2 \\ \dots \\ \dots \\ x_{n-1} \end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{Dirac notation}
+Throughout these notes we will use the so-called Dirac \textbf{bra-ket}
+formalism and we will replace the above standard boldfaced notation
+for a vector with
+
+\[
+\bm{x} = \vert x \rangle = \begin{bmatrix} x_0\\ x_1 \\ x_2 \\ \dots \\ \dots \\ x_{n-1} \end{bmatrix},
+\]
+and
+\[
+\bm{x}^{\dagger} = \langle x \vert = \begin{bmatrix} x_0^* & x_1^* & x_2^* & \dots & \dots & x_{n-1}^* \end{bmatrix},
+\]
+\end{frame}
+
+\begin{frame}{Inner product in Dirac notation}
+With a given vector $\vert x \rangle$, we define the inner product as
+\[
+\langle x \vert x\rangle = \sum_{i=0}^{n-1} x_i^*x_i=\vert x_0\vert^2+\vert x_1\vert ^2+\dots + \vert x_{n-1}\vert^2. 
+\]
+
+For two arbitrary vectors $\vert x\rangle$ and $\vert y\rangle$ with the same length, we have the
+general expression
+\[
+\langle y \vert x\rangle = \sum_{i=0}^{n-1} y_i^*x_i=y_0^*x_0+y_1^*x_1+\dots + y_{n-1}^*x_{n-1}. 
+\]
+\end{frame}
+
+\begin{frame}{The inner product is a real number}
+\begin{block}{}
+Note well that the inner product $\langle x \vert x\rangle$ is always a real number while for two different vectors $\langle y \vert x\rangle$ is in general a complex number and not equal to
+$\langle x \vert y\rangle$, as can be seen from the example in the next slide. 
+\end{block}
+
+\begin{block}{}
+We note in passing that $\vert x\rangle^{\dagger}=\langle x \vert$,
+$\langle x\vert^{\dagger}=\vert x\rangle$ and $(\vert
+x\rangle^{\dagger})^{\dagger}=\vert x \rangle$.
+\end{block}
+\end{frame}
+
+\begin{frame}{Example: inner product and norm}
+Let us assume that $\vert x \rangle$ is given by
+\[
+\vert x \rangle = \begin{bmatrix} 1-\imath \\ 2+\imath \end{bmatrix}.
+\]
+The inner product gives us
+\[
+\langle x\vert x \rangle = (1+\imath)(1-\imath)+(2-\imath)(2+\imath)=7,
+\]
+a real number.
+\end{frame}
+
+\begin{frame}{Norm and a second example}
+We can use the norm/inner product to normalize the vector $\vert x \rangle$ and obtain
+\[
+\vert x \rangle = \frac{1}{\sqrt{7}}\begin{bmatrix} 1-\imath \\ 2+\imath \end{bmatrix}.
+\]
+
+As another example, consider the two vectors
+\[
+\vert x \rangle = \begin{bmatrix} -1 \\ 2\imath \\ 1\end{bmatrix},
+\]
+and
+\[
+\vert y \rangle = \begin{bmatrix} 1 \\ 0 \\ \imath\end{bmatrix}.
+\]
+We see that the inner products $\langle x\vert y \rangle = -1+\imath$, which is not the same as
+$\langle y\vert x \rangle = -1-\imath$. This leads to the important rule
+\[
+\langle x\vert y\rangle^* = \langle y \vert x\rangle. 
+\]
+\end{frame}
+
+\begin{frame}{Outer products in Dirac notation}
+In addition to inner products between vectors/states, the outer
+product plays a central role in all of quantum mechanics. It is
+defined as
+\[
+\vert x\rangle \langle y \vert = \begin{bmatrix}
+               x_0y_0^* & x_0y_1^* & x_0y_2^* & \dots & \dots & x_0y_{n-2}^* & x_0y_{n-1}^* \\
+	       x_1y_0^* & x_1y_1^* & x_1y_2^* & \dots & \dots & x_1y_{n-2}^* & x_1y_{n-1}^* \\
+	       x_2y_0^* & x_2y_1^* & x_2y_2^* & \dots & \dots & x_2y_{n-2}^* & x_2y_{n-1}^* \\	       
+               \dots &   \dots   & \dots  & \dots & \dots & \dots & \dots \\
+               \dots &   \dots   & \dots  & \dots & \dots & \dots & \dots \\	       
+	       x_{n-2}y_0^* & x_{n-2}y_1^* & x_{n-2}y_2^* & \dots & \dots & x_{n-2}y_{n-2}^* & x_{n-2}y_{n-1}^* \\
+	       x_{n-1}y_0^* & x_{n-1}y_1^* & x_{n-1}y_2^* & \dots & \dots & x_{n-1}y_{n-2}^* & x_{n-1}y_{n-1}^* \end{bmatrix}	       
+\]
+\end{frame}
+
+\begin{frame}{The Pauli matrices}
+In quantum computing, the so-called Pauli matrices, and other simple
+$2\times 2$ matrices, play an important role, ranging from the setup
+of quantum gates to a rewrite of creation and annihilation operators
+and other quantum mechanical operators. Let us start with the familiar
+Pauli matrices and remind ourselves of some of their basic properties.
+
+The Pauli matrices are defined as
+\[
+\sigma_x = \begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix},
+\]
+\[
+\sigma_y = \begin{bmatrix} 0 & -\imath \\ \imath & 0 \end{bmatrix},
+\]
+and
+\[
+\sigma_z = \begin{bmatrix} 1 & 0 \\ 0 & -1 \end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{Properties of Pauli matrices}
+It is easy to show that the matrices obey the properties (being involutory)
+\[
+\sigma_x\sigma_x = \sigma_y\sigma_y=\sigma_z\sigma_z = I=\begin{bmatrix} 1 & 0 \\ 0 & 1\end{bmatrix},
+\]
+
+that is their products with themselves result in the identity matrix
+$\bm{I}$.  Furthermore, the Pauli matrices are unitary matrices
+meaning that their inverses are equal to their hermitian conjugated
+matrices. The determinants of the Pauli matrices are all equal to $-1$,
+as can be easily verified.
+\end{frame}
+
+\begin{frame}{Commutation relations}
+The Pauli matrices obey also the following commutation rules
+\[
+\left[\sigma_x,\sigma_y\right] = 2\imath \sigma_z.
+\]
+
+Before we proceed with other matrices and how they can be used to
+operate on various quantum mechanical states, let us try to define
+various basis sets and their pertinent notations. We will often refer
+to these basis states as our computational basis.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Pauli matrices and their properties}
+\begin{lstlisting}
+I2 = np.eye(2)
+X = np.array([[0, 1], [1, 0]], dtype=complex)
+Y = np.array([[0, -1j], [1j, 0]])
+Z = np.array([[1, 0], [0, -1]], dtype=complex)
+
+def commutator(A, B):
+    return A @ B - B @ A
+
+for name, P in zip("XYZ", (X, Y, Z)):
+    assert np.allclose(P @ P, I2)             # involutory
+    assert np.allclose(P.conj().T, P)         # Hermitian, and therefore also unitary
+    print(name, "determinant", np.linalg.det(P).real, "eigenvalues", np.linalg.eigvalsh(P))
+
+assert np.allclose(commutator(X, Y), 2j * Z)  # and cyclic permutations
+assert np.allclose(commutator(Y, Z), 2j * X)
+assert np.allclose(commutator(Z, X), 2j * Y)
+\end{lstlisting}
+Every Pauli matrix has determinant $-1$ and the eigenvalues $\pm 1$.
+\end{frame}
+
+\begin{frame}{Definition of Computational basis states}
+Assume we have a two-level system where the two states are represented
+by the state vectors $\vert \phi_0\rangle$ and $\vert \phi_1\rangle$,
+respectively. These states could represent selected or effective
+degrees of freedom for either a single particle (fermion or boson) or
+they could represent effective many-body degrees of freedom. In actual
+realizations of quantum computing we search often for candidate
+systems where we can use some low-lying states as computational basis
+states. But we are not limited to quantum computing. When doing
+many-body physics, due to the exploding degrees of freedom, we
+normally search after effective ways by which we can reduce the
+involved dimensionalities to a number of degrees of freedom we can
+handle by a given many-body method.
+\end{frame}
+
+\begin{frame}{Computational basis states as vectors}
+We will now relabel the above two states as two orthogonal and normalized basis (ONB) states 
+\[
+\vert \phi_0 \rangle = \vert 0 \rangle = \begin{bmatrix} 1 \\ 0 \end{bmatrix},
+\]
+and 
+\[
+\vert \phi_1 \rangle = \vert 1 \rangle = \begin{bmatrix} 0 \\ 1 \end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{Identity and projection operators}
+It is straightforward to see that $\langle 1 \vert 0\rangle=0$. With these two states we can define the identity operator $\bm{I}$ as the sum of the outer products of these two states, namely
+\[
+\bm{I} = \sum_{i=0}^{i=1}\vert i\rangle \langle i\vert = \begin{bmatrix} 1 & 0 \\ 0 & 0 \end{bmatrix} +\begin{bmatrix} 0 & 0 \\ 0 & 1 \end{bmatrix}=\begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix}.
+\]
+We can further define the projection operators
+\[
+\bm{P} = \vert 0\rangle \langle 0\vert = \begin{bmatrix} 1 & 0 \\ 0 & 0 \end{bmatrix},
+\]
+and 
+\[
+\bm{Q} = \vert 1\rangle \langle 1\vert = \begin{bmatrix} 0 & 0 \\ 0 & 1 \end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{Idempotent operators}
+We note that $P^2=P$, $Q^2=Q$ (the operators are idempotent) and that
+their determinants are zero, meaning in turn that we cannot use these
+operators for unitary/orthogonal transformations. However, they play
+important roles in defining effective Hilbert spaces for many-body
+studies. Finally, before proceeding we note also that the two matrices
+commute and we have $\bm{P}\bm{Q}=0$ and $\left[ \bm{P},\bm{Q}\right]=0$.
+\end{frame}
+
+\begin{frame}{Superposition and more}
+Using the properties of ONBs we can expand a new state in terms of the
+above states. These states could also form  a basis which is an
+eigenbasis of a selected Hamiltonian (more of this below).
+
+We define now a new state which is a linear expansion in terms of
+these computational basis states
+
+\[
+\vert \psi \rangle = \alpha \vert 0 \rangle + \beta\vert 1 \rangle,
+\]
+
+where the coefficients $\alpha = \langle 0 \vert \psi \rangle$ and
+$\beta =\langle 1 \vert \psi\rangle$ represent the overlaps between the
+computational basis states and the state $\vert \psi\rangle$. In quantum speech, we say the state is in a superposition of the states $\vert 0\rangle$ and $\vert 1\rangle$.
+\end{frame}
+
+\begin{frame}{Inner product of the superposition}
+Computing the inner product of $\vert \psi \rangle$ we obtain
+\[
+\langle \psi \vert \psi \rangle = \vert \alpha \vert ^2\langle 0\vert 0\rangle + \vert \beta \vert ^2\langle 1\vert 1\rangle = \vert \alpha \vert ^2 + \vert \beta \vert ^2 = 1,
+\]
+
+since the new basis, which is defined in terms of a unitary/orthogonal
+transformation, preserves the orthogonality and norm of the original
+computational basis $\vert 0\rangle$ and $\vert 1\rangle$. To see
+this, see the derivation in the section on unitary transformations below.
+\end{frame}
+
+\begin{frame}{Acting with projection operators}
+If we now act with the projection operators $\bm{P}$ and $\bm{Q}$ on
+the state $\vert \psi\rangle$ we get
+
+\[
+\bm{P}\vert \psi \rangle = \vert 0 \rangle\langle 0\vert (\alpha \vert 0 \rangle + \beta\vert 1 \rangle)=\alpha \vert 0\rangle,
+\]
+
+that is we \textbf{project} out the $\vert 0\rangle$ component of the state
+$\vert \psi\rangle$ with the coefficient $\alpha$ while $\bm{Q}$
+projects out the $\vert 1\rangle$ component with coefficient $\beta$
+as seen from
+
+\[
+\bm{Q}\vert \psi \rangle = \vert 1 \rangle\langle 1\vert (\alpha \vert 0 \rangle + \beta\vert 1 \rangle)=\beta \vert 1\rangle.
+\]
+
+The above results can easily be derived by multiplying the pertinent
+matrices with the vectors $\vert 0\rangle$ and $\vert 1\rangle$,
+respectively.
+\end{frame}
+
+\begin{frame}{Density matrix of a pure state}
+Using the above linear expansion we can now define the density matrix of the state $\vert \psi\rangle$ as the outer product
+\[
+\bm{\rho}=\vert \psi \rangle\langle \psi \vert = \alpha\alpha^* \vert 0 \rangle\langle 0\vert+\alpha\beta^* \vert 0 \rangle\langle 1\vert+\beta\alpha^* \vert 1 \rangle\langle 0\vert+\beta\beta^* \vert 1 \rangle\langle 1\vert,
+\]
+which leads to
+\[
+\bm{\rho}=\begin{bmatrix} \alpha\alpha^* & \alpha\beta^*\\ \beta\alpha^* & \beta\beta^*\end{bmatrix}.
+\]
+
+Finally, we note that the trace of the density matrix is simply given by unity
+\[
+\mathrm{tr}\bm{\rho}=\alpha\alpha^* +\beta\beta^*=1.
+\]
+\end{frame}
+
+\begin{frame}[fragile]{Code: basis states, projectors and the density matrix}
+\begin{lstlisting}
+ket0 = np.array([1, 0], dtype=complex)
+ket1 = np.array([0, 1], dtype=complex)
+P = np.outer(ket0, ket0.conj())               # |0><0|
+Q = np.outer(ket1, ket1.conj())               # |1><1|
+assert np.allclose(P + Q, I2)                 # completeness
+assert np.allclose(P @ P, P) and np.allclose(Q @ Q, Q) and np.allclose(P @ Q, 0)
+print(np.linalg.det(P), np.linalg.det(Q))     # zero: projectors are not unitary
+
+alpha, beta = 0.6, 0.8j                       # |alpha|^2 + |beta|^2 = 1
+psi = alpha * ket0 + beta * ket1
+print(P @ psi, Q @ psi)                       # alpha|0> and beta|1>
+
+rho = np.outer(psi, psi.conj())               # density matrix of the pure state
+print(rho)
+print(np.trace(rho).real)                     # 1
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Other important matrices}
+We present other operators (as matrices) which play an important role in quantum computing, the so-called Hadamard matrix (or gate as we will use later)
+\[
+\bm{H}=\frac{1}{\sqrt{2}}\begin{bmatrix} 1 & 1 \\ 1 & -1\end{bmatrix}.
+\]
+
+The action of the operator $\bm{H}$ on a computational basis state like $\vert 0\rangle$ gives
+\[
+\bm{H}\vert 0 \rangle = \frac{1}{\sqrt{2}}\begin{bmatrix} 1 & 1 \\ 1 & -1\end{bmatrix}\begin{bmatrix} 1 \\ 0\end{bmatrix}=\frac{1}{\sqrt{2}}(\vert 0\rangle + \vert 1\rangle),
+\]
+and 
+
+\[
+\bm{H}\vert 1 \rangle = \frac{1}{\sqrt{2}}\begin{bmatrix} 1 & 1 \\ 1 & -1\end{bmatrix}\begin{bmatrix} 0 \\ 1\end{bmatrix}=\frac{1}{\sqrt{2}}(\vert 0\rangle - \vert 1\rangle),
+\]
+that is we create a superposition of the states $\vert 0\rangle$ and $\vert 1\rangle$.
+\end{frame}
+
+\begin{frame}{Phase matrix}
+Another famous operation is the phase matrix given by
+\[
+\bm{S} = \begin{bmatrix} 1 & 0 \\ 0 & \imath\end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Hadamard and phase matrices}
+\begin{lstlisting}
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)
+S = np.array([[1, 0], [0, 1j]])
+for U in (H, S):
+    assert np.allclose(U.conj().T @ U, I2)    # unitary
+
+print(H @ ket0)                               # (|0> + |1>)/sqrt(2)
+print(H @ ket1)                               # (|0> - |1>)/sqrt(2)
+print(S @ H @ ket0)                           # (|0> + i|1>)/sqrt(2)
+assert np.allclose(H @ H, I2)                 # the Hadamard matrix is its own inverse
+assert np.allclose(S @ S, Z)                  # two phase gates give the Pauli Z
+\end{lstlisting}
+The fourth and fifth exercises of this week ask for exactly this kind of code, written as functions that act on a general one-qubit state.
+\end{frame}
+
+%% ============================================================
+\section{Composite systems and tensor products}
+%% ============================================================
+
+\begin{frame}{Tensor products}
+Consider now two vectors with length $n=2$, with elements
+
+\[
+\vert x \rangle = \begin{bmatrix} x_0 \\ x_1 \end{bmatrix}, 
+\]
+and
+\[
+\vert y \rangle = \begin{bmatrix} y_0 \\ y_1 \end{bmatrix}. 
+\]
+The tensor product of these two vectors is defined as
+\[
+\vert x \rangle \otimes \vert y \rangle = \vert xy \rangle  = \begin{bmatrix} x_0y_0 \\ x_0y_1 \\ x_1y_0 \\ x_1y_1 \end{bmatrix}, 
+\]
+which is now a vector of length $4$.
+\end{frame}
+
+\begin{frame}{Examples of tensor products}
+If we now go back to our original one-qubit basis states, we can form the following tensor products
+\[
+\vert 0 \rangle \otimes \vert 0 \rangle = \begin{bmatrix} 1 \\ 0\end{bmatrix} \otimes \begin{bmatrix} 1 \\ 0\end{bmatrix} =\begin{bmatrix} 1 \\ 0 \\ 0 \\ 0 \end{bmatrix}=\vert 00 \rangle, 
+\]
+\[
+\vert 0 \rangle \otimes \vert 1 \rangle = \begin{bmatrix} 1 \\ 0\end{bmatrix} \otimes \begin{bmatrix} 0 \\ 1\end{bmatrix} =\begin{bmatrix} 0 \\ 1 \\ 0 \\ 0 \end{bmatrix}=\vert 01 \rangle.
+\]
+\end{frame}
+
+\begin{frame}{More two-qubit states}
+\[
+\vert 1 \rangle \otimes \vert 0 \rangle = \begin{bmatrix} 0 \\ 1\end{bmatrix} \otimes \begin{bmatrix} 1 \\ 0\end{bmatrix} =\begin{bmatrix} 0 \\ 0 \\ 1 \\ 0 \end{bmatrix}=\vert 10 \rangle, 
+\]
+and finally
+\[
+\vert 1 \rangle \otimes \vert 1 \rangle = \begin{bmatrix} 0 \\ 1\end{bmatrix} \otimes \begin{bmatrix} 0 \\ 1\end{bmatrix} =\begin{bmatrix} 0 \\ 0 \\ 0 \\ 1 \end{bmatrix}=\vert 11 \rangle. 
+\]
+\end{frame}
+
+\begin{frame}{Three qubits}
+We have now four different states and we could try to make a new list
+by relabeling the states as follows $\vert 00 \rangle =\vert 0
+\rangle$, $\vert 01 \rangle =\vert 1 \rangle$, $\vert 10 \rangle
+=\vert 2 \rangle$, $\vert 11 \rangle =\vert 3 \rangle$.
+
+In similar ways we can define the tensor product of three qubits (or single-particle states) as
+\[
+\vert 0 \rangle \otimes \vert 0 \rangle \otimes \vert 0 \rangle = \begin{bmatrix} 1 \\ 0\end{bmatrix} \otimes \begin{bmatrix} 1 \\ 0\end{bmatrix} \otimes \begin{bmatrix} 1 \\ 0\end{bmatrix}=\begin{bmatrix} 1 \\ 0 \\ 0 \\ 0 \\ 0 \\0 \\ 0 \\ 0\end{bmatrix}=\vert 000 \rangle, 
+\]
+which is a new vector of length eight.
+\end{frame}
+
+\begin{frame}{Generalizing}
+We note that with a single-particle basis given the states $\vert
+0\rangle$ and $\vert 1\rangle$ we can, with $N$ particles construct
+$2^N$ different states.  Two practical points follow on the next slides:
+
+\begin{itemize}
+  \item how to label the states
+  \item how to write a code which constructs them
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Labeling the states}
+The label of a basis state of $N$ qubits is the binary representation of the index of its non-zero component, with the leftmost qubit as the most significant bit,
+\[
+\vert i_0 i_1\cdots i_{N-1}\rangle \quad\longleftrightarrow\quad i = \sum_{a=0}^{N-1} i_a\, 2^{N-1-a}.
+\]
+For three qubits the state $\vert 101\rangle$ is thus the unit vector with a one in component $5$. This is the convention of these slides and of the lecture notes. Some libraries, Qiskit among them, count from the right instead, with qubit $0$ as the least significant bit, and one has to translate when comparing.
+\end{frame}
+
+\begin{frame}{Tensor products of matrices}
+The tensor product of two $2\times 2$ matrices $\bm{A}$ and $\bm{B}$ is given by
+
+\[
+\bm{A} \otimes \bm{B} = \begin{bmatrix} a_{00} & a_{01} \\ a_{10} & a_{11} \end{bmatrix} \otimes \begin{bmatrix} b_{00} & b_{01} \\ b_{10} & b_{11} \end{bmatrix} =
+\begin{bmatrix} a_{00} b_{00} &  a_{00}b_{01} & a_{01} b_{00} & a_{01}b_{01} \\
+                a_{00} b_{10} &  a_{00}b_{11} & a_{01} b_{10} & a_{01}b_{11} \\
+                a_{10} b_{00} &  a_{10}b_{01} & a_{11} b_{00} & a_{11}b_{01} \\
+                a_{10} b_{10} &  a_{10}b_{11} & a_{11} b_{10} & a_{11}b_{11} \end{bmatrix}
+\]
+\end{frame}
+
+\begin{frame}[fragile]{Code: tensor products with \texttt{np.kron}}
+\begin{lstlisting}
+ket00 = np.kron(ket0, ket0)
+ket01 = np.kron(ket0, ket1)
+ket10 = np.kron(ket1, ket0)
+ket11 = np.kron(ket1, ket1)
+print(ket10.real)                             # [0. 0. 1. 0.]
+
+def basis_state(bits):
+    """The state |b_0 b_1 ... b_{N-1}> as a vector of length 2^N."""
+    state = np.array([1], dtype=complex)
+    for b in bits:
+        state = np.kron(state, ket1 if b else ket0)
+    return state
+
+print(np.argmax(np.abs(basis_state([1, 0, 1]))))   # |101> is component 5 of 8
+
+X0 = np.kron(X, I2)                           # X on the first of two qubits
+assert np.allclose(X0 @ ket00, ket10)
+print(np.kron(X, Z).real)                     # the 4 x 4 matrix of X (x) Z
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: gates acting on a register of qubits}
+The nutshell equations of the beginning of the lecture in code: the wavefunction is an array $\Psi_{i_0 i_1\cdots i_{N-1}}$ with $N$ indices, and a gate is a sum over one or two of them.
+\begin{lstlisting}
+def apply_one_qubit_gate(U, a, Psi):
+    """Psi'_{.. i_a ..} = sum_j U[i_a, j] Psi_{.. j ..} for an array Psi of shape (2,)*N."""
+    Psi = np.tensordot(U, Psi, axes=([1], [a]))
+    return np.moveaxis(Psi, 0, a)
+
+def apply_two_qubit_gate(U, a, b, Psi):
+    """The same for a 4 x 4 matrix U acting on the qubits a and b."""
+    U = U.reshape(2, 2, 2, 2)
+    Psi = np.tensordot(U, Psi, axes=([2, 3], [a, b]))
+    return np.moveaxis(Psi, [0, 1], [a, b])
+
+CNOT = np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0]], dtype=complex)
+\end{lstlisting}
+No matrix of dimension $2^N\times 2^N$ is ever built. This is how the state-vector simulator of the lecture notes, \texttt{statevector.py}, works.
+\end{frame}
+
+\begin{frame}[fragile]{Code: three qubits, three gates and a measurement}
+\begin{lstlisting}
+N = 3
+Psi = np.zeros((2,) * N, dtype=complex)
+Psi[0, 0, 0] = 1                              # the initial state |000>
+Psi = apply_one_qubit_gate(H, 0, Psi)
+Psi = apply_two_qubit_gate(CNOT, 0, 1, Psi)
+Psi = apply_two_qubit_gate(CNOT, 1, 2, Psi)
+print(np.round(Psi.reshape(-1), 4))           # (|000> + |111>)/sqrt(2)
+
+# the same with explicit 8 x 8 matrices built from tensor products
+U = np.kron(I2, CNOT) @ np.kron(CNOT, I2) @ np.kron(np.kron(H, I2), I2)
+assert np.allclose(U @ basis_state([0, 0, 0]), Psi.reshape(-1))
+
+# measuring qubit a = 1: probability of the value 1 and the state after that outcome
+P_one = np.sum(np.abs(Psi[:, 1, :]) ** 2)
+after = np.zeros_like(Psi)
+after[:, 1, :] = Psi[:, 1, :] / np.sqrt(P_one)
+print(round(P_one, 12), np.round(after.reshape(-1), 4))   # 0.5 and |111>
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Measurements, operators and unitary transformations}
+%% ============================================================
+
+\begin{frame}{Measurements of a qubit}
+The probability of a measurement on a quantum system giving a certain
+result is determined by the weight of the relevant basis state in the
+state vector. After the measurement, the system is in a state that
+corresponds to the result of the measurement. The operators and
+gates discussed below are examples of operations we can perform on
+specific states.
+
+We  consider the state
+\[
+\vert \psi\rangle = \alpha \vert 0 \rangle +\beta \vert 1 \rangle
+\]
+\end{frame}
+
+\begin{frame}{Definitions of measurements}
+\begin{enumerate}
+  \item A measurement can yield only one of the above states, either $\vert 0\rangle$ or $\vert 1\rangle$.
+  \item The probability of a measurement resulting in $\vert 0\rangle$ is $\alpha^*\alpha = \vert \alpha \vert^2$.
+  \item The probability of a measurement resulting in $\vert 1\rangle$ is $\beta^*\beta = \vert \beta \vert^2$.
+  \item And we note that the sum of the probabilities of the two outcomes gives $\alpha^*\alpha+\beta^*\beta=1$ since the two states are normalized.
+\end{enumerate}
+
+After the measurement, the state of the system is the state associated with the result of the measurement.
+
+We have already encountered the projection operators $P$ and $Q$. Let
+us now look at other types of operations we can make on qubit states.
+\end{frame}
+
+\begin{frame}[fragile]{Code: simulating repeated measurements}
+A measurement returns one outcome. The probabilities appear as frequencies when the same state is prepared and measured many times; each repetition is called a shot.
+\begin{lstlisting}
+rng = np.random.default_rng(2027)
+
+def measure(psi, shots):
+    """Outcomes of measurements in the computational basis: i with probability |psi_i|^2."""
+    return rng.choice(len(psi), size=shots, p=np.abs(psi) ** 2)
+
+psi = 0.6 * ket0 + 0.8j * ket1                # probabilities 0.36 and 0.64
+for shots in (10, 100, 10000):
+    outcomes = measure(psi, shots)
+    print(shots, np.mean(outcomes == 0), np.mean(outcomes == 1))
+\end{lstlisting}
+The frequencies approach $\vert\alpha\vert^2$ and $\vert\beta\vert^2$ with a statistical error that falls as $1/\sqrt{\text{shots}}$.
+\end{frame}
+
+\begin{frame}{Operators acting on states: the Pauli $\sigma_x$ matrix}
+In quantum computing, the so-called Pauli matrices, and other simple
+$2\times 2$ matrices, play an important role, ranging from the setup
+of quantum gates to a rewrite of creation and annihilation operators
+and other quantum mechanical operators. Let us start with the familiar
+Pauli matrices and remind ourselves of some of their basic properties.
+
+Assume we operate with $\sigma_x$ on our basis state $\vert 0 \rangle$. This gives
+\[
+\begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix}\begin{bmatrix} 1 \\ 0 \end{bmatrix}=\begin{bmatrix} 0  \\ 1  \end{bmatrix},
+\]
+that is we switch from $\vert 0\rangle$ to $\vert 1\rangle$ (often called a spin flip operation) and similarly we have
+\[
+\begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix}\begin{bmatrix} 0 \\ 1 \end{bmatrix}=\begin{bmatrix} 1  \\ 0  \end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{The $\sigma_x$ matrix as a NOT gate}
+This matrix plays an important role in quantum computing since we can
+link this with the classical \textbf{NOT} operation.  If we send in bit 0,
+the \textbf{NOT} gate outputs bit 1 and vice versa. We can use the $\sigma_x$
+matrix to implement the quantum mechanical equivalent of a classical
+\textbf{NOT} gate. If we input what we could represent as bit 0 in terms of
+the basis state $\vert 0\rangle$, operating on this state results in
+the state $\vert 1\rangle$, which we in turn can interpret as the
+classical bit 1.
+\end{frame}
+
+\begin{frame}{Acting on a linear superposition}
+If we have a linear superposition of these states we obtain
+\[
+\begin{bmatrix}0 & 1 \\ 1 & 0 \end{bmatrix}\begin{bmatrix}\alpha \\ \beta \end{bmatrix}=\begin{bmatrix}\beta \\ \alpha \end{bmatrix}.
+\]
+
+The $\sigma_y$ matrix flips the state as well and in addition introduces the phases $\pm\imath$, which we will later encounter in terms of so-called phase-shift operations.
+\end{frame}
+
+\begin{frame}{The $\sigma_z$ matrix}
+The $\sigma_z$ matrix has the following effect
+\[
+\begin{bmatrix} 1 & 0 \\ 0 & -1 \end{bmatrix}\begin{bmatrix} 1 \\ 0 \end{bmatrix}=\begin{bmatrix} 1  \\ 0  \end{bmatrix},
+\]
+and 
+\[
+\begin{bmatrix} 1 & 0 \\ 0 & -1 \end{bmatrix}\begin{bmatrix} 0 \\ 1 \end{bmatrix}=\begin{bmatrix} 0  \\ -1  \end{bmatrix},
+\]
+which we will also link with a specific phase-shift.
+\end{frame}
+
+\begin{frame}{Unitarity}
+The matrices we introduced here are so-called unitary matrices. This
+is an important element in quantum mechanics since the evolution of a
+closed quantum system is described by operations involving unitary
+operations only.
+
+We define a new state $\vert \psi_i\rangle$ as a linear expansion in terms of an orthogonal and normalized basis (our computational basis) $\vert\phi_{j}\rangle$
+\begin{equation}
+\vert \psi_i\rangle = \sum_{j} u_{ij}\vert \phi_{j}\rangle.
+\end{equation}
+\end{frame}
+
+\begin{frame}{Hamiltonians and basis functions}
+It is normal to choose a basis defined as the eigenfunctions of parts
+of the full Hamiltonian. The typical situation consists of the
+solutions of the one-body part of the Hamiltonian, that is we have
+
+\[
+\hat{h}_0\vert \phi_{i}\rangle=\epsilon_{i}\vert \phi_{i}\rangle.
+\]
+
+This is normally referred to as a single-particle basis $\vert\phi_{i}(\mathbf{r})\rangle$,
+defined by the quantum numbers $i$ and $\mathbf{r}$.
+\end{frame}
+
+\begin{frame}{Unitary transformations}
+A unitary transformation is important since it keeps the orthogonality.
+To see this consider first a basis of vectors $\mathbf{v}_i$,
+\[
+\mathbf{v}_i = \begin{bmatrix} v_{i1} \\ \dots \\ \dots \\v_{in} \end{bmatrix}
+\]
+We assume that the basis is orthogonal, that is 
+\[
+\mathbf{v}_j^T\mathbf{v}_i = \delta_{ij}.
+\]
+An orthogonal or unitary transformation
+\[
+\mathbf{w}_i=\mathbf{U}\mathbf{v}_i,
+\]
+preserves the dot product and orthogonality since
+\[
+\mathbf{w}_j^T\mathbf{w}_i=(\mathbf{U}\mathbf{v}_j)^T\mathbf{U}\mathbf{v}_i=\mathbf{v}_j^T\mathbf{U}^T\mathbf{U}\mathbf{v}_i= \mathbf{v}_j^T\mathbf{v}_i = \delta_{ij}.
+\]
+\end{frame}
+
+\begin{frame}{Orthogonality preserved}
+This means that if the coefficients $u_{ij}$ belong to a unitary
+or orthogonal transformation (using the Dirac bra-ket notation)
+
+\[
+\vert \psi_i\rangle = \sum_{j} u_{ij}\vert \phi_{j}\rangle.
+\]
+
+orthogonality is preserved.
+
+This property is extremely useful when we build up a basis of
+many-body determinant based states.
+
+Note also that although a basis $\left\{\vert \phi_i \rangle\right\}$ contains an infinity of states, for practical calculations we have always to make some truncations.
+\end{frame}
+
+\begin{frame}{Example: two one-qubit states}
+Assume we have two one-qubit states represented by
+\[
+\vert \psi \rangle = \alpha \vert 0 \rangle + \beta \vert 1\rangle=\begin{bmatrix}\alpha \\ \beta \end{bmatrix},
+\]
+and
+\[
+\vert \phi \rangle = \gamma \vert 0 \rangle + \delta \vert 1\rangle=\begin{bmatrix}\gamma \\ \delta \end{bmatrix}.
+\]
+
+We assume that the state $\vert \phi \rangle$ is obtained through a
+unitary transformation of $\vert \psi \rangle$ through a matrix
+$\bm{U}$ with its hermitian conjugate $\bm{U}^{\dagger}$ with matrix
+elements $u_{ij}^{\dagger}=u_{ji}^*$ and
+$\bm{I}=\bm{U}\bm{U}^{\dagger}=\bm{U}^{\dagger}\bm{U}$.
+\end{frame}
+
+\begin{frame}{Inverse of unitary matrices}
+Note that this means that the hermitian conjugate of a unitary matrix
+is equal to its inverse. This has important consequences for what is
+called reversibility. We say quantum mechanics is a theory which is
+reversible with a probabilistic determinism. Classical mechanics on
+the other is reversible in a deterministic way, that is, knowing all
+initial conditions we can in principle determine the future motion of
+an object which obeys the laws of motion of classical mechanics.
+
+We have then
+\[
+\begin{bmatrix}\gamma \\ \delta \end{bmatrix}=\begin{bmatrix}u_{00} & u_{01} \\ u_{10} & u_{11} \end{bmatrix}\begin{bmatrix}\alpha \\ \beta \end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{New basis is also orthogonal}
+Since our original state $\vert \psi\rangle$ is normalized with $\vert\alpha\vert^2+\vert\beta\vert^2=1$, the new state is also normalized, as we can see below.
+
+Since the inverse of a unitary matrix is equal to its hermitian
+conjugate (adjoint), unitary transformations are always reversible.
+
+Why are only unitary transformations allowed? The key lies in the way the inner product transforms.
+
+To see this we rewrite the new basis from the previous example in its two components as
+\[
+\vert \phi\rangle_i=\sum_{j}u_{ij}\vert \psi\rangle_j,
+\]
+or in terms of a matrix-vector notation we have
+\[
+\vert \phi\rangle=\bm{U}\vert \psi\rangle,
+\]
+\end{frame}
+
+\begin{frame}{More on orthogonality}
+We have already assumed that $\langle \psi \vert \psi \rangle = \vert\alpha\vert^2+\vert\beta\vert^2=1$.
+
+We have that 
+\[
+\langle \phi\vert_i=\sum_{j}u_{ij}^*\langle \psi\vert_j,
+\]
+or in terms of a matrix-vector notation we have
+\[
+\langle \phi\vert=\langle \psi\vert\bm{U}^{\dagger}.
+\]
+
+Note that the two vectors are row vectors now.
+
+If we stay with this notation we have
+
+\[
+\langle \phi\vert\phi\rangle = \langle \psi \vert\bm{U}^{\dagger}\bm{U}\vert \psi\rangle = \langle \psi\vert \psi\rangle=1!
+\]
+
+Unitary transformations are rotations in state space which preserve the
+length (the square root of the inner product) of the state vector.
+\end{frame}
+
+\begin{frame}[fragile]{Code: unitary transformations preserve inner products}
+\begin{lstlisting}
+def random_unitary(n):
+    """A unitary n x n matrix from the QR decomposition of a random complex matrix."""
+    A = rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n))
+    Qmat, R = np.linalg.qr(A)
+    return Qmat
+
+U = random_unitary(2)
+assert np.allclose(U.conj().T @ U, I2)        # the inverse is the Hermitian conjugate
+
+psi = 0.6 * ket0 + 0.8j * ket1
+chi = (ket0 - ket1) / np.sqrt(2)
+print(np.round([np.vdot(chi, psi), np.vdot(U @ chi, U @ psi)], 12))   # the same number
+assert np.isclose(np.vdot(U @ psi, U @ psi), 1)         # the norm is preserved
+assert np.allclose(U.conj().T @ (U @ psi), psi)         # the transformation is reversible
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Looking ahead: entanglement}
+In order to study entanglement and why it is so important for quantum
+computing, we need to introduce some basic measures and useful
+quantities.  These quantities are the spectral decomposition of
+hermitian operators, how these are then used to define measurements
+and how we can define so-called density operators (matrices). These
+are all quantities which will become very useful when we discuss
+entanglement and in particular how to quantify it. In order to define
+these quantities we need first to remind ourselves about some basic linear
+algebra properties of hermitian operators and matrices. This is where we start next week.
+\end{frame}
+
+%% ============================================================
+\section{Getting started with Qiskit and the QDK}
+%% ============================================================
+
+\begin{frame}{Software for quantum computing}
+\begin{block}{Two tool sets we use in the course}
+\begin{itemize}
+  \item \textbf{Qiskit}: an open-source software development kit, written in Python and Rust, with circuits, operators, a compiler (the transpiler), simulators and access to IBM's quantum computers
+  \item \textbf{The Quantum Development Kit (QDK)}: Microsoft's open-source tool set built around Q\#, a programming language designed for quantum algorithms, with simulators, a resource estimator and access to the Azure Quantum service. Python is used around Q\# as a driver
+\end{itemize}
+\end{block}
+\begin{block}{How we use them}
+\begin{itemize}
+  \item The course line is to write the ingredients from scratch first, with NumPy as on the previous slides. The computational exercises are solved with your own code
+  \item Qiskit and the QDK are then used to check your own code and, later in the course, to run circuits with shots and noise
+\end{itemize}
+\end{block}
+The slides that follow are a short version of Appendix A of the lecture notes, Sections A.2--A.4, which has the full tutorial and the programs \texttt{own\_basics.py}, \texttt{qiskit\_basics.py} and \texttt{qdk\_basics.py}.
+\end{frame}
+
+\begin{frame}[fragile]{Installing the software}
+Everything is driven from Python, version 3.10 or newer (3.11 for \texttt{qiskit-aer}). Use a separate environment, so that the packages of one project do not disturb another.
+\begin{lstlisting}
+# not executed: these are commands for a terminal
+python3 -m venv qc-env                 # create the environment in the folder qc-env
+source qc-env/bin/activate             # Windows: qc-env\Scripts\activate
+python -m pip install --upgrade pip
+pip install numpy scipy matplotlib jupyterlab
+pip install qiskit qiskit-aer          # Qiskit and its simulators with shots and noise
+pip install qdk                        # Q#, its simulators and the resource estimator
+\end{lstlisting}
+\begin{itemize}
+  \item Users of Anaconda or Miniforge create the environment with \texttt{conda create -n qc-env python=3.12} and \texttt{conda activate qc-env}
+  \item The package \texttt{qiskit} alone is sufficient for circuits and for exact simulation of some twenty qubits
+  \item For writing Q\# the natural editor is Visual Studio Code with the extension \emph{Microsoft Quantum Development Kit}; nothing here requires it
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Qiskit: a first test and the one-qubit gates}
+A \texttt{QuantumCircuit} is a list of instructions on numbered qubits. Its matrix is an \texttt{Operator}, and the one-qubit matrices are those of the lecture.
+\begin{lstlisting}
+try:
+    import qiskit
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Operator, Statevector
+
+    T = np.diag([1, np.exp(1j * np.pi / 4)])
+    for name, ours in (("x", X), ("y", Y), ("z", Z), ("h", H), ("s", S), ("t", T)):
+        qc = QuantumCircuit(1)                    # one qubit, initially |0>
+        getattr(qc, name)(0)                      # qc.x(0), qc.y(0), ..., qc.t(0)
+        assert np.allclose(Operator(qc).data, ours)
+
+    qc = QuantumCircuit(1)
+    qc.h(0)                                       # a Hadamard gate on qubit 0
+    print(qiskit.__version__, Statevector(qc).probabilities())    # [0.5 0.5]
+    print(qc.draw())
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Qiskit: two-qubit gates and the order of the qubits}
+\begin{lstlisting}
+try:
+    qc = QuantumCircuit(2)
+    qc.cx(0, 1)                                   # CNOT with control 0 and target 1
+    print(Operator(qc).data.real.astype(int))     # in the basis |q1 q0>: not our CNOT
+    assert np.allclose(Operator(qc).reverse_qargs().data, CNOT)   # reordered: our CNOT
+
+    bell = QuantumCircuit(2)
+    bell.h(0)
+    bell.cx(0, 1)
+    print(bell.draw())
+    psi = Statevector(bell)
+    psi.seed(2027)
+    print(psi.data.round(4))                      # (|00> + |11>)/sqrt(2)
+    print({str(k): int(v) for k, v in psi.sample_counts(1000).items()})   # 1000 shots
+except (ImportError, NameError):
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+Qiskit writes a basis state as $\vert q_1q_0\rangle$, with qubit $0$ as the rightmost bit. The first matrix printed is therefore not the CNOT matrix of the lecture: with qubit $0$ as the right bit the control acts on $\vert 01\rangle$ and $\vert 11\rangle$, the second and the fourth basis state. The method \texttt{reverse\_qargs} converts to our order.
+\end{frame}
+
+\begin{frame}[fragile]{The QDK: a first Q\# program}
+A Q\# program is made of \emph{operations}, typed subroutines that act on qubits. Qubits are allocated with \texttt{use} and measurements are ordinary statements.
+\begin{lstlisting}
+try:
+    import os
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    from qdk import qsharp
+
+    qsharp.init()                                 # start the Q# interpreter and its simulator
+    qsharp.eval("""
+        operation Coin() : Result {
+            use q = Qubit();                      // allocate a qubit in |0>
+            H(q);                                 // a Hadamard gate
+            MResetZ(q)                            // measure, reset, return the result
+        }
+    """)
+    print(qsharp.run("Coin()", shots=10))         # ten results, Zero or One
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+The \texttt{qdk} package reports usage data to Microsoft unless the environment variable of the third line is set before the import.
+\end{frame}
+
+\begin{frame}[fragile]{The QDK: the matrices of the gates}
+The function \texttt{dump\_operation} returns the matrix of a Q\# operation on a given number of qubits. The operation can be given as a lambda expression, \texttt{q => ...}.
+\begin{lstlisting}
+try:
+    def matrix(operation, n):
+        """The matrix of a Q# operation on n qubits."""
+        return np.array(qsharp.dump_operation(operation, n))
+
+    T = np.diag([1, np.exp(1j * np.pi / 4)])
+    for name, ours in (("X", X), ("Y", Y), ("Z", Z), ("H", H), ("S", S), ("T", T)):
+        assert np.allclose(matrix(f"q => {name}(q[0])", 1), ours, atol=1e-6)
+    assert np.allclose(matrix("q => CNOT(q[0], q[1])", 2), CNOT, atol=1e-6)
+    print(matrix("q => { H(q[0]); CNOT(q[0], q[1]); }", 2).real.round(4))
+except NameError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+The matrices agree with ours without reordering: Q\# and these slides order the qubits in the same way. The matrices carry about seven digits, hence the tolerance. The first column of the matrix printed is the state $(\vert 00\rangle+\vert 11\rangle)/\sqrt{2}$ of the circuit with a Hadamard and a CNOT gate.
+\end{frame}
+
+\begin{frame}{The gates of this lecture in Qiskit and in Q\#}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Gate} & \textbf{Qiskit, circuit \texttt{qc}} & \textbf{Q\#} \\
+\midrule
+$X$, $Y$, $Z$ & \texttt{qc.x(q)}, \texttt{qc.y(q)}, \texttt{qc.z(q)} & \texttt{X(q)}, \texttt{Y(q)}, \texttt{Z(q)} \\
+Hadamard & \texttt{qc.h(q)} & \texttt{H(q)} \\
+$S$, $T$ & \texttt{qc.s(q)}, \texttt{qc.t(q)} & \texttt{S(q)}, \texttt{T(q)} \\
+CNOT & \texttt{qc.cx(c, t)} & \texttt{CNOT(c, t)} \\
+CZ & \texttt{qc.cz(c, t)} & \texttt{CZ(c, t)} \\
+SWAP & \texttt{qc.swap(a, b)} & \texttt{SWAP(a, b)} \\
+measurement & \texttt{qc.measure\_all()} & \texttt{M(q)}, \texttt{MResetZ(q)} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The arguments \texttt{c}, \texttt{t}, \texttt{a}, \texttt{b} and \texttt{q} are qubit numbers in Qiskit and qubits in Q\#. Table A.1 of the lecture notes has the complete list, with the rotation gates and the controlled gates that we meet in the coming weeks.
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary of the first week}
+\begin{block}{What we did}
+\begin{itemize}
+  \item Quantum computing is linear algebra with unitary matrices on vectors of length $2^N$, followed by measurements that return $N$ bits
+  \item Vectors, matrices, inner and outer products, and their Dirac notation: kets, bras, $\langle x\vert y\rangle$ and $\vert x\rangle\langle y\vert$
+  \item The computational basis $\vert 0\rangle$, $\vert 1\rangle$, projection operators, superposition and the density matrix of a pure state
+  \item The Pauli, Hadamard and phase matrices and their action on one-qubit states
+  \item Tensor products for states and operators of several qubits; the same gates in Qiskit and in Q\#
+  \item Measurements return outcomes with probabilities $\vert\alpha\vert^2$ and $\vert\beta\vert^2$; unitary transformations preserve norms and orthogonality
+\end{itemize}
+\end{block}
+\begin{block}{Next week, January 28}
+Spectral decomposition of Hermitian operators, the Bloch sphere, measurements with projection operators, density matrices and a first encounter with entanglement.
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the first week, exercise session January 21}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical and are meant as a reminder of basic linear algebra properties
+  \item Exercises 4--6 are computational: one-qubit states and gates, and two-qubit gates
+  \item Exercise 7 gets the software running: Qiskit and the QDK, with the same gates
+\end{itemize}
+\end{block}
+Some of the exercises prepare for the first project, which deals with implementing the so-called
+\textbf{Variational Quantum Eigensolver} algorithm for finding the eigenvalues and eigenvectors of selected Hamiltonians.
+\end{frame}
+
+\begin{frame}{Exercise 1: Commutator identities (theory)}
+Prove the following commutator relations for different operators (marked with a hat)
+\begin{enumerate}
+  \item $[\hat{A}+\hat{B},\hat{C}]= [\hat{A},\hat{C}]+[\hat{B},\hat{C}]$;
+  \item $[\hat{A},\hat{B}\hat{C}]= [\hat{A},\hat{B}]\hat{C}+\hat{B}[\hat{A},\hat{C}]$; and 
+  \item $[\hat{A},[\hat{B},\hat{C}]]+[\hat{B},[\hat{C},\hat{A}]]+[\hat{C},[\hat{A},\hat{B}]]=0$ (the so-called Jacobi identity).
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: Pauli matrices (theory)}
+\begin{enumerate}
+  \item Set up the commutation rules for the Pauli matrices, that is find $[\sigma_i,\sigma_j]$ where $i,j=x,y,z$.
+  \item We define $\bm{X}=\sigma_x$, $\bm{Y}=\sigma_y$ and $\bm{Z}=\sigma_z$. Show that $\bm{XX}=\bm{YY}=\bm{ZZ}=\bm{I}$.
+  \item Which one of the Pauli matrices has the qubit basis $\vert 0\rangle$ and $\vert 1\rangle$ as eigenbasis? What are the eigenvalues?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: Shared eigenvectors (theory)}
+Prove that if two operators $\hat{A}$ and $\hat{B}$ commute they will share a basis of eigenstates.
+\end{frame}
+
+\begin{frame}{Exercise 4: One-qubit basis and Pauli matrices (computation)}
+Write a function (in Python for example) which sets up a one-qubit basis and apply the various Pauli matrices to these basis states.
+\end{frame}
+
+\begin{frame}{Exercise 5: Hadamard and phase gates (computation)}
+Apply the Hadamard and Phase matrices (or gates) to the same one-qubit basis states and study their actions on these states.
+Write a code which applies these matrices to the same one-qubit basis.
+\end{frame}
+
+\begin{frame}{Exercise 6: Two-qubit gates (theory and computation)}
+With the projection operators $\bm{P}=\vert 0\rangle\langle 0\vert$ and $\bm{Q}=\vert 1\rangle\langle 1\vert$, the CNOT gate with the first qubit as control and the controlled-$Z$ gate are
+\[
+\mathrm{CNOT}=\bm{P}\otimes\bm{I}+\bm{Q}\otimes\sigma_x,\qquad \mathrm{CZ}=\bm{P}\otimes\bm{I}+\bm{Q}\otimes\sigma_z ,
+\]
+and the SWAP gate is defined by $\mathrm{SWAP}\vert ab\rangle=\vert ba\rangle$ for $a,b\in\{0,1\}$.
+\begin{enumerate}
+  \item Write down the $4\times 4$ matrices of the three gates and show that each of them is unitary and equal to its own inverse.
+  \item Show that the CZ gate is unchanged when control and target are interchanged, and that three CNOT gates make a SWAP gate, $\mathrm{SWAP}=\mathrm{CNOT}_{01}\mathrm{CNOT}_{10}\mathrm{CNOT}_{01}$, where the first index is the control qubit.
+  \item Write a code which sets up the two-qubit computational basis and the three gates with tensor products, checks the first two points numerically and applies the gates to the four basis states.
+  \item Apply a Hadamard gate to the first qubit of $\vert 00\rangle$ followed by a CNOT gate. Simulate $1000$ measurements of both qubits and compare the frequencies of the four outcomes with their probabilities.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 7: Getting started with Qiskit and the QDK (software)}
+\begin{enumerate}
+  \item Install Qiskit and the QDK in a Python environment of their own, as described in the lecture, and run the two first tests: the Hadamard gate in Qiskit and the operation \texttt{Coin} in Q\#.
+  \item Set up the Pauli gates, the Hadamard gate and the gates $S$ and $T$ in Qiskit and in Q\#, extract their matrices and compare them with the matrices of your own code from exercises 4 and 5.
+  \item Do the same for the two-qubit gates CNOT, CZ and SWAP of exercise 6. Which of the three matrices differ between Qiskit and your own code, and why? Why do the other two agree?
+  \item Run the circuit of exercise 6, a Hadamard gate followed by a CNOT gate, with $1000$ shots in Qiskit or in Q\#, and compare with your own simulation.
+\end{enumerate}
+If the installation fails on your computer, bring it to the exercise session. Appendix A of the lecture notes, Sections A.2--A.4, has more details and examples.
+\end{frame}
+
+\begin{frame}{References}
+\begin{itemize}
+  \item W. Scherer, \emph{Mathematics of Quantum Computing} (Springer, 2019), \url{https://link.springer.com/book/10.1007/978-3-030-12358-1}
+  \item J. D. Hidary, \emph{Quantum Computing: An Applied Approach} (Springer, 2019), \url{https://link.springer.com/book/10.1007/978-3-030-23922-0}
+  \item S. Olivares, \emph{A Student's Guide to Quantum Computing} (Springer, 2025), \url{https://link.springer.com/book/10.1007/978-3-031-83361-8}
+  \item R. Hundt, \emph{Quantum Computing for Programmers} (Cambridge University Press, 2022)
+  \item M. A. Nielsen and I. L. Chuang, \emph{Quantum Computation and Quantum Information} (Cambridge University Press, 2010)
+  \item R. P. Feynman, Simulating physics with computers, Int. J. Theor. Phys. \textbf{21}, 467 (1982)
+  \item M. Larocca et al., Barren plateaus in variational quantum computing, Nat. Rev. Phys. (2025), \url{https://www.nature.com/articles/s42254-025-00813-9}
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapters 1 and 2
+\end{itemize}
+\end{frame}
+
+\end{document}

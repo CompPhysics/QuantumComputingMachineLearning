@@ -1,0 +1,1119 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 2, Thursday January 28, 2027
+%%  Composite Systems and Tensor Products: spectral decomposition,
+%%  measurements, density matrices and entanglement
+%%  Source: doc/src/week2/week2.do.txt (2026) of the course repository and
+%%  chapter 2 of the lecture notes.  The notebook week2.ipynb is generated
+%%  from this file with ../beamer_to_notebook.py; edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 2: Measurements, density matrices and entanglement]{Composite Systems and Tensor Products: Measurements, Density Matrices and Entanglement}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{January 28, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item defined the state vector and the associated notation
+  \item introduced the inner product and showed how to calculate it in an orthonormal basis
+  \item introduced outer products and projection operators
+  \item introduced tensor products and showed how to construct state vectors for multiple qubits
+  \item met the Pauli, Hadamard and phase matrices and the rules of a measurement
+\end{enumerate}
+\end{block}
+The exercises of last week, including the installation of Qiskit and the QDK, were the topic of last week's exercise session; questions about them are welcome today as well.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\begin{block}{Lecture, Thursday January 28, 10.15--12: we repeat some topics from last week and discuss}
+\begin{enumerate}
+  \item tensor products of Hilbert spaces and the definition of the computational basis, partly repetition from last week
+  \item spectral decomposition of Hermitian operators
+  \item the Bloch sphere and the representation of qubits
+  \item measurements, wavefunction collapse as a result of a measurement, and density matrices
+  \item entanglement and its relation to density matrices
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday January 28, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides) follow up the lecture: five theoretical and two computational exercises
+  \item Run the notebook of the week, \texttt{week2.ipynb}; its functions are a starting point for your own code
+\end{itemize}
+\end{block}
+Zoom link: \url{https://uio.zoom.us/my/mortenhj}
+\end{frame}
+
+\begin{frame}{Readings}
+\begin{block}{Textbooks}
+\begin{itemize}
+  \item Scherer, Mathematics of Quantum Computing, parts of chapter 2 and sections 3.1--3.3. Feel free to study the exercises as well; solutions are available
+  \item Hundt, Quantum Computing for Programmers, chapter 2.1--2.5, relevant for the programming part, where we build from scratch the ingredients we will need
+  \item A good read is also Audretsch's text \emph{Entangled Systems}; for density matrices see its chapter 4
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Sections 2.2.6 (spectral decomposition), 2.3 (qubits and the Bloch sphere), 2.4 (measurements), 2.5.1 (pure and mixed states) and 2.6.1--2.6.3 (Bell states, separable and entangled states, reduced density matrices)
+  \item Programs: \texttt{bloch\_sphere.py}, \texttt{measurement.py}, \texttt{density\_matrix.py}, \texttt{entanglement.py}; notebook \texttt{chapter2.ipynb}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Reminder from last week}
+%% ============================================================
+
+\begin{frame}{Measurements of a qubit, reminder}
+The probability of a measurement on a quantum system giving a certain
+result is determined by the weight of the relevant basis state in the
+state vector. After the measurement, the system is in a state that
+corresponds to the result of the measurement. The operators and
+gates discussed below are examples of operations we can perform on
+specific states.
+
+We  consider the state
+\[
+\vert \psi\rangle = \alpha \vert 0 \rangle +\beta \vert 1 \rangle
+\]
+\end{frame}
+
+\begin{frame}{Properties of a measurement}
+\begin{enumerate}
+  \item A measurement can yield only one of the above states, either $\vert 0\rangle$ or $\vert 1\rangle$.
+  \item The probability of a measurement resulting in $\vert 0\rangle$ is $\alpha^*\alpha = \vert \alpha \vert^2$.
+  \item The probability of a measurement resulting in $\vert 1\rangle$ is $\beta^*\beta = \vert \beta \vert^2$.
+  \item And we note that the sum of the probabilities of the two outcomes gives $\alpha^*\alpha+\beta^*\beta=1$ since the two states are normalized.
+\end{enumerate}
+
+After the measurement, the state of the system is the state associated with the result of the measurement.
+
+We have already encountered the projection operators $P$ and $Q$. Let
+us now look at other types of operations we can make on qubit states.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the ingredients from last week}
+The notebook of this week starts from the definitions of last week.
+\begin{lstlisting}
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.set_printoptions(precision=6, suppress=True)
+rng = np.random.default_rng(2027)
+ket0 = np.array([1, 0], dtype=complex)
+ket1 = np.array([0, 1], dtype=complex)
+I2 = np.eye(2)
+X = np.array([[0, 1], [1, 0]], dtype=complex)
+Y = np.array([[0, -1j], [1j, 0]])
+Z = np.array([[1, 0], [0, -1]], dtype=complex)
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)
+S = np.array([[1, 0], [0, 1j]])
+CNOT = np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0]], dtype=complex)
+P0 = np.outer(ket0, ket0.conj())              # |0><0|
+P1 = np.outer(ket1, ket1.conj())              # |1><1|
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Hermitian operators and the spectral decomposition}
+%% ============================================================
+
+\begin{frame}{Basic properties of Hermitian operators}
+The operators we typically encounter in quantum mechanical studies are
+\begin{enumerate}
+  \item Hermitian (self-adjoint) meaning that for example the elements of a Hermitian matrix $\bm{A}$ obey $a_{ij}=a_{ji}^*$.
+  \item Unitary $\bm{U}\bm{U}^{\dagger}=\bm{U}^{\dagger}\bm{U}=\bm{I}$, where $\bm{I}$ is the unit matrix
+  \item Normal, meaning that the operator $\bm{U}$ and its adjoint commute, that is  $[\bm{U},\bm{U}^{\dagger}]=0$. An operator is \textbf{normal} if and only if it can be diagonalized by a unitary transformation. Hermitian and unitary operators are normal.
+\end{enumerate}
+
+Unitary operators in a Hilbert space preserve the norm and orthogonality. If $\bm{U}$ is a unitary operator acting on a state $\vert \psi_i\rangle$, the action of
+
+\[
+\vert \phi_i\rangle=\bm{U}\vert \psi_i\rangle,
+\]
+preserves both the norm and orthogonality, that is $\langle \phi_i \vert \phi_j\rangle=\langle \psi_i \vert \psi_j\rangle=\delta_{ij}$, as discussed earlier.
+\end{frame}
+
+\begin{frame}{The Pauli matrices again}
+As example, consider the Pauli matrix $\sigma_x$. We have already seen that this matrix is a unitary matrix. Consider then an orthogonal and normalized basis $\vert 0\rangle^{\dagger} =\begin{bmatrix} 1 &  0\end{bmatrix}$ and $\vert 1\rangle^{\dagger} =\begin{bmatrix} 0 &  1\end{bmatrix}$ and a state which is a linear superposition of these two basis states
+
+\[
+\vert \psi_a\rangle=\alpha_0\vert 0\rangle +\alpha_1\vert 1\rangle.
+\]
+
+A new state $\vert \psi_b\rangle$ is given by
+\[
+\vert \psi_b\rangle=\sigma_x\vert \psi_a\rangle=\alpha_0\vert 1\rangle +\alpha_1\vert 0\rangle.
+\]
+\end{frame}
+
+\begin{frame}{Spectral decomposition: the eigenvalue problem}
+An important technicality which we will use in the discussion of
+density matrices, entanglement, quantum entropies and other properties
+is the so-called spectral decomposition of an operator.
+
+Let $\vert \psi\rangle$ be a vector in a Hilbert space of dimension $n$ and a hermitian operator $\bm{A}$ defined in this
+space. Assume $\vert \psi\rangle$ is an eigenvector of $\bm{A}$ with eigenvalue $\lambda$, that is
+
+\[
+\bm{A}\vert \psi\rangle = \lambda\vert \psi\rangle = \lambda \bm{I}\vert \psi \rangle,
+\]
+where we used $\bm{I}\vert \psi \rangle = 1 \vert \psi \rangle$.
+Subtracting the right hand side from the left hand side gives
+\[
+\left[\bm{A}-\lambda \bm{I}\right]\vert \psi \rangle=0,
+\]
+
+which has a nontrivial solution only if the determinant
+$\mathrm{det}(\bm{A}-\lambda\bm{I})=0$.
+\end{frame}
+
+\begin{frame}{An orthonormal eigenbasis}
+We define now an orthonormal basis $\vert i \rangle =\{\vert 0
+\rangle, \vert 1\rangle, \dots, \vert n-1\rangle\}$ in the same Hilbert
+space. We will assume that this basis is an eigenbasis of $\bm{A}$ with eigenvalues $\lambda_i$.
+
+We expand a new vector using this eigenbasis of $\bm{A}$
+\[
+\vert \psi \rangle = \sum_{i=0}^{n-1}\alpha_i\vert i\rangle,
+\]
+with the normalization condition $\sum_{i=0}^{n-1}\vert \alpha_i\vert^2=1$.
+Acting with $\bm{A}$ on this new state results in
+
+\[
+\bm{A}\vert \psi \rangle = \sum_{i=0}^{n-1}\alpha_i\bm{A}\vert i\rangle=\sum_{i=0}^{n-1}\alpha_i\lambda_i\vert i\rangle.
+\]
+\end{frame}
+
+\begin{frame}{Projection operators}
+If we then use that the outer product of any state with itself defines a projection operator we have the projection operators
+\[
+\bm{P}_{\psi} = \vert \psi\rangle\langle \psi\vert,
+\]
+and
+\[
+\bm{P}_{j} = \vert j\rangle\langle j\vert,
+\]
+we have that 
+\[
+\bm{P}_{j}\vert \psi\rangle=\vert j\rangle\langle j\vert\sum_{i=0}^{n-1}\alpha_i\vert i\rangle=\sum_{i=0}^{n-1}\alpha_i\vert j\rangle\langle j\vert i\rangle.
+\]
+\end{frame}
+
+\begin{frame}{Further manipulations}
+This results in
+\[
+\bm{P}_{j}\vert \psi\rangle=\alpha_j\vert j\rangle,
+\]
+since $\langle j\vert i\rangle=\delta_{ij}$.
+With the last equation we can rewrite
+\[
+\bm{A}\vert \psi \rangle = \sum_{i=0}^{n-1}\alpha_i\lambda_i\vert i\rangle=\sum_{i=0}^{n-1}\lambda_i\bm{P}_i\vert \psi\rangle,
+\]
+from which we conclude that
+\[
+\bm{A}=\sum_{i=0}^{n-1}\lambda_i\bm{P}_i.
+\]
+\end{frame}
+
+\begin{frame}{Spectral decomposition of a Hermitian operator}
+This is the spectral decomposition of a hermitian and normal
+operator. It is true for any state and it is independent of the
+basis. The spectral decomposition can in turn be used to exhaustively
+specify a measurement, as we will see in the next section.
+
+As an example, consider two states $\vert \psi_a\rangle$ and $\vert
+\psi_b\rangle$ that are eigenstates of $\bm{A}$ with eigenvalues
+$\lambda_a$ and $\lambda_b$, respectively. In the diagonalization
+process we have obtained the coefficients $\alpha_0$, $\alpha_1$,
+$\beta_0$ and $\beta_1$ using an expansion in terms of the orthogonal
+basis $\vert 0\rangle$ and $\vert 1\rangle$.
+\end{frame}
+
+\begin{frame}{Explicit results for a two-level system}
+We have then
+
+\[
+\vert \psi_a\rangle = \alpha_0\vert 0\rangle+\alpha_1\vert 1\rangle,
+\]
+and
+\[
+\vert \psi_b\rangle = \beta_0\vert 0\rangle+\beta_1\vert 1\rangle,
+\]
+with corresponding projection operators
+
+\[
+\bm{P}_a=\vert \psi_a\rangle \langle \psi_a\vert = \begin{bmatrix} \vert \alpha_0\vert^2 &\alpha_0\alpha_1^* \\
+                                                                   \alpha_1\alpha_0^* & \vert \alpha_1\vert^2 \end{bmatrix},
+\]    
+and
+\[
+\bm{P}_b=\vert \psi_b\rangle \langle \psi_b\vert = \begin{bmatrix} \vert \beta_0\vert^2 &\beta_0\beta_1^* \\
+                                                                   \beta_1\beta_0^* & \vert \beta_1\vert^2 \end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{The spectral decomposition written out}
+The results from the previous slide gives us
+the following spectral decomposition of $\bm{A}$
+\[
+\bm{A}=\lambda_a \vert \psi_a\rangle \langle \psi_a\vert+\lambda_b \vert \psi_b\rangle \langle \psi_b\vert,
+\]
+which written out in all its details reads
+\[
+\bm{A}=\lambda_a\begin{bmatrix} \vert \alpha_0\vert^2 &\alpha_0\alpha_1^* \\
+                                                                   \alpha_1\alpha_0^* & \vert \alpha_1\vert^2 \end{bmatrix} +\lambda_b\begin{bmatrix} \vert \beta_0\vert^2 &\beta_0\beta_1^* \\
+                                                                   \beta_1\beta_0^* & \vert \beta_1\vert^2 \end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{Functions of an operator}
+The spectral decomposition also defines a function of a Hermitian operator: since the projection operators are orthogonal, $\bm{P}_i\bm{P}_j=\delta_{ij}\bm{P}_i$, every power of $\bm{A}$ acts on the eigenvalues only,
+\[
+\bm{A}^k=\sum_{i=0}^{n-1}\lambda_i^k\bm{P}_i,
+\qquad
+f(\bm{A})=\sum_{i=0}^{n-1}f(\lambda_i)\bm{P}_i .
+\]
+The most important example is the exponential function. With a Hamiltonian $\bm{H}$ with eigenvalues $E_i$, the time-evolution operator is
+\[
+e^{-\imath \bm{H}t}=\sum_{i=0}^{n-1}e^{-\imath E_it}\bm{P}_i ,
+\]
+which is unitary because the eigenvalues $E_i$ are real. We will use this many times; the second exercise of this week is an example.
+\end{frame}
+
+\begin{frame}[fragile]{Code: spectral decomposition}
+\begin{lstlisting}
+def spectral_decomposition(A):
+    """Eigenvalues and projection operators P_i = |i><i| of a Hermitian matrix."""
+    lam, V = np.linalg.eigh(A)
+    return lam, [np.outer(V[:, i], V[:, i].conj()) for i in range(len(lam))]
+
+A = np.array([[1, 1 - 1j], [1 + 1j, -1]])
+lam, projectors = spectral_decomposition(A)
+print(lam)                                              # -sqrt(3) and +sqrt(3)
+assert np.allclose(sum(projectors), I2)                 # the projectors sum to the identity
+assert np.allclose(projectors[0] @ projectors[1], 0)    # and are orthogonal
+assert np.allclose(sum(l * P for l, P in zip(lam, projectors)), A)
+
+def matrix_function(A, f):
+    """f(A) = sum_i f(lambda_i) P_i."""
+    lam, projectors = spectral_decomposition(A)
+    return sum(f(l) * P for l, P in zip(lam, projectors))
+
+alpha = 0.3
+U = matrix_function(X, lambda l: np.exp(1j * alpha * l))
+assert np.allclose(U, np.cos(alpha) * I2 + 1j * np.sin(alpha) * X)
+assert np.allclose(U.conj().T @ U, I2)
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{The Bloch sphere}
+%% ============================================================
+
+\begin{frame}{Bloch sphere}
+Classically, in a binary system, the bits take only two distinct
+values, either $0$ or $1$.  The quantum mechanical counterpart is
+given by two state vectors (our simple computational basis)
+$\vert 0 \rangle$ and $\vert 1\rangle $ which can be used to realize the
+superposition
+\[
+\vert \psi \rangle = \alpha \vert 0 \rangle +\beta\vert 1\rangle, 
+\]
+which can be represented using the so-called Bloch sphere, depicted on the next slide and drawn with the code that follows.
+\end{frame}
+
+\begin{frame}{Meet the Bloch sphere}
+\begin{columns}
+\column{0.56\textwidth}
+The Bloch sphere gives a viable way to visualize a qubit and its possible realizations in terms of the angles $0\le \theta \le \pi$ and $0\le \phi < 2\pi$.
+Using the Bloch sphere representation of the qubit $\vert \psi \rangle = \alpha \vert 0 \rangle +\beta\vert 1\rangle$, we can rewrite it as
+\[
+\vert \psi \rangle = \cos{\left(\frac{\theta}{2}\right)} \vert 0 \rangle +\sin{\left(\frac{\theta}{2}\right)}e^{\imath\phi}\vert 1\rangle ,
+\]
+where a global phase, which no measurement can detect, has been removed. The state is the point with polar angle $\theta$ and azimuthal angle $\phi$ on the unit sphere,
+\[
+\bm{r}=(\sin\theta\cos\phi,\ \sin\theta\sin\phi,\ \cos\theta)
+=(\langle \sigma_x\rangle,\langle \sigma_y\rangle,\langle \sigma_z\rangle).
+\]
+\column{0.42\textwidth}
+\includegraphics[width=\textwidth]{figures/blochsphere.png}
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Code: Bloch angles and the Bloch vector}
+\begin{lstlisting}
+def bloch_angles(psi):
+    """The angles (theta, phi) of a normalized one-qubit state."""
+    psi = psi * np.exp(-1j * np.angle(psi[0]))          # remove the global phase
+    theta = 2 * np.arccos(np.clip(abs(psi[0]), 0, 1))
+    phi = np.angle(psi[1]) % (2 * np.pi)
+    return theta, phi
+
+def bloch_vector(psi):
+    """The expectation values of the three Pauli matrices."""
+    return np.real([np.vdot(psi, P @ psi) for P in (X, Y, Z)])
+
+theta, phi = np.pi / 3, np.pi / 4
+psi = np.cos(theta / 2) * ket0 + np.sin(theta / 2) * np.exp(1j * phi) * ket1
+print(np.array(bloch_angles(np.exp(0.7j) * psi)))       # (pi/3, pi/4) for any global phase
+print(bloch_vector(psi))
+print(np.array([np.sin(theta) * np.cos(phi), np.sin(theta) * np.sin(phi), np.cos(theta)]))
+assert np.isclose(np.linalg.norm(bloch_vector(psi)), 1) # a pure state lies on the sphere
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: drawing the Bloch sphere}
+\begin{lstlisting}
+def plot_bloch(states, labels, filename):
+    fig = plt.figure(figsize=(5.6, 4.2))
+    ax = fig.add_subplot(projection="3d")
+    u, v = np.meshgrid(np.linspace(0, 2 * np.pi, 37), np.linspace(0, np.pi, 19))
+    sphere = (np.cos(u) * np.sin(v), np.sin(u) * np.sin(v), np.cos(v))
+    ax.plot_wireframe(*sphere, color="0.8", linewidth=0.4)
+    for axis, name in zip(np.eye(3), ("x", "y", "z")):
+        ax.plot(*np.array([-axis, axis]).T, color="0.4", linewidth=0.8)
+        ax.text(*(1.2 * axis), name)
+    for k, (psi, label) in enumerate(zip(states, labels)):
+        r = bloch_vector(psi)
+        ax.quiver(0, 0, 0, *r, arrow_length_ratio=0.12, linewidth=2, color=f"C{k}")
+        ax.plot([], [], color=f"C{k}", linewidth=2, label=label)
+    ax.view_init(elev=20, azim=30)
+    ax.set_box_aspect((1, 1, 1))
+    ax.set_axis_off()
+    ax.legend(loc="upper left", bbox_to_anchor=(-0.25, 1.0), frameon=False)
+    fig.savefig(filename, dpi=150, bbox_inches="tight")
+    plt.show()
+
+import os
+os.makedirs("figures", exist_ok=True)
+states = [ket0, H @ ket0, S @ H @ ket0, psi]
+labels = [r"$|0\rangle$", r"$H|0\rangle$", r"$SH|0\rangle$", r"$|\psi\rangle$"]
+plot_bloch(states, labels, "figures/blochsphere.png")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{The Bloch sphere with Qiskit}
+The same drawing is available in libraries. With Qiskit installed (in a notebook):
+\begin{lstlisting}
+try:
+    from qiskit.visualization import plot_bloch_vector
+    display(plot_bloch_vector([0, 1, 0], title="New Bloch Sphere"))
+    # You can use spherical coordinates (r, theta, phi) instead of cartesian ones
+    display(plot_bloch_vector([1, np.pi / 2, np.pi / 3], coord_type="spherical"))
+except ImportError:
+    print("Qiskit is not installed; the function plot_bloch above does the same.")
+\end{lstlisting}
+The course line is to write the ingredients from scratch first and to compare with a library afterwards.
+\end{frame}
+
+\begin{frame}{Bloch sphere exercise}
+Determine the Bloch sphere angles $\theta$ and $\phi$ for the eigenstates of each Pauli matrix (see the lecture of last week for the definition of the Pauli matrices). The function \texttt{bloch\_angles} can be used to check the answer.
+\end{frame}
+
+%% ============================================================
+\section{Measurements}
+%% ============================================================
+
+\begin{frame}{Measurements and projection operators}
+Armed with the spectral decomposition, we are now ready to discuss how
+to compute measurements of observables.  When we make a measurement,
+quantum mechanics postulates that mutually exclusive measurement
+outcomes correspond to orthogonal projection operators.
+
+We assume now we can construct a series of such orthogonal operators based on $\vert i \rangle \in \{\vert 0\rangle, \vert 1\rangle,\dots, \vert n-1\rangle\}$ computational basis states. These projection operators $\bm{P}_0,\bm{P}_1,\dots,\bm{P}_{n-1}$ are all idempotent and sum to one
+\[
+\sum_{i=0}^{n-1}\bm{P}_i=\bm{I}.
+\]
+\end{frame}
+
+\begin{frame}{Qubit example}
+As an example, consider the basis of one qubit, $\vert 0\rangle$ and $\vert 1\rangle$, with the corresponding sum
+\[
+\sum_{i=0}^{1}\bm{P}_i=\begin{bmatrix} 1 & 0 \\ 0 & 1\end{bmatrix}.
+\]
+Based on the spectral decomposition discussed above, we can define the probability of eigenvalue $\lambda_i$ as
+\[
+\mathrm{Prob}(\lambda_i) = \vert \bm{P}_i\vert \psi\rangle\vert^2,
+\]
+where $\vert \psi\rangle$ is a quantum state representing the system prior to a specific measurement.
+\end{frame}
+
+\begin{frame}{Total probability}
+We can rewrite this as 
+\[
+\mathrm{Prob}(\lambda_i) = \langle \psi\vert \bm{P}_i^{\dagger}\bm{P}_i\vert \psi\rangle =\langle \psi\vert \bm{P}_i\vert \psi\rangle.
+\]
+The total probability for all measurements is the sum over all probabilities
+\[
+\sum_{i=0}^{n-1}\mathrm{Prob}(\lambda_i)=1.
+\]
+We can in turn define the post-measurement normalized pure quantum state as, for the specific outcome $\lambda_i$, as
+\[
+\vert \psi'\rangle = \frac{\bm{P}_i\vert \psi\rangle}{\sqrt{\langle \psi \vert \bm{P}_i\vert \psi\rangle}}. 
+\]
+\end{frame}
+
+\begin{frame}{Binary example system}
+As an example, consider the binary system states $\vert 0\rangle$ and $\vert 1\rangle$ with corresponding projection operators
+\[
+\bm{P}_0 =\vert 0 \rangle \langle 0\vert,
+\]
+and 
+\[
+\bm{P}_1 =\vert 1 \rangle \langle 1\vert,
+\]
+with the properties
+
+\[
+\sum_{i=0}^1\bm{P}_i^{\dagger}\bm{P}_i=\bm{I},
+\]
+
+\[
+\bm{P}_0^{\dagger}\bm{P}_0=\bm{P}_0^2=\bm{P}_0,
+\]
+and
+\[
+\bm{P}_1^{\dagger}\bm{P}_1=\bm{P}_1^2=\bm{P}_1.
+\]
+\end{frame}
+
+\begin{frame}{Superposition of states}
+Assume thereafter that we have a state $\vert \psi\rangle$ which is a superposition of the above two qubit states
+\[
+\vert \psi \rangle = \alpha\vert 0 \rangle + \beta \vert 1\rangle.
+\]
+The probability of finding either $\vert 0\rangle$ or $\vert 1\rangle$ is then
+\[
+\mathrm{Prob}(\psi(0))=\langle \psi\vert \bm{P}_0^{\dagger}\bm{P}_0\vert \psi\rangle=\vert \alpha\vert^2,
+\]
+and similarly we have 
+\[
+\mathrm{Prob}(\psi(1))=\langle \psi\vert \bm{P}_1^{\dagger}\bm{P}_1\vert \psi\rangle=\vert \beta\vert^2.
+\]
+\end{frame}
+
+\begin{frame}{States after the measurement}
+If we set 
+\[
+\vert \psi \rangle = \frac{1}{\sqrt{2}}\left(\vert 0 \rangle + \vert 1\rangle\right),
+\]
+we have $\vert \alpha\vert^2=\vert \beta\vert^2=1/2$. In general for this system we have
+\[
+\vert \psi'_0\rangle = \frac{\bm{P}_0\vert \psi\rangle}{\sqrt{\langle \psi \vert \bm{P}_0\vert \psi\rangle}}=\frac{\alpha}{\vert \alpha\vert}\vert 0 \rangle,
+\]
+and
+\[
+\vert \psi'_1\rangle = \frac{\bm{P}_1\vert \psi\rangle}{\sqrt{\langle \psi \vert \bm{P}_1\vert \psi\rangle}}=\frac{\beta}{\vert \beta\vert}\vert 1 \rangle. 
+\]
+\end{frame}
+
+\begin{frame}{Probabilities as traces}
+In general we have that 
+\[
+\mathrm{Prob}(\psi(x))=\langle \psi\vert \bm{P}_x^{\dagger}\bm{P}_x\vert \psi\rangle,
+\]
+which we can rewrite as
+\[
+\mathrm{Prob}(\psi(x))=\mathrm{Tr}\left[\bm{P}_x^{\dagger}\bm{P}_x\vert \psi\rangle\langle \psi\vert\right].
+\]
+\end{frame}
+
+\begin{frame}{Example: the projection operator of a state}
+The last equation can be understood better through the following example with a state $\vert \psi\rangle$
+
+\[
+\vert \psi \rangle = \alpha \vert 0\rangle+\beta \vert 1\rangle,
+\]
+which results in a projection operator
+\[
+\vert \psi \rangle\langle \psi\vert = \begin{bmatrix} \vert \alpha \vert^2 & \alpha\beta^* \\ \alpha^*\beta & \vert\beta\vert^2\end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{Computing matrix products}
+We have that
+\[
+\bm{P}_0^{\dagger}\bm{P}_0=\bm{P}_0=\begin{bmatrix} 1 & 0 \\ 0 & 0\end{bmatrix},
+\]
+and computing the matrix product $\bm{P}_0\vert\psi\rangle\langle \psi\vert$ gives
+\[
+\bm{P}_0\vert\psi\rangle\langle \psi\vert=\begin{bmatrix} 1 & 0 \\ 0 & 0\end{bmatrix}\begin{bmatrix} \vert \alpha \vert^2 & \alpha\beta^* \\ \alpha^*\beta & \vert\beta\vert^2\end{bmatrix}=\begin{bmatrix} \vert \alpha \vert^2 & \alpha\beta^* \\ 0 & 0\end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{Taking the trace}
+Taking the trace of the above matrix, that is computing
+\[
+\mathrm{Prob}(\psi(0))=\mathrm{Tr}\left[\bm{P}_0^{\dagger}\bm{P}_0\vert \psi\rangle\langle \psi\vert\right]=\vert \alpha\vert^2,
+\]
+we obtain the same results as the one we had earlier by computing
+the probability for $0$ given by the expression
+\[
+\mathrm{Prob}(\psi(0))=\langle \psi\vert \bm{P}_0^{\dagger}\bm{P}_0\vert \psi\rangle=\vert \alpha\vert^2.
+\]
+\end{frame}
+
+\begin{frame}{Outcome probability}
+It is straightforward to show that
+\[
+\mathrm{Prob}(\psi(1))=\mathrm{Tr}\left[\bm{P}_1^{\dagger}\bm{P}_1\vert \psi\rangle\langle \psi\vert\right]=\vert \beta\vert^2,
+\]
+which we also could have obtained by computing
+\[
+\mathrm{Prob}(\psi(1))=\langle \psi\vert \bm{P}_1^{\dagger}\bm{P}_1\vert \psi\rangle=\vert \beta\vert^2.
+\]
+\end{frame}
+
+\begin{frame}[fragile]{Code: measurements with projection operators}
+\begin{lstlisting}
+def probability(P, psi):
+    """Prob = <psi|P|psi> for a projection operator P."""
+    return np.vdot(psi, P @ psi).real
+
+def collapse(P, psi):
+    """The normalized state after the outcome that belongs to P."""
+    return P @ psi / np.sqrt(probability(P, psi))
+
+alpha, beta = 0.6, 0.8j
+psi = alpha * ket0 + beta * ket1
+rho = np.outer(psi, psi.conj())
+print(np.array([probability(P0, psi), probability(P1, psi)]))     # |alpha|^2 and |beta|^2
+assert np.isclose(probability(P0, psi), np.trace(P0 @ rho).real)   # the trace formula
+print(collapse(P0, psi), collapse(P1, psi))             # |0> and i|1>
+
+# measuring sigma_x: the outcomes are its eigenvalues, the projectors those of its
+# spectral decomposition
+lam, projectors = spectral_decomposition(X)
+probs = np.array([probability(P, psi) for P in projectors])
+print(lam, probs)
+assert np.isclose(sum(l * p for l, p in zip(lam, probs)), np.vdot(psi, X @ psi).real)
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Density matrices}
+%% ============================================================
+
+\begin{frame}{Extending the expressions to ensembles}
+We can now extend these expressions to the complete ensemble of measurements. If the system is in the state $\vert\psi_i\rangle$ with probability $p_i$, the probability $p(x)$ of the outcome $x$ is
+\[
+p(x)=\sum_{i=0}^{n-1}p_i\,\mathrm{Prob}(\psi_i(x)),
+\]
+where the $p_i$ are the probabilities of the different states of the ensemble. 
+
+With these prerequisites we are now ready to introduce the density  matrices, or density operators.
+\end{frame}
+
+\begin{frame}{Density matrices}
+As opposed to the wavefunction (a so-called pure state) in closed
+(Hermitian) quantum mechanics, the density matrix uniquely describes
+the state of a quantum system in an open system, as well as in closed
+systems.
+
+With pure states, the state of a quantum system is deterministic and
+leads to probabilities of outcomes of measurements. In contrast, what
+if the state itself is uncertain and therefore probabilistic? This is
+what density matrices describe.
+\end{frame}
+
+\begin{frame}{Density matrices and operators}
+The last equation can be rewritten as 
+
+\[
+p(x)=\sum_{i=0}^{n-1}p_i\,\mathrm{Prob}(\psi_i(x))=\sum_{i=0}^{n-1}p_i\mathrm{Tr}\left[\bm{P}_x^{\dagger}\bm{P}_x\vert \psi_i\rangle\langle \psi_i\vert\right],
+\]
+and we define the \textbf{density matrix/operator} as
+\[
+\rho=\sum_{i=0}^{n-1}p_i\vert \psi_i\rangle\langle \psi_i\vert,
+\]
+we can rewrite the first equation above as 
+\[
+p(x)=\mathrm{Tr}\left[\bm{P}_x^{\dagger}\bm{P}_x\rho\right].
+\]
+If we can define the state of a system in terms of the density matrix, the probability of a specific outcome is then given by
+\[
+p(x)_{\rho}=\mathrm{Tr}\left[\bm{P}_x^{\dagger}\bm{P}_x\rho\right].
+\]
+\end{frame}
+
+\begin{frame}{Properties of density matrices I}
+A density matrix in a Hilbert space with $n$ states has the following properties (which we state without proof)
+\begin{enumerate}
+  \item There exists a probability $p_i\geq 0$ with $\sum_ip_i=1$,
+  \item There exists an orthonormal basis $\psi_i$ such that we can define $\rho=\sum_ip_i\vert\psi_i\rangle\langle \psi_i\vert$,
+  \item We have $0 < \mathrm{Tr}\rho^2\leq 1$ and
+  \item The norm $\vert\vert \rho \vert\vert_2\leq 1$.
+\end{enumerate}
+
+With the density matrix we can also define the state the system collapses to after a measurement, namely
+
+\[
+\rho'_x=\frac{\bm{P}_x\rho\bm{P}_x^{\dagger}}{\mathrm{Tr}[\bm{P}_x^{\dagger}\bm{P}_x\rho]}.
+\]
+\end{frame}
+
+\begin{frame}{Properties of density matrices II}
+\begin{block}{}
+The density matrix of a pure state $\vert\psi\rangle$ is $\rho = \vert\psi\rangle\langle\psi\vert$.
+\end{block}
+\begin{block}{$\rho$ is Hermitian, positive semi-definite (all eigenvalues non-negative), and has unit trace}
+\[
+\rho = \rho^\dagger, \quad \lambda(\rho) \ge 0, \quad \mathrm{Tr}(\rho) = 1.
+\]
+\end{block}
+\begin{block}{}
+Given a probabilistic mixture of states with probabilities $\{p_i\}$ and states $\{\vert\psi_i\rangle\}$,
+\[
+\rho = \sum_i p_i \vert \psi_i\rangle\langle\psi_i\vert.
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}{Properties of density matrices III}
+\begin{block}{}
+For a $d \times d$ density matrix $\rho$, there exists an orthonormal basis $\{\vert b_i\rangle\}$ such that
+\[
+\rho = \sum_i \lambda_i \vert b_i\rangle\langle b_i\vert,
+\]
+where $\lambda_i$ are probabilities.
+\end{block}
+\begin{block}{}
+The expectation value of an observable $X$ is
+\[
+\langle X \rangle = \mathrm{Tr}(\rho X) = \sum_i \lambda_i \langle b_i\vert  X \vert b_i\rangle.
+\]
+The time evolution in a closed system with Hamiltonian $H$ is
+\[
+\rho(t) = e^{-\imath Ht} \rho(0) e^{\imath Ht}.
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: a superposition and a mixture}
+The state $(\vert 0\rangle+\vert 1\rangle)/\sqrt{2}$ and the mixture of $\vert 0\rangle$ and $\vert 1\rangle$ with probabilities $1/2$ give the same outcomes when measured in the computational basis, but they are different states.
+\begin{lstlisting}
+plus = (ket0 + ket1) / np.sqrt(2)
+rho_pure = np.outer(plus, plus.conj())                  # a superposition
+rho_mixed = 0.5 * P0 + 0.5 * P1                         # a statistical mixture
+
+for name, rho in (("superposition", rho_pure), ("mixture", rho_mixed)):
+    assert np.allclose(rho, rho.conj().T) and np.isclose(np.trace(rho), 1)
+    values = np.trace(P0 @ rho).real, np.trace(rho @ X).real, np.trace(rho @ rho).real
+    print(name, "[p(0), <sigma_x>, Tr rho^2] =", np.array(values))
+    print("   eigenvalues of rho:", np.linalg.eigvalsh(rho))
+
+def measure_density(P, rho):
+    """Probability of the outcome of P and the density matrix after it."""
+    p = np.trace(P @ rho).real
+    return p, P @ rho @ P / p
+
+p, rho_after = measure_density(P0, rho_mixed)
+print(p, rho_after.real)                                # 0.5 and |0><0|
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Two qubits and entanglement}
+%% ============================================================
+
+\begin{frame}{First entanglement encounter, a two-qubit system}
+We define a system that can be thought of as composed of two subsystems
+$A$ and $B$. Each subsystem has computational basis states
+
+\[
+\vert 0\rangle_{\mathrm{A,B}}=\begin{bmatrix} 1 & 0\end{bmatrix}^T \hspace{1cm} \vert 1\rangle_{\mathrm{A,B}}=\begin{bmatrix} 0 & 1\end{bmatrix}^T.
+\]
+The subsystems could represent single particles or composite many-particle systems of a given symmetry.
+\end{frame}
+
+\begin{frame}{Computational basis}
+This leads to the many-body computational basis states
+
+\[
+\vert 00\rangle = \vert 0\rangle_{\mathrm{A}}\otimes \vert 0\rangle_{\mathrm{B}}=\begin{bmatrix} 1 & 0 & 0 &0\end{bmatrix}^T,
+\]
+and
+\[
+\vert 01\rangle = \vert 0\rangle_{\mathrm{A}}\otimes \vert 1\rangle_{\mathrm{B}}=\begin{bmatrix} 0 & 1 & 0 &0\end{bmatrix}^T,
+\]
+and
+\[
+\vert 10\rangle = \vert 1\rangle_{\mathrm{A}}\otimes \vert 0\rangle_{\mathrm{B}}=\begin{bmatrix} 0 & 0 & 1 &0\end{bmatrix}^T,
+\]
+and finally
+\[
+\vert 11\rangle = \vert 1\rangle_{\mathrm{A}}\otimes \vert 1\rangle_{\mathrm{B}}=\begin{bmatrix} 0 & 0 & 0 &1\end{bmatrix}^T.
+\]
+\end{frame}
+
+\begin{frame}{Bell states}
+The above computational basis states, which define an ONB, can in turn
+be used to define another ONB. As an example, consider the so-called
+Bell states
+
+\[
+\vert \Phi^+\rangle = \frac{1}{\sqrt{2}}\left[\vert 00\rangle +\vert 11\rangle\right]=\frac{1}{\sqrt{2}}\begin{bmatrix} 1 \\ 0 \\ 0 \\ 1\end{bmatrix},
+\]
+
+\[
+\vert \Phi^-\rangle = \frac{1}{\sqrt{2}}\left[\vert 00\rangle -\vert 11\rangle\right]=\frac{1}{\sqrt{2}}\begin{bmatrix} 1 \\ 0 \\ 0 \\ -1\end{bmatrix},
+\]
+\end{frame}
+
+\begin{frame}{The next two Bell states}
+\[
+\vert \Psi^+\rangle = \frac{1}{\sqrt{2}}\left[\vert 01\rangle +\vert 10\rangle\right]=\frac{1}{\sqrt{2}}\begin{bmatrix} 0 \\ 1 \\ 1 \\ 0\end{bmatrix},
+\]
+
+and
+
+\[
+\vert \Psi^-\rangle = \frac{1}{\sqrt{2}}\left[\vert 01\rangle -\vert 10\rangle\right]=\frac{1}{\sqrt{2}}\begin{bmatrix} 0 \\ 1 \\ -1 \\ 0\end{bmatrix}.
+\]
+It is easy to convince oneself that these states also form an orthonormal basis. 
+\end{frame}
+
+\begin{frame}{Preparing a Bell state}
+The Bell states are prepared from the computational basis states with the two gates we met last week, a Hadamard gate on the first qubit followed by a CNOT gate:
+\begin{center}
+\begin{quantikz}
+\lstick{$\vert 0\rangle_A$} & \gate{H} & \ctrl{1} & \qw \rstick[2]{$\vert\Phi^+\rangle$} \\
+\lstick{$\vert 0\rangle_B$} & \qw & \targ{} & \qw
+\end{quantikz}
+\end{center}
+\[
+\vert 00\rangle \;\xrightarrow{\;H\otimes I\;}\; \frac{1}{\sqrt{2}}\left(\vert 00\rangle+\vert 10\rangle\right)
+\;\xrightarrow{\;\mathrm{CNOT}\;}\; \frac{1}{\sqrt{2}}\left(\vert 00\rangle+\vert 11\rangle\right)=\vert\Phi^+\rangle .
+\]
+The other three computational basis states give the other three Bell states. The Hadamard gate creates the superposition and the CNOT gate turns it into a correlation between the two qubits.
+\end{frame}
+
+\begin{frame}{Measurement of one qubit of a Bell state}
+Measuring one of the qubits of one of the above Bell states,
+automatically determines, as we will see below, the state of the
+second qubit. To convince ourselves about this, let us assume we perform a measurement on the qubit in system $A$ by introducing the projections with outcomes $0$ or $1$ as
+
+\[
+\bm{P}_0=\vert 0\rangle\langle 0\vert_A\otimes \bm{I}_B=\begin{bmatrix} 1 & 0\\ 0 & 0\end{bmatrix}\otimes\begin{bmatrix} 1& 0 \\ 0 & 1\end{bmatrix}=\begin{bmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 0 & 0 \\ 0 & 0 & 0 & 0\end{bmatrix},
+\]
+for the projection of the $\vert 0 \rangle$ state in system $A$ and similarly
+\[
+\bm{P}_1=\vert 1\rangle\langle 1\vert_A\otimes \bm{I}_B=\begin{bmatrix} 0 & 0\\ 0 & 1\end{bmatrix}\otimes\begin{bmatrix} 1& 0 \\ 0 & 1\end{bmatrix}=\begin{bmatrix} 0 & 0 & 0 & 0 \\ 0 & 0 & 0 & 0 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1\end{bmatrix},
+\]
+for the projection of the $\vert 1 \rangle$ state in system $A$.
+\end{frame}
+
+\begin{frame}{Probability of the outcomes}
+We can then calculate the probability for the various outcomes by
+computing for example the probability for the outcome $0$ 
+
+\[
+\langle \Phi^+\vert \bm{P}_0\vert \Phi^+\rangle = \frac{1}{2} \left[\langle 00\vert +\langle 11\vert\right]\begin{bmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 0 & 0 \\ 0 & 0 & 0 & 0\end{bmatrix}\left[\vert 00\rangle +\vert 11\rangle\right]=\frac{1}{2}.
+\]
+Similarly, we obtain
+\[
+\langle \Phi^+\vert \bm{P}_1\vert \Phi^+\rangle = \frac{1}{2}\left[\langle 00\vert +\langle 11\vert\right]\begin{bmatrix} 0 & 0 & 0 & 0 \\ 0 & 0 & 0 & 0 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1\end{bmatrix}\left[\vert 00\rangle +\vert 11\rangle\right]=\frac{1}{2}.
+\]
+\end{frame}
+
+\begin{frame}{States after measurement}
+After the above measurements the system is in the states
+
+\[
+\vert \Phi'_0 \rangle = \sqrt{2}\left[\vert 0\rangle\langle 0\vert_A\otimes \bm{I}_B\right]\vert\Phi^+\rangle=\vert 00\rangle,
+\]
+and 
+\[
+\vert \Phi'_1 \rangle = \sqrt{2}\left[\vert 1\rangle\langle 1\vert_A\otimes \bm{I}_B\right]\vert\Phi^+\rangle=\vert 11\rangle.
+\]
+
+We see from the last two equations that the state of the second qubit
+is determined even though the measurement has only taken place locally
+on system $A$.
+\end{frame}
+
+\begin{frame}[fragile]{Code: Bell states and a measurement of one qubit}
+\begin{lstlisting}
+ket00, ket01 = np.kron(ket0, ket0), np.kron(ket0, ket1)
+ket10, ket11 = np.kron(ket1, ket0), np.kron(ket1, ket1)
+s = 1 / np.sqrt(2)
+Phi_plus, Phi_minus = s * (ket00 + ket11), s * (ket00 - ket11)
+Psi_plus, Psi_minus = s * (ket01 + ket10), s * (ket01 - ket10)
+bell = np.array([Phi_plus, Phi_minus, Psi_plus, Psi_minus])
+assert np.allclose(bell.conj() @ bell.T, np.eye(4))     # an orthonormal basis
+
+circuit = CNOT @ np.kron(H, I2)
+assert np.allclose(circuit @ ket00, Phi_plus) and np.allclose(circuit @ ket11, Psi_minus)
+
+PA0, PA1 = np.kron(P0, I2), np.kron(P1, I2)             # measurement of qubit A only
+print(np.array([probability(PA0, Phi_plus), probability(PA1, Phi_plus)]))   # 0.5 and 0.5
+print(collapse(PA0, Phi_plus).real, collapse(PA1, Phi_plus).real)    # |00> and |11>
+
+outcomes = rng.choice(4, size=1000, p=np.abs(Phi_plus) ** 2)         # 1000 shots
+a, b = outcomes // 2, outcomes % 2
+print(np.mean(a), np.mean(a == b))                      # A is random, B always equals A
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Product states and pure states}
+If we on the other hand consider a state like
+
+\[
+\vert 00 \rangle = \vert 0\rangle_A\otimes \vert 0\rangle_B,
+\]
+this is a pure \textbf{product} state of the single-qubit, or single-particle
+states, of two qubits (particles) in system $A$ and system $B$,
+respectively. We call such a state for a \textbf{pure product state}.  Quantum states
+that cannot be written as a mixture of other states are called pure
+quantum states, while all other states are called mixed quantum states. A product state of pure states is itself pure, but not every pure state is a product state.
+\end{frame}
+
+\begin{frame}{More on Bell states}
+A state like one of the Bell states (where we introduce the subscript $AB$ to indicate that the state is composed of single states from two subsystem)
+\[
+\vert \Phi^+\rangle = \frac{1}{\sqrt{2}}\left[\vert 00\rangle_{AB} +\vert 11\rangle_{AB}\right],
+\]
+is on the other hand not a product state, and we cannot determine whether system $A$ is in a state $0$ or $1$. The composite state is pure, but each of the two subsystems alone is in a mixed state, as we show below. The above state is a superposition of the states $\vert 00\rangle_{AB}$ and $\vert 11\rangle_{AB}$ and it is not possible to determine individual states of systems $A$ and $B$, respectively.
+\end{frame}
+
+\begin{frame}{Entanglement}
+We say that the state is entangled. This yields the following
+definition of entangled states: a pure bipartite state $\vert
+\psi\rangle_{AB}$ is entangled if it cannot be written as a product
+state $\vert\psi\rangle_{A}\otimes\vert\phi\rangle_B$ for any choice
+of the states $\vert\psi\rangle_{A}$ and $\vert\phi\rangle_B$. Otherwise we say the state is separable.
+\end{frame}
+
+\begin{frame}{Reduced density matrices}
+What can be said about system $A$ alone when the composite system is in the state $\rho_{AB}$? All measurements on $A$ are described by the \textbf{reduced density matrix}, obtained by a trace over a basis $\vert j\rangle_B$ of system $B$,
+\[
+\rho_A=\mathrm{Tr}_B\,\rho_{AB}=\sum_{j}\left(\bm{I}_A\otimes\langle j\vert_B\right)\rho_{AB}\left(\bm{I}_A\otimes\vert j\rangle_B\right).
+\]
+\begin{block}{Two examples}
+\begin{itemize}
+  \item For the product state $\vert 00\rangle$ we find $\rho_A=\vert 0\rangle\langle 0\vert$, a pure state
+  \item For the Bell state $\vert\Phi^+\rangle$ we find $\rho_A=\frac{1}{2}\bm{I}$, the maximally mixed state: the outcome of a measurement on $A$ is completely random
+\end{itemize}
+\end{block}
+The Bell state is a pure state of the composite system, and yet each of its parts is in a mixed state. This is the signature of entanglement, and it is how we will quantify it next week. Exercises 3 and 4 of this week work this out.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the partial trace}
+\begin{lstlisting}
+def partial_trace_B(rho_AB):
+    """rho_A = Tr_B rho_AB for two qubits: sum over the two indices of qubit B."""
+    return np.einsum("ajbj->ab", rho_AB.reshape(2, 2, 2, 2))
+
+for name, state in (("|00>", ket00), ("Phi+", Phi_plus)):
+    rho_AB = np.outer(state, state.conj())
+    rho_A = partial_trace_B(rho_AB)
+    purity_AB, purity_A = np.trace(rho_AB @ rho_AB).real, np.trace(rho_A @ rho_A).real
+    print(name, "Tr rho_AB^2 =", round(purity_AB, 12), " Tr rho_A^2 =", round(purity_A, 12))
+    print(rho_A.real)
+\end{lstlisting}
+Both composite states are pure, $\mathrm{Tr}\rho_{AB}^2=1$. The reduced state of the product state is pure as well, while that of the Bell state has $\mathrm{Tr}\rho_A^2=1/2$, the smallest value a one-qubit state can have.
+\end{frame}
+
+\begin{frame}{Example of entanglement: the helium atom}
+As an example, consider an ansatz for the ground state of the helium
+atom with two electrons in the lowest $1s$ state (hydrogen-like
+orbits) and with spin $s=1/2$ and spin projections $m_s=-1/2$ and
+$m_s=1/2$.  The two single-particle states are given by the tensor
+products of their spatial $1s$ single-particle states
+$\vert\phi_{1s}\rangle$ and their spin up or spin down spinors
+$\vert\xi_{sm_s}\rangle$. The ansatz for the ground state is given by a Slater
+determinant with total orbital momentum $L=l_1+l_2=0$ and total spin
+$S=s_1+s_2=0$, normally labeled as a spin-singlet state.
+\end{frame}
+
+\begin{frame}{Ground state of helium}
+This ansatz
+for the ground state is then written as, using the compact notations
+\[
+\vert \psi_{i}\rangle = \vert\phi_{1s}\rangle_i\otimes \vert \xi\rangle_{s_im_{s_i}}=\vert 1s,s,m_s\rangle_i,
+\]
+with $i$ being electron $1$ or $2$, and the tensor product of the two single-electron states as
+$\vert 1s,s,m_s\rangle_1\vert 1s,s,m_s\rangle_2=\vert 1s,s,m_s\rangle_1\otimes \vert 1s,s,m_s\rangle_2$, we arrive at
+\[
+\Psi(\bm{r}_1,\bm{r}_2;s_1,s_2)=\frac{1}{\sqrt{2}}\left[\vert 1s,1/2,1/2\rangle_1\vert 1s,1/2,-1/2\rangle_2-\vert 1s,1/2,-1/2\rangle_1\vert 1s,1/2,1/2\rangle_2\right].
+\]
+This is also an example of a state which cannot be written out as a product state. We call this for an entangled state as well.
+\end{frame}
+
+\begin{frame}{Maximally entangled and separable states}
+A so-called maximally entangled state for a bipartite system has equal  probability amplitudes
+\[
+\vert \Psi \rangle = \frac{1}{\sqrt{d}}\sum_{i=0}^{d-1}\vert ii\rangle.
+\]
+
+We call a bipartite state composed of systems $A$ and $B$ (these
+systems can be single-particle systems, or single-qubit systems
+representing low-lying states of complicated many-body systems) for
+separable if its density matrix $\rho_{AB}$ can be written out as a sum, with a given probability distribution $p_i$, of
+tensor products of individual density matrices $\rho_A$ and
+$\rho_B$, that is
+
+\[
+\rho_{AB}=\sum_ip_i\rho_A(i)\otimes \rho_B(i).
+\]
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary of the second week}
+\begin{block}{What we did}
+\begin{itemize}
+  \item A Hermitian operator has the spectral decomposition $\bm{A}=\sum_i\lambda_i\bm{P}_i$, with real eigenvalues and orthogonal projection operators
+  \item A one-qubit state is a point on the Bloch sphere, fixed by the angles $\theta$ and $\phi$
+  \item A measurement returns an eigenvalue with probability $\langle\psi\vert\bm{P}_i\vert\psi\rangle=\mathrm{Tr}\left[\bm{P}_i\rho\right]$ and leaves the system in the projected, normalized state
+  \item Density matrices describe pure states and statistical mixtures alike; $\mathrm{Tr}\rho=1$ and $\mathrm{Tr}\rho^2\le 1$, with equality for pure states only
+  \item The Bell states are entangled: they are not product states, and a measurement on one qubit fixes the outcome for the other
+\end{itemize}
+\end{block}
+\begin{block}{Next week, February 4}
+Density matrices and the Bell states revisited, and entropies as measures of entanglement. Reading: Olivares chapter 2 and/or Scherer chapter 2, and Sections 2.5 and 2.6 of the lecture notes.
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the second week, exercise session January 28}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item The exercise on the Bloch sphere in the lecture and exercises 1--4 are theoretical: traces, exponentiated operators and reduced density matrices
+  \item Exercises 5 and 6 are computational: measurements of the Pauli matrices and the Bloch vector, Bell states and reduced density matrices
+\end{itemize}
+\end{block}
+The functions of the lecture (spectral decomposition, projection operators, partial trace) are a starting point for your own code.
+\end{frame}
+
+\begin{frame}{Exercise 1: Traces of operators (theory)}
+Prove that the trace is cyclic, that is for three operators $\bm{A}$, $\bm{B}$ and $\bm{C}$, we have
+\[
+\mathrm{Tr}\{\bm{ABC}\}=\mathrm{Tr}\{\bm{CAB}\}=\mathrm{Tr}\{\bm{BCA}\}.
+\]
+\end{frame}
+
+\begin{frame}{Exercise 2: Exponentiated operators (theory)}
+Let $\bm{A}$ be an operator on a vector space satisfying $\bm{A}^2=\bm{I}$ and $\alpha$ any real constant. Show that
+\[
+e^{\imath\alpha \bm{A}}=\sum_{n=0}^{\infty} \frac{(\imath\alpha)^n}{n!}\bm{A}^n=\bm{I}\cos{\alpha}+\imath\bm{A}\sin{\alpha}.
+\]
+Does this apply to the Pauli matrices?
+\end{frame}
+
+\begin{frame}{Exercise 3: Reduced density operators I (theory)}
+For each of the Bell states, find the reduced density operator/matrix for each qubit.
+\end{frame}
+
+\begin{frame}{Exercise 4: Reduced density operators II (theory)}
+Suppose we have a composite system which consists of systems $A$ and
+$B$ in the state $\vert a\rangle \otimes \vert b\rangle$, where $\vert
+a\rangle $ is a pure state of system $A$ and $\vert b\rangle$ is a
+pure state of system $B$. Show that the reduced density operator of
+system $A$ alone is a pure state. What about system $B$?
+\end{frame}
+
+\begin{frame}{Exercise 5: Measurements and the Bloch vector (computation)}
+Consider the one-qubit state $\vert\psi\rangle=\cos{(\theta/2)}\vert 0\rangle+\sin{(\theta/2)}e^{\imath\phi}\vert 1\rangle$ with $\theta=\pi/3$ and $\phi=\pi/4$.
+\begin{enumerate}
+  \item Write a function which returns the Bloch angles of a normalized one-qubit state and use it to check your answer to the exercise on the Bloch sphere, the angles of the eigenstates of the Pauli matrices.
+  \item Use the spectral decomposition of $\sigma_x$, $\sigma_y$ and $\sigma_z$ to compute the probabilities of the outcomes $\pm 1$ of a measurement of each of them in the state $\vert\psi\rangle$, and the expectation values.
+  \item Simulate $N$ measurements of each of the three Pauli matrices, each on a freshly prepared state $\vert\psi\rangle$, and estimate the three expectation values from the outcomes. This gives an estimate of the Bloch vector, and thereby of the state.
+  \item Repeat for $N=10,10^2,10^3,10^4$ and plot the distance between the estimated and the exact Bloch vector as function of $N$. How does the error fall with $N$?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 6: Bell states and reduced density matrices (computation)}
+\begin{enumerate}
+  \item Write a code which sets up the four Bell states and their density matrices, and check that the density matrices are Hermitian, have trace one and obey $\rho^2=\rho$.
+  \item Write functions for the partial trace over qubit $A$ and over qubit $B$ of a two-qubit density matrix. Compute the reduced density matrices of both qubits and their values of $\mathrm{Tr}\rho^2$ for the four Bell states and for a product state of two one-qubit states of your choice. Compare with your answers to exercises 3 and 4.
+  \item Consider the mixed state $\rho(p)=p\vert\Phi^+\rangle\langle\Phi^+\vert+(1-p)\bm{I}/4$ with $0\le p\le 1$. Compute and plot $\mathrm{Tr}\rho(p)^2$ as function of $p$. What is the reduced density matrix of qubit $A$?
+  \item Simulate $1000$ measurements of both qubits in the state $\rho(p)$ for $p=1$ and $p=1/2$. How often do the two qubits give the same outcome?
+\end{enumerate}
+Qiskit's \texttt{DensityMatrix} and \texttt{partial\_trace}, from \texttt{qiskit.quantum\_info}, can be used to check your results, with the order of the qubits in mind.
+\end{frame}
+
+\begin{frame}{References}
+\begin{itemize}
+  \item W. Scherer, \emph{Mathematics of Quantum Computing} (Springer, 2019), \url{https://link.springer.com/book/10.1007/978-3-030-12358-1}
+  \item R. Hundt, \emph{Quantum Computing for Programmers} (Cambridge University Press, 2022), \url{https://www.cambridge.org/core/books/quantum-computing-for-programmers/BA1C887BE4AC0D0D5653E71FFBEF61C6}
+  \item J. Audretsch, \emph{Entangled Systems: New Directions in Quantum Physics} (Wiley-VCH, 2007)
+  \item M. A. Nielsen and I. L. Chuang, \emph{Quantum Computation and Quantum Information} (Cambridge University Press, 2010)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapter 2
+\end{itemize}
+\end{frame}
+
+\end{document}

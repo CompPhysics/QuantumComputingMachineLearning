@@ -1,0 +1,1362 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 7, Thursday March 4, 2027
+%%  The pairing model with the VQE and the ADAPT-VQE
+%%  Sources: doc/src/week8/Latexfiles/pairing.tex and doc/src/week8/week8notebook.do.txt (2026)
+%%  of the course repository, and chapters 3 and 6 and Appendix A.6 of the lecture notes.
+%%  The notebook week7.ipynb is generated from this file with ../beamer_to_notebook.py;
+%%  edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 7: The pairing model, VQE and ADAPT-VQE]{The Pairing Model with the VQE and the ADAPT-VQE}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{March 4, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \footnotesize
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item wrote the Lipkin model with one qubit per particle, $\mathcal{H}=-\frac{\varepsilon}{2}\sum_p\bm{Z}_p+\frac{V+W}{2}\sum_{p<q}\bm{X}_p\bm{X}_q+\frac{W-V}{2}\sum_{p<q}\bm{Y}_p\bm{Y}_q$
+  \item built circuits from exponentials of Pauli strings, $e^{-i\theta\bm{P}/2}$, with two CNOT gates and one rotation for a string on two qubits
+  \item measured all strings with three circuits, the settings $Z$, $X$ and $Y$ on all qubits
+  \item let the ADAPT-VQE grow the circuit gate by gate from a pool, and found the exact ground state of four particles with seven gates
+\end{enumerate}
+\end{block}
+Today we turn to fermions with a pairing interaction. Two things are new: the mapping from fermion operators to qubits, the Jordan-Wigner transformation, and a conserved particle number which the circuits and the measurements have to respect.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday March 4, 10.15--12}
+\begin{enumerate}
+  \item From fermions to qubits: the Jordan-Wigner transformation
+  \item The pairing model: Hamiltonian, exact solutions, and its form with one qubit per level
+  \item Circuits which conserve the number of pairs, and measurements on all qubits
+  \item The VQE and the ADAPT-VQE for the pairing model
+  \item Hardware-efficient circuits and the problem of barren plateaus
+  \item The VQE optimization with noisy shots, and a summary of weeks 5--7
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday March 4, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): three theoretical and four computational exercises
+  \item Run the notebook of the week, \texttt{week7.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{After this week}
+The material of weeks 5, 6 and 7 enters the first midterm. Weeks 8--10: quantum Fourier transforms, quantum phase estimation and the HHL algorithm.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Articles}
+\begin{itemize}
+  \item Grimsley et al., Nature Communications \textbf{10}, 3007 (2019) (ADAPT-VQE)
+  \item Tilly et al., Physics Reports \textbf{986}, 1 (2022): fermion-to-qubit mappings, ans\"atze, optimizers and barren plateaus
+  \item Kandala et al., Nature \textbf{549}, 242 (2017) (hardware-efficient circuits), and McClean et al., Nature Communications \textbf{9}, 4812 (2018) (barren plateaus)
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Section 3.3.2 (the pairing model) and Section 3.6.3 (unitary coupled cluster)
+  \item Section 3.7: from fermions to qubits, with 3.7.2 (the Jordan-Wigner transformation) and 3.7.4 (the models on a qubit register: the pairing model with one qubit per level)
+  \item Sections 3.8.3--3.8.5 (reference states, measurements, a first circuit for the pairing model)
+  \item Chapter 6: Sections 6.3.2 (hardware-efficient ansatz), 6.4.1 (shot noise), 6.5.2--6.5.4 (shift rules, optimizers, barren plateaus), 6.7.1--6.7.2 (the model Hamiltonians) and 6.8 (ADAPT-VQE)
+  \item Appendix A.6: the pairing model with our own code, Qiskit and the QDK
+  \item Programs: \texttt{jw\_basics.py}, \texttt{mapped\_models.py}, \texttt{vqe\_models.py}, \texttt{adapt\_vqe.py} and \texttt{own\_pairing.py}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{From fermions to qubits}
+%% ============================================================
+
+\begin{frame}{Fermions and qubits}
+In second quantization a system of fermions is described by creation and annihilation operators $a_p^{\dagger}$ and $a_p$ for the single-particle states (modes) $p=0,1,\dots,n-1$, with the anticommutation relations
+\[
+\left\{a_p,a_q^{\dagger}\right\}=\delta_{pq},\qquad \left\{a_p,a_q\right\}=\left\{a_p^{\dagger},a_q^{\dagger}\right\}=0 .
+\]
+A basis state is given by the occupation numbers, $\vert n_0n_1\dots n_{n-1}\rangle$ with $n_p\in\{0,1\}$. This is a bit string, and it is natural to use one qubit per mode,
+\[
+\vert 0\rangle_p:\ \text{mode }p\text{ is empty},\qquad \vert 1\rangle_p:\ \text{mode }p\text{ is occupied}.
+\]
+\begin{block}{The problem}
+Operators which act on different qubits commute. Fermion operators of different modes anticommute. The mapping from fermion operators to Pauli matrices has to supply the signs.
+\end{block}
+For the Lipkin model last week we avoided the problem, since every operator moved a particle within its own doublet. In general we cannot.
+\end{frame}
+
+\begin{frame}{The Jordan-Wigner transformation}
+For one mode the operators are $2\times 2$ matrices in the basis $\vert 0\rangle$ (empty), $\vert 1\rangle$ (occupied),
+\[
+a=\vert 0\rangle\langle 1\vert=\frac{\bm{X}+i\bm{Y}}{2},\qquad a^{\dagger}=\vert 1\rangle\langle 0\vert=\frac{\bm{X}-i\bm{Y}}{2},\qquad a^{\dagger}a=\frac{\bm{I}-\bm{Z}}{2}.
+\]
+For several modes $a_p$ has to multiply the state with $(-1)^{n_0+n_1+\cdots+n_{p-1}}$, the parity of the number of occupied modes before $p$. This is the eigenvalue of $\bm{Z}_0\bm{Z}_1\cdots\bm{Z}_{p-1}$:
+\begin{block}{The Jordan-Wigner transformation}
+\[
+a_p=\bm{Z}_0\bm{Z}_1\cdots\bm{Z}_{p-1}\frac{\bm{X}_p+i\bm{Y}_p}{2},\qquad
+a_p^{\dagger}=\bm{Z}_0\bm{Z}_1\cdots\bm{Z}_{p-1}\frac{\bm{X}_p-i\bm{Y}_p}{2}.
+\]
+\end{block}
+The product of $\bm{Z}$ matrices is the parity string. With it the operators of different modes anticommute: for $p<q$ the string of $a_q$ contains $\bm{Z}_p$, and $\bm{Z}(\bm{X}\pm i\bm{Y})=-(\bm{X}\pm i\bm{Y})\bm{Z}$ supplies the sign. A fermion operator is a sum of two Pauli strings.
+\end{frame}
+
+\begin{frame}{The operators of a Hamiltonian as Pauli strings}
+Every term of a many-body Hamiltonian is a product of two or four of these operators.
+\begin{itemize}
+  \item The \textbf{number operator} has no parity string, since $\bm{Z}^2=\bm{I}$,
+\[
+n_p=a_p^{\dagger}a_p=\frac{\bm{I}-\bm{Z}_p}{2}
+\]
+  \item The \textbf{hopping} between the modes $p<q$ carries the parity string of the modes in between,
+\[
+a_p^{\dagger}a_q+a_q^{\dagger}a_p=\frac{1}{2}\left(\bm{X}_p\bm{Z}_{p+1}\cdots\bm{Z}_{q-1}\bm{X}_q+\bm{Y}_p\bm{Z}_{p+1}\cdots\bm{Z}_{q-1}\bm{Y}_q\right)
+\]
+  \item A \textbf{pair} on two neighbouring modes $m$ and $m+1$ has no string and no sign,
+\[
+a_m^{\dagger}a_{m+1}^{\dagger}=\frac{\bm{X}_m-i\bm{Y}_m}{2}\,\frac{\bm{X}_{m+1}-i\bm{Y}_{m+1}}{2},
+\]
+since the $\bm{Z}_m$ of the second operator acts on $\langle 0\vert_m$ and gives $+1$
+\end{itemize}
+The last property is what makes the pairing model simple on a quantum computer: pairs behave as objects whose operators commute between different levels.
+\end{frame}
+
+\begin{frame}[fragile]{Code: Pauli strings and basis states}
+\begin{lstlisting}
+import functools
+import itertools
+import os
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.set_printoptions(precision=6, suppress=True)
+os.makedirs("figures", exist_ok=True)
+rng = np.random.default_rng(2027)
+I2 = np.eye(2, dtype=complex)
+X = np.array([[0, 1], [1, 0]], dtype=complex)
+Y = np.array([[0, -1j], [1j, 0]])
+Z = np.array([[1, 0], [0, -1]], dtype=complex)
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)     # the Hadamard matrix
+S = np.array([[1, 0], [0, 1j]])
+PAULI = {"I": I2, "X": X, "Y": Y, "Z": Z}
+
+@functools.lru_cache(maxsize=None)
+def pauli_matrix(label):
+    """Matrix of a Pauli string such as 'ZIII'; the leftmost letter acts on qubit 0."""
+    P = np.eye(1, dtype=complex)
+    for letter in label:
+        P = np.kron(P, PAULI[letter])
+    return P
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: strings, sums and expectation values}
+\begin{lstlisting}
+def pauli_sum(terms):
+    """The matrix sum_P h_P P of a dictionary {string: h_P}."""
+    return sum(h * pauli_matrix(label) for label, h in terms.items())
+
+def string(n, **paulis):
+    """A Pauli string on n qubits, for example string(4, X=(0, 2)) = 'XIXI'."""
+    label = ["I"] * n
+    for letter, qubits in paulis.items():
+        for q in qubits:
+            label[q] = letter
+    return "".join(label)
+
+def ket(bits):
+    """The basis state |bits>, for example ket('1100'); the leftmost bit is qubit 0."""
+    psi = np.zeros(2 ** len(bits), dtype=complex)
+    psi[int(bits, 2)] = 1.0
+    return psi
+
+def mean(psi, label):
+    return np.vdot(psi, pauli_matrix(label) @ psi).real
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Jordan-Wigner transformation}
+\begin{lstlisting}
+def pauli_decompose(A, tol=1e-12):
+    """The real coefficients h_P = Tr(P A)/2^n of a Hermitian 2^n x 2^n matrix."""
+    n = int(round(np.log2(A.shape[0])))
+    labels = ("".join(letters) for letters in itertools.product("IXYZ", repeat=n))
+    terms = {label: np.trace(pauli_matrix(label) @ A).real / 2**n for label in labels}
+    return {label: float(h) for label, h in terms.items() if abs(h) > tol}
+
+def annihilate(p, n):
+    """The matrix of a_p on n modes: Z on the modes before p and (X + iY)/2 on mode p."""
+    return pauli_sum({"Z" * p + "X" + "I" * (n - p - 1): 0.5,
+                      "Z" * p + "Y" + "I" * (n - p - 1): 0.5j})
+
+n = 4
+a = [annihilate(p, n) for p in range(n)]
+for p, q in itertools.product(range(n), repeat=2):        # the anticommutation relations
+    assert np.allclose(a[p] @ a[q].conj().T + a[q].conj().T @ a[p], (p == q) * np.eye(2**n))
+    assert np.allclose(a[p] @ a[q] + a[q] @ a[p], 0)
+
+print(pauli_decompose(a[0].conj().T @ a[0]))      # the number operator: (I - Z_0)/2
+print(pauli_decompose(a[0].conj().T @ a[2] + a[2].conj().T @ a[0]))   # hopping: XZXI, YZYI
+pair = a[0].conj().T @ a[1].conj().T              # a pair on the neighbouring modes 0 and 1
+assert np.allclose(pair @ ket("0000"), ket("1100"))
+\end{lstlisting}
+The hopping between the modes $0$ and $2$ carries the $\bm{Z}$ of the mode in between.
+\end{frame}
+
+%% ============================================================
+\section{The pairing model}
+%% ============================================================
+
+\begin{frame}{The pairing model}
+The pairing model describes $L$ doubly degenerate levels $p=1,\dots,L$ with the energies $\xi(p-1)$. Each level holds a pair of time-reversed states $(p+)$ and $(p-)$, and the interaction scatters a pair from one level to another,
+\[
+\mathcal{H}=\xi\sum_{p\sigma}(p-1)\,a_{p\sigma}^{\dagger}a_{p\sigma}-\frac{g}{2}\sum_{pq}a_{p+}^{\dagger}a_{p-}^{\dagger}a_{q-}a_{q+} .
+\]
+It is the simplest model of superfluidity in nuclei and of the BCS mechanism of superconductivity. With the pair operators
+\[
+P_p^{+}=a_{p+}^{\dagger}a_{p-}^{\dagger},\qquad P_p^{-}=a_{p-}a_{p+},\qquad N_p=a_{p+}^{\dagger}a_{p+}+a_{p-}^{\dagger}a_{p-},
+\]
+the Hamiltonian reads
+\[
+\mathcal{H}=\xi\sum_p(p-1)N_p-\frac{g}{2}\sum_{pq}P_p^{+}P_q^{-}.
+\]
+\begin{itemize}
+  \item The interaction moves pairs as units. The number of unpaired particles, the seniority, is conserved
+  \item For an attractive interaction, $g>0$, the ground state of an even number of particles has no broken pairs: every level is either empty or holds a pair
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Exact solutions without broken pairs}
+Without broken pairs a state is given by the set of levels which hold a pair. With $n$ pairs in $L$ levels the dimension is $\binom{L}{n}$. The diagonal elements are $2\xi\sum_{p\,\mathrm{occupied}}(p-1)-gn/2$, and the element between two states which differ by moving one pair is $-g/2$.
+\begin{block}{Two levels and one pair, $\xi=1$ and $g=1$}
+\[
+\mathcal{H}=\begin{bmatrix} -\frac{g}{2} & -\frac{g}{2}\\ -\frac{g}{2} & 2\xi-\frac{g}{2}\end{bmatrix}=\begin{bmatrix} -0.5 & -0.5\\ -0.5 & 1.5\end{bmatrix},\qquad E_0=\xi-\frac{g}{2}-\sqrt{\xi^2+\frac{g^2}{4}}=-0.618034 .
+\]
+\end{block}
+\begin{block}{Four levels and two pairs, $\xi=1$ and $g=1$}
+A $6\times 6$ matrix with the diagonal elements $1$, $3$, $5$, $5$, $7$ and $9$. The lowest eigenvalue is $E_0=0.635548$. The reference state with the pairs in the two lowest levels has the energy $E_{\mathrm{ref}}=2\xi-g=1$, and the correlation energy is $E_0-E_{\mathrm{ref}}=-0.364452$.
+\end{block}
+These are the numbers our circuits have to reproduce.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the pairing model with fermion operators and as a matrix of pairs}
+\begin{lstlisting}
+def pairing_fermions(L, xi, g):
+    """The pairing Hamiltonian on the 2L modes (1+, 1-, 2+, 2-, ...), via Jordan-Wigner."""
+    a = [annihilate(m, 2 * L) for m in range(2 * L)]
+    Ham = sum(xi * p * (a[2 * p].conj().T @ a[2 * p] + a[2 * p + 1].conj().T @ a[2 * p + 1])
+              for p in range(L))
+    Pminus = [a[2 * p + 1] @ a[2 * p] for p in range(L)]         # P^-_p = a_{p-} a_{p+}
+    Pplus = [op.conj().T for op in Pminus]
+    return Ham - g / 2 * sum(Pplus[p] @ Pminus[q] for p in range(L) for q in range(L))
+
+def pairing_matrix(L, n_pairs, xi, g):
+    """The Hamiltonian in the basis of the sets of levels which hold a pair."""
+    basis = list(itertools.combinations(range(L), n_pairs))
+    M = np.zeros((len(basis), len(basis)))
+    for i, occupied in enumerate(basis):
+        M[i, i] = 2 * xi * sum(occupied) - g * n_pairs / 2
+        for j, other in enumerate(basis):
+            if len(set(occupied) ^ set(other)) == 2:      # one pair has moved
+                M[i, j] = -g / 2
+    return M
+
+xi, g = 1.0, 1.0
+exact_L2 = np.linalg.eigvalsh(pairing_matrix(2, 1, xi, g))
+exact_L4 = np.linalg.eigvalsh(pairing_matrix(4, 2, xi, g))
+print(exact_L2[0], exact_L4[0])                   # -0.618034 0.635548
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{The pairing model on qubits}
+%% ============================================================
+
+\begin{frame}{The pairing model on qubits: two encodings}
+\begin{block}{One qubit per single-particle state}
+With the modes ordered as $(1+,1-,2+,2-,\dots)$ the Jordan-Wigner transformation gives a Hamiltonian on $2L$ qubits. For two levels it has fifteen strings on four qubits: seven diagonal ones and eight strings on all four qubits which move a pair,
+\[
+-\frac{g}{16}\left(\bm{XXXX}+\bm{XYXY}+\bm{XYYX}+\bm{YXXY}+\bm{YXYX}+\bm{YYYY}-\bm{XXYY}-\bm{YYXX}\right).
+\]
+\end{block}
+\begin{block}{One qubit per level}
+Without broken pairs a level is empty, $\vert 0\rangle_p$, or holds a pair, $\vert 1\rangle_p$: one bit per level is enough. The pair operators of different levels commute and act on the bit as
+\[
+P_p^{+}\rightarrow\frac{\bm{X}_p-i\bm{Y}_p}{2},\qquad P_p^{-}\rightarrow\frac{\bm{X}_p+i\bm{Y}_p}{2},\qquad N_p\rightarrow\bm{I}-\bm{Z}_p ,
+\]
+without parity strings. This halves the number of qubits. It is a restriction to the states without broken pairs, not an approximation.
+\end{block}
+\end{frame}
+
+\begin{frame}{The pairing Hamiltonian with one qubit per level}
+We insert the operators in $\mathcal{H}=\xi\sum_p(p-1)N_p-\frac{g}{2}\sum_{pq}P_p^{+}P_q^{-}$, with $P_p^+P_p^-=(\bm{I}-\bm{Z}_p)/2$ for $p=q$ and $P_p^{+}P_q^{-}+P_q^{+}P_p^{-}=\frac{1}{2}\left(\bm{X}_p\bm{X}_q+\bm{Y}_p\bm{Y}_q\right)$ for $p\ne q$:
+\[
+\mathcal{H}=\sum_{p=1}^{L}\left[\xi(p-1)-\frac{g}{4}\right]\left(\bm{I}-\bm{Z}_p\right)-\frac{g}{4}\sum_{p<q}\left(\bm{X}_p\bm{X}_q+\bm{Y}_p\bm{Y}_q\right).
+\]
+\begin{block}{Two levels on two qubits, $\xi=1$ and $g=1$: five strings}
+\[
+\mathcal{H}=\frac{1}{2}\bm{II}+\frac{1}{4}\bm{ZI}-\frac{3}{4}\bm{IZ}-\frac{1}{4}\left(\bm{XX}+\bm{YY}\right)
+\]
+\end{block}
+\begin{block}{Four levels on four qubits: seventeen strings}
+\[
+\mathcal{H}=5\,\bm{IIII}+\frac{1}{4}\bm{Z}_0-\frac{3}{4}\bm{Z}_1-\frac{7}{4}\bm{Z}_2-\frac{11}{4}\bm{Z}_3-\frac{1}{4}\sum_{p<q}\left(\bm{X}_p\bm{X}_q+\bm{Y}_p\bm{Y}_q\right)
+\]
+\end{block}
+Qubit $p-1$ represents level $p$. The strings are of the same kinds as for the Lipkin model.
+\end{frame}
+
+\begin{frame}{The number of pairs, and the lowest state of the register}
+The term $\frac{1}{2}(\bm{X}_p\bm{X}_q+\bm{Y}_p\bm{Y}_q)$ takes $\vert 10\rangle$ to $\vert 01\rangle$ and gives zero on $\vert 00\rangle$ and $\vert 11\rangle$. The number of pairs,
+\[
+N_{\mathrm{pairs}}=\sum_p\frac{\bm{I}-\bm{Z}_p}{2},
+\]
+the number of ones in the bit string, commutes with the Hamiltonian. The register of four qubits contains all numbers of pairs from zero to four:
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+Number of pairs & $0$ & $1$ & $2$ & $3$ & $4$ \\
+\midrule
+Number of states & $1$ & $4$ & $6$ & $4$ & $1$ \\
+Lowest eigenvalue & $0$ & $-0.779164$ & $0.635548$ & $4.220836$ & $10$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{block}{The state we want is not the lowest state of the register}
+We want the ground state of four particles, two pairs, $E_0=0.635548$. The lowest eigenvalue of the register belongs to one pair. A VQE calculation which is free to change the number of pairs will find $-0.779164$, or something in between, and report it with confidence.
+\end{block}
+The circuit has to conserve the number of pairs, and the measurements should be able to test it.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the pairing Hamiltonian as Pauli strings}
+\begin{lstlisting}
+def pairing_terms(L, xi, g):
+    """The pairing Hamiltonian with one qubit per level (qubit p is level p + 1)."""
+    terms = {"I" * L: sum(xi * p - g / 4 for p in range(L))}
+    for p in range(L):
+        terms[string(L, Z=(p,))] = -(xi * p - g / 4)
+    for p, q in itertools.combinations(range(L), 2):
+        terms[string(L, X=(p, q))] = -g / 4
+        terms[string(L, Y=(p, q))] = -g / 4
+    return terms
+
+terms_L2, terms_L4 = pairing_terms(2, xi, g), pairing_terms(4, xi, g)
+Ham_L2, Ham_L4 = pauli_sum(terms_L2), pauli_sum(terms_L4)
+full_L2 = pairing_fermions(2, xi, g)              # one qubit per state: four qubits
+print(terms_L2, len(terms_L4), len(pauli_decompose(full_L2)))        # 5, 17 and 15 strings
+spectrum = np.linalg.eigvalsh(full_L2)            # it contains the spectrum of Ham_L2
+assert all(np.isclose(spectrum, E).any() for E in np.linalg.eigvalsh(Ham_L2))
+
+pairs_L4 = sum((np.eye(16) - pauli_matrix(string(4, Z=(p,)))) / 2 for p in range(4)).real
+assert np.allclose(pairs_L4 @ Ham_L4, Ham_L4 @ pairs_L4)  # the number of pairs is conserved
+w, v = np.linalg.eigh(Ham_L4)
+sectors = {}
+for E, state in zip(w, v.T):                      # lowest eigenvalue for each pair number
+    n_pairs = int(round(np.vdot(state, pairs_L4 @ state).real))
+    sectors.setdefault(n_pairs, round(float(E), 6))
+print(dict(sorted(sectors.items())))
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Circuits which conserve the number of pairs}
+%% ============================================================
+
+\begin{frame}{Circuits which conserve the number of pairs}
+\begin{itemize}
+  \item \textbf{The reference state.} The pairs in the lowest levels: $\vert 10\rangle$ for one pair in two levels and $\vert 1100\rangle$ for two pairs in four levels, prepared with $\bm{X}$ gates on the first qubits
+  \item \textbf{The gate.} A pair is moved from level $i$ to level $a$ and back with the pair-transfer gate
+\[
+\bm{T}_{ia}(\theta)=e^{\theta\left(P_a^{+}P_i^{-}-P_i^{+}P_a^{-}\right)}=e^{-i\frac{\theta}{2}\left(\bm{X}_i\bm{Y}_a-\bm{Y}_i\bm{X}_a\right)}
+\]
+\end{itemize}
+It acts as a rotation in the space of $\vert 1_i0_a\rangle$ and $\vert 0_i1_a\rangle$ and as the identity on $\vert 00\rangle$ and $\vert 11\rangle$,
+\[
+\bm{T}_{ia}(\theta)\vert 1_i0_a\rangle=\cos\theta\,\vert 1_i0_a\rangle+\sin\theta\,\vert 0_i1_a\rangle .
+\]
+\begin{block}{What it does and does not do}
+The number of ones is unchanged: the gate commutes with $N_{\mathrm{pairs}}$. A circuit of such gates on a reference state with two pairs stays in the space of two pairs, whatever the angles. The amplitudes stay real, since both strings have one $\bm{Y}$.
+\end{block}
+This is the pair excitation of unitary coupled-cluster theory, written with qubits. Compare with the pair excitation of the Lipkin model, $e^{-i\theta\bm{Y}_p\bm{X}_q/2}$, which takes $\vert 00\rangle$ to $\vert 11\rangle$ and changes the number of ones by two.
+\end{frame}
+
+\begin{frame}{The pair-transfer gate as a circuit}
+The strings $\bm{X}_i\bm{Y}_a$ and $\bm{Y}_i\bm{X}_a$ commute, so that the gate is a product of two exponentials of Pauli strings, with opposite angles,
+\[
+\bm{T}_{ia}(\theta)=e^{-i\frac{\theta}{2}\bm{X}_i\bm{Y}_a}\,e^{+i\frac{\theta}{2}\bm{Y}_i\bm{X}_a}.
+\]
+Each of them is the circuit of last week: a change of basis, a CNOT gate, a rotation $R_z$, a CNOT gate, and the change of basis back.
+\begin{center}
+\begin{quantikz}[column sep=0.22cm]
+\lstick{$i$} & \gate{S^{\dagger}} & \gate{H} & \ctrl{1} & \qw & \ctrl{1} & \gate{H} & \gate{S} & \gate{H} & \ctrl{1} & \qw & \ctrl{1} & \gate{H} & \qw & \qw \\
+\lstick{$a$} & \qw & \gate{H} & \targ{} & \gate{R_z(-\theta)} & \targ{} & \gate{H} & \gate{S^{\dagger}} & \gate{H} & \targ{} & \gate{R_z(\theta)} & \targ{} & \gate{H} & \gate{S} & \qw
+\end{quantikz}
+\end{center}
+Four CNOT gates and one parameter, which enters two rotations.
+\begin{block}{One angle in two gates}
+The energy as function of $\theta$ now contains $\cos 2\theta$ and $\sin 2\theta$ as well, and the parameter-shift rule with two energies is not valid for the gate as a whole. We apply the rule to each of the two rotations and add the two contributions with their signs: four energies for every angle.
+\end{block}
+\end{frame}
+
+\begin{frame}{The VQE for two levels and one pair}
+One pair-transfer gate on the reference state $\vert 10\rangle$ is the complete ansatz,
+\begin{center}
+\begin{quantikz}
+\lstick{$\vert 0\rangle$} & \gate{X} & \gate[2]{\bm{T}_{01}(\theta)} & \qw \\
+\lstick{$\vert 0\rangle$} & \qw & & \qw
+\end{quantikz}
+\qquad
+$\vert\psi(\theta)\rangle=\cos\theta\,\vert 10\rangle+\sin\theta\,\vert 01\rangle .$
+\end{center}
+With the $2\times 2$ matrix of the pairs the energy is
+\[
+E(\theta)=H_{11}\cos^2\theta+H_{22}\sin^2\theta+H_{12}\sin 2\theta=\xi-\frac{g}{2}-\xi\cos 2\theta-\frac{g}{2}\sin 2\theta,
+\]
+with the minimum
+\[
+\min_\theta E(\theta)=\xi-\frac{g}{2}-\sqrt{\xi^2+\frac{g^2}{4}}=-0.618034\qquad\text{at}\qquad\tan 2\theta=\frac{g}{2\xi},\quad\theta=0.231824,
+\]
+the exact ground state energy.
+\begin{itemize}
+  \item The energy depends on $2\theta$. The two-term rule with the shifts $\pm\pi/2$ gives $E(\theta+\pi/2)-E(\theta-\pi/2)=0$ for every $\theta$: a wrong gradient, and an optimizer which does not move
+  \item With the rule applied to the two rotations of the gate, four energies, the gradient is correct
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: circuits of Pauli rotations, as last week}
+\begin{lstlisting}
+def apply_rotation(psi, label, angle):
+    """exp(-i angle P / 2)|psi> for the Pauli string P = label."""
+    return np.cos(angle / 2) * psi - 1j * np.sin(angle / 2) * (pauli_matrix(label) @ psi)
+
+def prepare(theta, circuit, reference, shift=None):
+    """The state of a circuit, a list of gates (label, k, c) = exp(-i c theta[k] P / 2).
+    shift = (j, s) adds s to the angle of gate number j, for the parameter-shift rule."""
+    psi = reference.copy()
+    for j, (label, k, c) in enumerate(circuit):
+        angle = c * theta[k] + (shift[1] if shift is not None and shift[0] == j else 0.0)
+        psi = apply_rotation(psi, label, angle)
+    return psi
+
+def energy(theta, circuit, reference, Ham):
+    psi = prepare(theta, circuit, reference)
+    return np.vdot(psi, Ham @ psi).real
+
+def gradient(theta, circuit, reference, Ham):
+    """Parameter-shift rule gate by gate; gates which share an angle add up."""
+    grad = np.zeros(len(theta))
+    for j, (label, k, c) in enumerate(circuit):
+        for s in (np.pi / 2, -np.pi / 2):
+            psi = prepare(theta, circuit, reference, shift=(j, s))
+            grad[k] += c * np.sign(s) * 0.5 * np.vdot(psi, Ham @ psi).real
+    return grad
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: our own BFGS minimizer, as last week}
+\begin{lstlisting}
+def minimize(f, grad, x0, maxiter=500, tol=1e-8):
+    """BFGS with a backtracking line search; returns the minimum, f there, iterations."""
+    x = np.array(x0, dtype=float)
+    n = len(x)
+    Binv, g, fx = np.eye(n), grad(x), f(x)
+    for iteration in range(maxiter):
+        if np.linalg.norm(g) < tol:
+            break
+        p = -Binv @ g                             # the search direction
+        if g @ p >= 0:                            # not a descent direction: start again
+            Binv, p = np.eye(n), -g
+        t = 1.0
+        while f(x + t * p) > fx + 1e-4 * t * (g @ p) and t > 1e-12:
+            t *= 0.5                              # backtracking
+        s = t * p
+        g_new = grad(x + s)
+        y = g_new - g
+        if y @ s > 1e-14:                         # the BFGS update of the inverse Hessian
+            rho = 1 / (y @ s)
+            A = np.eye(n) - rho * np.outer(s, y)
+            Binv = A @ Binv @ A.T + rho * np.outer(s, s)
+        x, g = x + s, g_new
+        fx = f(x)
+    return x, fx, iteration
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the pair-transfer gate and two levels}
+\begin{lstlisting}
+def transfer(L, i, a):
+    """The generator of the pair transfer between the levels i and a: two rotations."""
+    return [(string(L, X=(i,), Y=(a,)), 1.0), (string(L, Y=(i,), X=(a,)), -1.0)]
+
+def gates(generator, k):
+    """The gates of a generator with the angle theta[k]."""
+    return [(label, k, c) for label, c in generator]
+
+circuit_L2 = gates(transfer(2, 0, 1), 0)          # one gate on the reference state |10>
+print(prepare([0.4], circuit_L2, ket("10")).real, np.cos(0.4), np.sin(0.4))
+for bits in ("00", "11"):                         # the identity on |00> and |11>
+    assert np.allclose(prepare([0.4], circuit_L2, ket(bits)), ket(bits))
+
+f = lambda t: energy(t, circuit_L2, ket("10"), Ham_L2)
+t0, step = np.array([0.4]), 1e-6
+numerical = (f(t0 + step) - f(t0 - step)) / (2 * step)
+print(gradient(t0, circuit_L2, ket("10"), Ham_L2)[0], numerical)     # four energies
+print(0.5 * (f(t0 + np.pi / 2) - f(t0 - np.pi / 2)))                   # two energies: zero
+
+theta_L2, E_L2, _ = minimize(f, lambda t: gradient(t, circuit_L2, ket("10"), Ham_L2), [0.1])
+print(theta_L2, E_L2, exact_L2[0], 0.5 * np.arctan(g / (2 * xi)))    # -0.618034 at 0.231824
+psi_L2 = prepare(theta_L2, circuit_L2, ket("10"))
+assert np.isclose(E_L2, exact_L2[0])
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Measurements on all qubits}
+%% ============================================================
+
+\begin{frame}{Measuring the pairing Hamiltonian: three circuits, all qubits}
+The strings are $\bm{Z}_p$, $\bm{X}_p\bm{X}_q$ and $\bm{Y}_p\bm{Y}_q$, as for the Lipkin model, and we use the same three settings with all qubits measured in every shot.
+\begin{columns}
+\column{0.26\textwidth}
+\begin{center}
+Setting $Z$\\[1mm]
+\begin{quantikz}[row sep=0.12cm]
+\lstick{$\vert 0\rangle$} & \gate[4]{\bm{U}(\bm{\theta})} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \meter{}
+\end{quantikz}
+\end{center}
+\column{0.32\textwidth}
+\begin{center}
+Setting $X$\\[1mm]
+\begin{quantikz}[row sep=0.12cm]
+\lstick{$\vert 0\rangle$} & \gate[4]{\bm{U}(\bm{\theta})} & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{H} & \meter{}
+\end{quantikz}
+\end{center}
+\column{0.4\textwidth}
+\begin{center}
+Setting $Y$\\[1mm]
+\begin{quantikz}[row sep=0.12cm]
+\lstick{$\vert 0\rangle$} & \gate[4]{\bm{U}(\bm{\theta})} & \gate{S^{\dagger}} & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{S^{\dagger}} & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{S^{\dagger}} & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{S^{\dagger}} & \gate{H} & \meter{}
+\end{quantikz}
+\end{center}
+\end{columns}
+\medskip
+Here $\bm{U}(\bm{\theta})$ contains the $\bm{X}$ gates of the reference state and the pair-transfer gates.
+\begin{itemize}
+  \item Setting $Z$: the four $\bm{Z}_p$, and the number of pairs of every shot, the number of ones
+  \item Settings $X$ and $Y$: the six $\bm{X}_p\bm{X}_q$ and the six $\bm{Y}_p\bm{Y}_q$, from the products $(-1)^{b_p+b_q}$
+\end{itemize}
+Seventeen strings from three circuits.
+\end{frame}
+
+\begin{frame}{Why we measure all qubits, for the pairing model}
+\begin{itemize}
+  \item \textbf{Correlations.} The interaction energy is $-\frac{g}{4}\sum_{p<q}\langle\bm{X}_p\bm{X}_q+\bm{Y}_p\bm{Y}_q\rangle$. In a state with a fixed number of pairs $\langle\bm{X}_p\rangle=\langle\bm{Y}_p\rangle=0$ for every qubit, since $\bm{X}_p$ and $\bm{Y}_p$ change the number of pairs. Products of single-qubit mean values give zero for the whole pairing energy
+  \item \textbf{All pairs of levels at once.} One shot of the setting $X$ on all four qubits contains the six products
+  \item \textbf{The number of pairs in every shot.} In the setting $Z$ every shot must have exactly two ones. This can be tested only when all qubits are read out in the same shot
+\end{itemize}
+\begin{block}{Post-selection}
+On a noisy device gates and readout flip bits. A shot with one or three ones has left the space of two pairs and is discarded. This removes a large part of the errors at no cost in circuits, a simple form of error mitigation by symmetry verification. The mean values of the single qubits cannot be corrected in this way.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the three measurement settings with shots}
+\begin{lstlisting}
+BASIS_CHANGE = {"Z": I2, "X": H, "Y": H @ S.conj().T}
+
+def sample_setting(psi, basis, shots):
+    """All qubits measured after the rotation to the basis Z, X or Y: one row per shot."""
+    n = int(round(np.log2(len(psi))))
+    R = np.eye(1, dtype=complex)
+    for _ in range(n):
+        R = np.kron(R, BASIS_CHANGE[basis])
+    prob = np.abs(R @ psi) ** 2
+    outcomes = rng.choice(2**n, size=shots, p=prob / prob.sum())
+    return (outcomes[:, None] >> (n - 1 - np.arange(n))) & 1
+
+def energy_from_shots(psi, terms, shots):
+    """The energy from three circuits; a string is a product of signs, shot by shot."""
+    n = int(round(np.log2(len(psi))))
+    E = terms.get("I" * n, 0.0)
+    for basis in "ZXY":
+        signs = 1 - 2 * sample_setting(psi, basis, shots)
+        for label, h in terms.items():
+            support = [q for q, letter in enumerate(label) if letter == basis]
+            if support and set(label) <= {"I", basis}:
+                E += h * np.prod(signs[:, support], axis=1).mean()
+    return E
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{The VQE and the ADAPT-VQE for four levels}
+%% ============================================================
+
+\begin{frame}{The VQE for four levels and two pairs}
+From the reference state $\vert 1100\rangle$ the pairs can be moved from the levels $0$ and $1$ to the levels $2$ and $3$, four pair excitations,
+\[
+\vert\psi(\bm{\theta})\rangle=\bm{T}_{13}(\theta_4)\,\bm{T}_{12}(\theta_3)\,\bm{T}_{03}(\theta_2)\,\bm{T}_{02}(\theta_1)\,\bm{X}_0\bm{X}_1\vert 0000\rangle,
+\]
+the unitary coupled-cluster ansatz with pair excitations: four angles and $16$ CNOT gates. Adding $\bm{T}_{23}$ and $\bm{T}_{01}$ gives six angles.
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Circuit & Angles & Energy & Error & Pairs \\
+\midrule
+Reference state $\vert 1100\rangle$ & $0$ & $1.000000$ & $3.6\times 10^{-1}$ & $2$ \\
+Four pair excitations & $4$ & $0.636987$ & $1.4\times 10^{-3}$ & $2$ \\
+All six pair transfers & $6$ & $0.635548$ & $<10^{-12}$ & $2$ \\
+Exact, two pairs & & $0.635548$ & & $2$ \\
+\midrule
+Rotations $R_y(\theta_p)$ on every qubit & $4$ & $-0.500000$ & & $1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The last circuit does not conserve the number of pairs. It finds an energy \emph{below} the ground state of two pairs, in a state with one pair: the variational principle holds for the register.
+\end{frame}
+
+\begin{frame}[fragile]{Code: four levels and two pairs}
+\begin{lstlisting}
+reference = ket("1100")
+
+def run_vqe(circuit, theta0, start=reference, Ham=Ham_L4):
+    return minimize(lambda t: energy(t, circuit, start, Ham),
+                    lambda t: gradient(t, circuit, start, Ham), theta0)
+
+excitations = [(0, 2), (0, 3), (1, 2), (1, 3)]
+four = sum((gates(transfer(4, i, a), k) for k, (i, a) in enumerate(excitations)), [])
+six = four + gates(transfer(4, 2, 3), 4) + gates(transfer(4, 0, 1), 5)
+for name, circuit, n_angles in (("four", four, 4), ("six", six, 6)):
+    theta, E, _ = run_vqe(circuit, 0.1 * np.ones(n_angles))
+    psi = prepare(theta, circuit, reference)
+    n_pairs = np.vdot(psi, pairs_L4 @ psi).real
+    print(name, round(E, 6), f"{E - exact_L4[0]:.1e}", round(n_pairs, 6))
+assert abs(E - exact_L4[0]) < 1e-10
+psi_L4 = psi                                      # the exact ground state of two pairs
+
+product = [(string(4, Y=(p,)), p, 1.0) for p in range(4)]              # R_y on every qubit
+starts = np.random.default_rng(1).uniform(-3, 3, (6, 4))
+theta, E, _ = min((run_vqe(product, t0, start=ket("0000")) for t0 in starts),
+                  key=lambda run: run[1])
+psi = prepare(theta, product, ket("0000"))
+print("product", round(E, 6), round(np.vdot(psi, pairs_L4 @ psi).real, 6))  # -0.5, one pair
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the number of pairs shot by shot}
+\begin{lstlisting}
+diagonal = {label: h for label, h in terms_L4.items() if set(label) <= {"I", "Z"}}
+
+def diagonal_energy(bits):
+    """The energy of the strings with I and Z only, from the bits of the setting Z."""
+    signs = 1 - 2 * bits
+    return sum(h * signs[:, [q for q in range(4) if label[q] == "Z"]].prod(axis=1).mean()
+               for label, h in diagonal.items())
+
+exact_diagonal = sum(h * mean(psi_L4, label) for label, h in diagonal.items())
+bits = sample_setting(psi_L4, "Z", 20000)
+assert (bits.sum(axis=1) == 2).all()              # two pairs in every shot
+
+noisy = bits ^ (rng.random(bits.shape) < 0.02)    # readout errors: 2% for every bit
+kept = noisy[noisy.sum(axis=1) == 2]              # post-selection: shots with two pairs
+print(round(exact_diagonal, 4), round(diagonal_energy(bits), 4))
+print(round(diagonal_energy(noisy), 4), round(diagonal_energy(kept), 4), len(kept) / 20000)
+
+for shots in (1000, 10000):                       # the energy from the three circuits
+    samples = [energy_from_shots(psi_L4, terms_L4, shots) for _ in range(50)]
+    print(shots, round(np.mean(samples), 4), round(np.std(samples), 4))
+\end{lstlisting}
+With a readout error of $2\%$ per qubit the diagonal energy is shifted. Keeping only the shots with two ones, about $92\%$ of them, removes most of the shift. This test needs the four bits of the same shot.
+\end{frame}
+
+\begin{frame}{The ADAPT-VQE for the pairing model}
+The algorithm is that of last week: add the gate of the pool with the largest derivative $g_j=\frac{i}{2}\langle\psi\vert[\bm{G}_j,\mathcal{H}]\vert\psi\rangle$, optimize all angles, repeat.
+\begin{block}{The pool}
+The six pair transfers between all pairs of levels, with the generators $\bm{G}_{ia}=\bm{X}_i\bm{Y}_a-\bm{Y}_i\bm{X}_a$. Every gate conserves the number of pairs, and so does every circuit the algorithm can build. The physics of the model, the conservation of the number of pairs, has been put into the pool.
+\end{block}
+\begin{center}
+\begin{tabular}{rlrrr}
+\toprule
+Step & Gate added & Gradient & Energy & Error \\
+\midrule
+$1$ & $\bm{T}_{02}$ & $-1.00000$ & $0.93844719$ & $3.0\times 10^{-1}$ \\
+$2$ & $\bm{T}_{03}$ & $-1.10634$ & $0.88724986$ & $2.5\times 10^{-1}$ \\
+$3$ & $\bm{T}_{12}$ & $-1.12424$ & $0.73887005$ & $1.0\times 10^{-1}$ \\
+$4$ & $\bm{T}_{13}$ & $-1.26852$ & $0.63698698$ & $1.4\times 10^{-3}$ \\
+$5$ & $\bm{T}_{23}$ & $-0.01136$ & $0.63554847$ & $<10^{-12}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The algorithm first rebuilds the unitary coupled-cluster circuit with the four pair excitations, with the energy $0.636987$ of the table above. The fifth gate, between the two empty levels, has a small gradient and gives the exact energy. The sixth gate of the pool is never needed.
+\end{frame}
+
+\begin{frame}[fragile]{Code: ADAPT-VQE with the pool of pair transfers}
+\begin{lstlisting}
+def adapt_vqe(Ham, start, pool, tol=1e-6, max_operators=20):
+    """ADAPT-VQE. A generator is a list of (label, c): the gate is the product of the
+    rotations exp(-i c theta P / 2). Returns the circuit, the angles and the history."""
+    circuit, theta, history = [], np.zeros(0), []
+    for step in range(max_operators):
+        psi = prepare(theta, circuit, start)
+        Hpsi = Ham @ psi
+        grads = [sum(c * np.imag(np.vdot(Hpsi, pauli_matrix(P) @ psi)) for P, c in G)
+                 for G in pool]                   # the derivative for every generator
+        best = int(np.argmax(np.round(np.abs(grads), 10)))
+        if abs(grads[best]) < tol:
+            break
+        circuit = circuit + gates(pool[best], len(theta))
+        theta = np.append(theta, 0.0)             # the new angle starts at zero
+        theta, E, _ = minimize(lambda t: energy(t, circuit, start, Ham),
+                               lambda t: gradient(t, circuit, start, Ham), theta)
+        history.append((best, grads[best], E))
+    return circuit, theta, history
+
+levels = list(itertools.combinations(range(4), 2))        # the six pairs of levels
+pool = [transfer(4, i, a) for i, a in levels]
+circuit, theta, history = adapt_vqe(Ham_L4, reference, pool)
+for best, gradient_value, E in history:
+    print(levels[best], round(gradient_value, 5), round(E, 8), f"{E - exact_L4[0]:.1e}")
+assert len(history) == 5 and abs(history[-1][2] - exact_L4[0]) < 1e-10
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the correlation energy as function of the pairing strength}
+\begin{lstlisting}
+strengths = np.linspace(-1, 1, 9)
+exact, uccd, adaptive, n_gates = [], [], [], []
+for strength in strengths:
+    Ham = pauli_sum(pairing_terms(4, xi, strength))
+    E_ref = 2 * xi - strength                     # the energy of the reference state |1100>
+    exact.append(np.linalg.eigvalsh(pairing_matrix(4, 2, xi, strength))[0] - E_ref)
+    uccd.append(run_vqe(four, 0.1 * np.ones(4), Ham=Ham)[1] - E_ref)
+    hist = adapt_vqe(Ham, reference, pool)[2]
+    adaptive.append((hist[-1][2] if hist else E_ref) - E_ref)
+    n_gates.append(len(hist))
+print(n_gates, np.abs(np.array(adaptive) - exact).max())
+
+fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.1))
+axes[0].semilogy(range(1, 6), [max(E - exact_L4[0], 1e-13) for _, _, E in history], "o-")
+axes[0].set_xlabel("Number of gates")
+axes[0].set_ylabel("Error of the energy")
+axes[1].plot(strengths, exact, label="exact")
+axes[1].plot(strengths, uccd, "s", ms=4, label="four pair excitations")
+axes[1].plot(strengths, adaptive, "o", ms=3, label="ADAPT-VQE")
+axes[1].set_xlabel(r"$g$")
+axes[1].set_ylabel("Correlation energy")
+axes[1].legend()
+fig.savefig("figures/pairing.png", dpi=150, bbox_inches="tight")
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The pairing model with the VQE and the ADAPT-VQE}
+\begin{center}
+\includegraphics[width=0.62\textwidth]{figures/pairing.png}
+\end{center}
+Left: the error of the energy as function of the number of gates of the ADAPT-VQE, for $\xi=1$ and $g=1$. Right: the correlation energy $E_0-E_{\mathrm{ref}}$ of two pairs in four levels as function of the pairing strength $g$, exact (line), with the four pair excitations and with the ADAPT-VQE.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import SparsePauliOp, Statevector
+
+    op = SparsePauliOp.from_list(list(terms_L2.items()))    # the Hamiltonian of two levels
+    assert np.allclose(op.to_matrix(), Ham_L2)
+    angle = float(theta_L2[0])
+    qc = QuantumCircuit(2)
+    qc.x(0)                                       # the reference state |10>
+    for first, second, sign in ((0, 1, -1.0), (1, 0, 1.0)):   # exp(+i angle Y_0 X_1 / 2)
+        qc.sdg(first)                                         # and exp(-i angle X_0 Y_1/2)
+        qc.h(first)
+        qc.h(second)
+        qc.cx(0, 1)
+        qc.rz(sign * angle, 1)
+        qc.cx(0, 1)
+        qc.h(first)
+        qc.s(first)
+        qc.h(second)
+    psi_qiskit = Statevector(qc).reverse_qargs()  # in our order of the qubits
+    assert np.allclose(psi_qiskit.data, psi_L2)
+    print(round(float(psi_qiskit.expectation_value(op).real), 6))     # -0.618034
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+
+    qsharp.init()
+    qsharp.eval("""
+        operation PairTransfer(theta : Double) : Unit {
+            use qs = Qubit[2];
+            X(qs[0]);                                     // the reference state |10>
+            Exp([PauliY, PauliX], theta / 2.0, qs);       // exp(+i theta Y_0 X_1 / 2)
+            Exp([PauliX, PauliY], -theta / 2.0, qs);      // exp(-i theta X_0 Y_1 / 2)
+            Std.Diagnostics.DumpMachine();                // simulator only
+            ResetAll(qs);
+        }""")
+    shot = qsharp.run(qdk.code.PairTransfer, 1, float(theta_L2[0]), save_events=True)[0]
+    psi_qdk = np.array(shot["dumps"][0].as_dense_state())
+    assert np.isclose(abs(np.vdot(psi_qdk, psi_L2)), 1.0)         # the same state
+    print(round(np.vdot(psi_qdk, Ham_L2 @ psi_qdk).real, 6))      # -0.618034
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+Appendix A.6 of the lecture notes solves the pairing model with four levels with our own code, with Qiskit and with the QDK, including runs with shots.
+\end{frame}
+
+%% ============================================================
+\section{Hardware-efficient circuits and barren plateaus}
+%% ============================================================
+
+\begin{frame}{Hardware-efficient circuits}
+Our circuits were built from the physics. The workhorse of the near-term literature (Kandala et al., 2017) does the opposite: rotations on every qubit, then a fixed layer of entangling gates, repeated $L$ times. Two layers on four qubits, with a ladder of CNOT gates:
+\begin{center}
+\begin{quantikz}[row sep=0.15cm, column sep=0.3cm]
+\lstick{$\vert 0\rangle$} & \gate{R_y} & \gate{R_z} & \ctrl{1} & \qw & \qw & \gate{R_y} & \gate{R_z} & \qw \\
+\lstick{$\vert 0\rangle$} & \gate{R_y} & \gate{R_z} & \targ{} & \ctrl{1} & \qw & \gate{R_y} & \gate{R_z} & \qw \\
+\lstick{$\vert 0\rangle$} & \gate{R_y} & \gate{R_z} & \qw & \targ{} & \ctrl{1} & \gate{R_y} & \gate{R_z} & \qw \\
+\lstick{$\vert 0\rangle$} & \gate{R_y} & \gate{R_z} & \qw & \qw & \targ{} & \gate{R_y} & \gate{R_z} & \qw
+\end{quantikz}
+\end{center}
+with an angle of its own in every rotation: $2nL$ parameters and $(n-1)(L-1)$ CNOT gates.
+\begin{itemize}
+  \item It is built from the gates the device executes natively, between qubits which are connected on the chip, hence the name. The circuit of week 5 for the $4\times 4$ matrix was of this kind
+  \item Every angle belongs to one rotation gate: the parameter-shift rule with two energies applies
+  \item Nothing in it knows anything about the Hamiltonian. It conserves neither the parity nor the number of pairs
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the hardware-efficient circuit}
+\begin{lstlisting}
+def cnot(n, control, target):
+    """The CNOT gate between two of n qubits, written as (I + Z_c + X_t - Z_c X_t)/2."""
+    Zc, Xt = pauli_matrix(string(n, Z=(control,))), pauli_matrix(string(n, X=(target,)))
+    return (np.eye(2**n) + Zc + Xt - Zc @ Xt) / 2
+
+def entangler(n, ring=False):
+    """A ladder of CNOT gates on neighbours; ring=True adds the gate from last to first."""
+    U = np.eye(2**n, dtype=complex)
+    for q in range(n - 1):
+        U = cnot(n, q, q + 1) @ U
+    return cnot(n, n - 1, 0) @ U if ring and n > 2 else U
+
+def hardware_efficient(theta, n_layers, ENT):
+    """Layers of R_z R_y on every qubit of |00...0>, with the gates ENT between them."""
+    n = int(round(np.log2(len(ENT))))
+    psi = ket("0" * n)
+    for layer, angles in enumerate(np.reshape(theta, (n_layers, n, 2))):
+        U = np.eye(1, dtype=complex)              # a layer of rotations as a tensor product
+        for b, c in angles:
+            ry = np.array([[np.cos(b / 2), -np.sin(b / 2)], [np.sin(b / 2), np.cos(b / 2)]])
+            U = np.kron(U, np.diag([np.exp(-1j * c / 2), np.exp(1j * c / 2)]) @ ry)
+        psi = U @ (ENT @ psi if layer > 0 else psi)
+    return psi
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Lipkin and the pairing model with hardware-efficient circuits}
+\begin{lstlisting}
+lipkin = {string(4, Z=(p,)): -1.0 for p in range(4)}      # week 6: eps=2, V=-1/3, W=-1/4
+for p, q in levels:
+    lipkin[string(4, X=(p, q))], lipkin[string(4, Y=(p, q))] = -7 / 24, 1 / 24
+Ham_lipkin, LADDER = pauli_sum(lipkin), entangler(4)
+penalty = (pairs_L4 - 2 * np.eye(16)) @ (pairs_L4 - 2 * np.eye(16))    # (N_pairs - 2)^2
+
+def run_hea(Ham, n_layers, n_starts=2, seed=1):
+    def f(t):
+        psi = hardware_efficient(t, n_layers, LADDER)
+        return np.vdot(psi, Ham @ psi).real
+    def grad(t):                                  # parameter shift, one gate per angle
+        return np.array([0.5 * (f(t + e) - f(t - e)) for e in np.pi / 2 * np.eye(len(t))])
+    starts = np.random.default_rng(seed).uniform(-np.pi, np.pi, (n_starts, 8 * n_layers))
+    runs = [minimize(f, grad, t0, maxiter=300) for t0 in starts]
+    theta = min(runs, key=lambda run: run[1])[0]
+    return f(theta), hardware_efficient(theta, n_layers, LADDER)
+
+cases = [("Lipkin", Ham_lipkin, k) for k in (1, 2, 3)]
+cases += [("pairing", Ham_L4, k) for k in (1, 2, 3)]
+cases += [("penalty", Ham_L4 + 5 * penalty, 3)]
+for name, Ham, n_layers in cases:
+    psi = run_hea(Ham, n_layers)[1]
+    E_model = np.vdot(psi, (Ham_lipkin if name == "Lipkin" else Ham_L4) @ psi).real
+    print(name, n_layers, round(E_model, 6), round(np.vdot(psi, pairs_L4 @ psi).real, 3))
+assert E_model > exact_L4[0] - 1e-9               # with the penalty: in the right sector
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The two models with hardware-efficient circuits}
+\begin{center}
+\begin{tabular}{llrrrrr}
+\toprule
+Model & Circuit & Angles & CNOT & Energy & Error & Pairs \\
+\midrule
+Lipkin, $N=4$ & one layer & $8$ & $0$ & $-4.000000$ & $2.1\times 10^{-1}$ & \\
+exact $-4.212877$ & two layers & $16$ & $3$ & $-4.105370$ & $1.1\times 10^{-1}$ & \\
+ & three layers & $24$ & $6$ & $-4.211395$ & $1.5\times 10^{-3}$ & \\
+ & ADAPT-VQE (week 6) & $7$ & $14$ & $-4.212877$ & $<10^{-12}$ & \\
+\midrule
+Pairing, four levels & one layer & $8$ & $0$ & $-0.500000$ & & $1$ \\
+exact $0.635548$ & two layers & $16$ & $3$ & $-0.622012$ & & $1$ \\
+(two pairs) & three layers & $24$ & $6$ & $-0.779164$ & & $1$ \\
+ & three layers and penalty & $24$ & $6$ & $0.649447$ & $1.4\times 10^{-2}$ & $2$ \\
+ & four pair excitations & $4$ & $16$ & $0.636987$ & $1.4\times 10^{-3}$ & $2$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The best of two random starts with our BFGS minimizer. The numbers depend on the starts.
+\begin{itemize}
+  \item \textbf{Lipkin:} one layer has no entangling gate and gives the mean-field energy. Three layers with $24$ angles are still $1.5\times 10^{-3}$ above the ground state, which seven well-chosen gates give exactly
+  \item \textbf{Pairing:} the better the circuit, the more wrong the answer. With three layers it finds $-0.779164$ exactly, the lowest eigenvalue of the register, in the sector with one pair
+\end{itemize}
+\end{frame}
+
+\begin{frame}{What the hardware-efficient circuits teach us}
+\begin{itemize}
+  \item \textbf{Many local minima.} Runs from different random angles end at different energies. Restarts are a necessity, and each of them is a full VQE calculation
+  \item \textbf{Symmetries are not respected.} The circuit leaves the sector with two pairs, and the variational principle then works against us
+  \item \textbf{Many parameters.} Two energies for every angle, and a landscape which becomes flat when the circuit grows: the barren plateaus of the next slides
+\end{itemize}
+\begin{block}{A penalty term brings the circuit back to the sector}
+We minimize $\langle\mathcal{H}\rangle+\mu\langle(N_{\mathrm{pairs}}-2)^2\rangle$ with a large $\mu$. For four levels
+\[
+\left(N_{\mathrm{pairs}}-2\right)^2=\frac{1}{4}\Big(\sum_p\bm{Z}_p\Big)^2=\bm{I}+\frac{1}{2}\sum_{p<q}\bm{Z}_p\bm{Z}_q ,
+\]
+six strings $\bm{Z}_p\bm{Z}_q$ from the shots of the setting $Z$, at no extra cost since all qubits are read out. With $\mu=5$ three layers give $0.649447$ with two pairs, ten times less accurate than the four pair excitations.
+\end{block}
+Hardware-efficient circuits are the choice when little is known about the problem. When the physics offers a circuit, use it.
+\end{frame}
+
+\begin{frame}{Barren plateaus}
+For circuits with many qubits and many layers a new problem appears (McClean et al., 2018). For angles chosen at random in a sufficiently random circuit, such as a deep hardware-efficient circuit, the derivative of the energy with respect to any angle has
+\[
+\Big\langle\frac{\partial E}{\partial\theta_k}\Big\rangle=0,\qquad
+\mathrm{Var}\left[\frac{\partial E}{\partial\theta_k}\right]\sim 2^{-cn},
+\]
+with $n$ the number of qubits and $c$ a constant of order one. The energy landscape is flat almost everywhere, a barren plateau, with the minima in narrow gorges.
+\begin{block}{Why this is serious}
+The typical size of a derivative is the square root of the variance, $2^{-cn/2}$. For $c=1$ and $n=50$ this is $3\times 10^{-8}$. Each derivative is the difference of two measured energies with a statistical error $\sigma/\sqrt{N}$, so that of the order of $2^{cn}$ shots are needed to see in which direction the energy decreases. The exponential cost, which the quantum computer was meant to remove, is back in the number of measurements.
+\end{block}
+\begin{itemize}
+  \item It is not a problem of the optimizer. Methods without gradients compare energies, and the differences of the energies are as small as the gradients
+  \item A smaller step in a finite difference does not help either: the signal is small, not the step
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Where barren plateaus come from}
+\begin{itemize}
+  \item \textbf{Concentration.} A deep random circuit produces states which are spread over the whole space of dimension $2^n$. For such states the expectation value of an observable is very close to its average over all states, $\mathrm{Tr}[\mathcal{O}]/2^n$, with fluctuations of the order of $2^{-n/2}$. Changing one angle moves the state from one typical state to another, and the energy hardly changes
+  \item \textbf{Expressibility against trainability.} The more states a circuit can reach, the flatter its landscape. A circuit which can reach everything is hard to train
+  \item \textbf{Global observables.} An observable which acts on all qubits at once, like a projector on one bit string, gives a plateau already for shallow circuits. Sums of strings on few qubits, like our Hamiltonians, give plateaus when the depth grows with $n$ (Cerezo et al., 2021)
+  \item \textbf{Noise.} The noise of a device flattens the landscape further as the circuit gets deeper
+\end{itemize}
+\begin{block}{A statement about ensembles}
+The result holds for random angles in sufficiently random circuits. It is not a statement about every circuit or every starting point, and this is where the remedies come from.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the variance of a gradient for random circuits}
+\begin{lstlisting}
+qubits, variances = range(2, 9), []
+for n in qubits:                                  # n layers and a ring of CNOT gates
+    RING, observable = entangler(n, ring=True), pauli_matrix("ZZ" + "I" * (n - 2))
+    derivatives = []
+    for sample in range(200):                     # random angles
+        theta = rng.uniform(0, 2 * np.pi, 2 * n * n)
+        shift = np.pi / 2 * np.eye(len(theta))[0] # parameter shift for the first angle
+        plus = hardware_efficient(theta + shift, n, RING)
+        minus = hardware_efficient(theta - shift, n, RING)
+        derivatives.append(0.5 * (np.vdot(plus, observable @ plus).real
+                                  - np.vdot(minus, observable @ minus).real))
+    variances.append(np.var(derivatives))
+slope = np.polyfit(qubits[2:], np.log2(variances[2:]), 1)[0]
+print(np.round(variances, 4), round(slope, 2))    # the variance is halved for every qubit
+
+fig, ax = plt.subplots(figsize=(5.2, 3.1))
+ax.semilogy(qubits, variances, "o-")
+ax.semilogy(qubits, variances[2] * 2.0 ** (4 - np.array(qubits)), "--", label=r"$2^{-n}$")
+ax.set_xlabel("Number of qubits")
+ax.set_ylabel("Variance of the derivative")
+ax.legend()
+fig.savefig("figures/barren.png", dpi=150, bbox_inches="tight")
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{A barren plateau in a small experiment}
+\begin{columns}
+\column{0.5\textwidth}
+\includegraphics[width=\textwidth]{figures/barren.png}
+\column{0.48\textwidth}
+The variance of the derivative of $\langle\bm{Z}_0\bm{Z}_1\rangle$ with respect to the first angle of a hardware-efficient circuit with $n$ layers and a ring of CNOT gates, over $200$ sets of random angles.
+\begin{itemize}
+  \item From $n=4$ on the variance is halved for every added qubit, $\mathrm{Var}\sim 2^{-n}$
+  \item At $n=8$ the typical derivative is $0.04$. Extrapolated to $n=50$ it is of the order of $10^{-8}$
+  \item The observable acts on two qubits only; the plateau comes from the depth of the circuit
+\end{itemize}
+A few qubits illustrate the concentration. They do not prove the scaling, which is the content of the theorems.
+\end{columns}
+\end{frame}
+
+\begin{frame}{How to stay away from barren plateaus}
+There is no general cure, but the calculations of weeks 5--7 contain the main ideas.
+\begin{itemize}
+  \item \textbf{Circuits from the physics.} Pair excitations, pair transfers and unitary coupled cluster have few angles and reach only the states the problem needs
+  \item \textbf{Symmetries.} Gates which conserve the number of pairs keep the state in a sector: $6$ of the $16$ states for two pairs in four levels. The search takes place in a much smaller space than the register
+  \item \textbf{Initialization.} We do not start at a random point. The ADAPT-VQE and the coupled-cluster circuits start at the reference state with all angles zero, where the gradients are set by the matrix elements of the Hamiltonian ($-1/3$ for the Lipkin model, $-1$ for the pairing model) and not by chance
+  \item \textbf{Growing the circuit.} The ADAPT-VQE adds one gate at a time, the one with the largest gradient, and never asks for the gradient of a deep random circuit
+  \item \textbf{Shallow circuits and local observables} when a hardware-efficient circuit is used
+\end{itemize}
+\begin{block}{For the project}
+With four qubits there is no plateau: the variance above is $0.03$ at $n=4$. The warning concerns what happens when the number of particles and levels grows, and it is one reason why we prefer the circuits built from the physics.
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{The VQE with noisy shots}
+%% ============================================================
+
+\begin{frame}{The VQE with a finite number of shots}
+So far the optimizer was given exact energies, which only a simulator has. On a device every energy is an estimate from $N$ shots for each measurement setting, with a statistical error of the order of $\sigma/\sqrt{N}$.
+\begin{itemize}
+  \item \textbf{The energy and the gradient are random numbers.} Two evaluations at the same angles give different results
+  \item \textbf{The gradient is still right on average.} The parameter-shift rule is a difference of two energies, each an unbiased estimate, so that the measured gradient is an unbiased estimate of the gradient, with a statistical error of the same size as that of an energy. This is the situation of stochastic gradient descent in machine learning
+  \item \textbf{What breaks.} Line searches and quasi-Newton methods like BFGS compare energies which differ by less than the noise. Finite differences with a small step $h$ have the error $\sigma/(h\sqrt{N})$. A convergence test on the size of the gradient never succeeds
+  \item \textbf{A measured energy is not an upper bound.} The variational principle holds for the expectation value. An estimate from shots scatters around it and can lie below $E_0$
+\end{itemize}
+\begin{block}{The cost}
+Preparations of the state for one gradient: energies per gradient $\times$ settings $\times$ shots. For the four pair excitations: $16\times 3\times N$.
+\end{block}
+\end{frame}
+
+\begin{frame}{Optimizers for noisy energies}
+\begin{block}{Stochastic gradient descent}
+The update $\bm{\theta}\leftarrow\bm{\theta}-\eta_k\,\hat{\bm{g}}_k$ with the measured gradient $\hat{\bm{g}}_k$ and a learning rate which decreases with the iteration $k$, here $\eta_k=\eta/(1+k/50)$. With a constant learning rate the angles keep fluctuating around the minimum; a decreasing one averages the noise away. Momentum and ADAM, known from machine learning, are variants of the same idea.
+\end{block}
+\begin{block}{Simultaneous perturbation (SPSA)}
+All angles are changed at once along a random direction $\bm{\Delta}$ with entries $\pm 1$,
+\[
+\hat{\bm{g}}_k=\frac{E(\bm{\theta}+c_k\bm{\Delta})-E(\bm{\theta}-c_k\bm{\Delta})}{2c_k}\,\bm{\Delta},\qquad \bm{\theta}\leftarrow\bm{\theta}-a_k\hat{\bm{g}}_k,
+\]
+with slowly decreasing $a_k$ and $c_k$ (Spall, 1992). Two energies per step whatever the number of angles, against two energies for every rotation gate with the parameter-shift rule. Each step is very noisy, and many steps are needed.
+\end{block}
+The currency for a comparison is the number of preparations of the state, not the number of iterations.
+\end{frame}
+
+\begin{frame}[fragile]{Code: gradients from shots, stochastic gradient descent and SPSA}
+\begin{lstlisting}
+def gradient_shots(theta, circuit, start, terms, shots):
+    """The parameter-shift gradient with every energy estimated from shots."""
+    grad = np.zeros(len(theta))
+    for j, (label, k, c) in enumerate(circuit):
+        for s in (np.pi / 2, -np.pi / 2):
+            psi = prepare(theta, circuit, start, shift=(j, s))
+            grad[k] += c * np.sign(s) * 0.5 * energy_from_shots(psi, terms, shots)
+    return grad
+
+def sgd(grad, theta0, steps, eta=0.1):
+    """Stochastic gradient descent with a decreasing learning rate; returns all angles."""
+    path = [np.array(theta0, dtype=float)]
+    for k in range(steps):
+        path.append(path[-1] - eta / (1 + k / 50) * grad(path[-1]))
+    return path
+
+def spsa(E, theta0, steps, a=0.15, c=0.2):
+    """Simultaneous perturbation: two (noisy) energies for every step."""
+    path = [np.array(theta0, dtype=float)]
+    for k in range(steps):
+        ak, ck = a / (k + 1) ** 0.602, c / (k + 1) ** 0.101
+        delta = rng.choice([-1.0, 1.0], size=len(theta0))
+        g = (E(path[-1] + ck * delta) - E(path[-1] - ck * delta)) / (2 * ck) * delta
+        path.append(path[-1] - ak * g)
+    return path
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the pairing model optimized with shots}
+\begin{lstlisting}
+E_min = run_vqe(four, 0.1 * np.ones(4))[1]        # the minimum of the circuit, 0.636987
+true_energy = lambda t: energy(t, four, reference, Ham_L4)
+fig, ax = plt.subplots(figsize=(5.4, 3.1))
+for shots in (100, 1000, 10000):                  # 60 iterations from the reference state
+    noisy_gradient = lambda t: gradient_shots(t, four, reference, terms_L4, shots)
+    path = sgd(noisy_gradient, np.zeros(4), 60)
+    errors = [true_energy(t) - E_min for t in path]
+    print(shots, f"{np.mean(errors[-10:]):.1e}", 60 * 16 * 3 * shots)
+    ax.semilogy(errors, label=f"{shots} shots")
+path = spsa(lambda t: energy_from_shots(prepare(t, four, reference), terms_L4, 1000),
+            np.zeros(4), 480)                     # the same number of preparations as above
+print("SPSA", f"{np.mean([true_energy(t) - E_min for t in path[-10:]]):.1e}", 480 * 6000)
+ax.set_xlabel("Iteration")
+ax.set_ylabel("Error of the energy")
+ax.legend()
+fig.savefig("figures/noisy.png", dpi=150, bbox_inches="tight")
+plt.show()
+
+psi = prepare(path[-1], four, reference)          # single measurements at the final angles
+samples = np.array([energy_from_shots(psi, terms_L4, 1000) for _ in range(200)])
+print(round(samples.std(), 4), np.mean(samples < exact_L4[0]))        # half are below E_0
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The pairing model optimized with shots}
+\begin{columns}
+\column{0.5\textwidth}
+\includegraphics[width=\textwidth]{figures/noisy.png}
+\column{0.48\textwidth}
+Stochastic gradient descent for the four pair excitations, from the reference state. The curves show the exact energy of the current angles, relative to the minimum $0.636987$ of the circuit, which the optimizer itself never sees.
+\begin{itemize}
+  \item During the first iterations the curves fall together: far from the minimum the gradient is larger than its noise
+  \item Close to the minimum the noise takes over, at a level which falls roughly as $1/N$: about $6\times 10^{-3}$, $3\times 10^{-4}$ and $2\times 10^{-5}$ for $N=100$, $1000$ and $10000$
+  \item SPSA with $1000$ shots and the same number of preparations ends at $8\times 10^{-4}$
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{What to learn from the noisy optimization}
+\begin{itemize}
+  \item \textbf{The angles are better than the energies.} With $100$ shots a single measured energy has an error of $0.17$, while the energy of the final angles is within $6\times 10^{-3}$ of the minimum. Near a minimum the energy is quadratic in the error of the angles, and the optimization averages over many measurements
+  \item \textbf{Measure the final energy separately.} The reported energy is a new measurement at the final angles with many shots, or an average over the last iterations. With $1000$ shots a single measurement scatters with a spread of $0.05$, and half of the values lie below the exact ground state energy
+  \item \textbf{Few shots first, many shots last.} Far from the minimum a rough gradient is enough
+  \item \textbf{Count preparations.} Sixty iterations with $1000$ shots are $2.9\times 10^{6}$ preparations of the state, for one eigenvalue of a $6\times 6$ matrix
+  \item \textbf{The ADAPT-VQE needs a threshold above the noise}: the gradients of the pool are measured with the same statistical error
+\end{itemize}
+\begin{block}{And with all qubits measured}
+Every energy above came from three circuits with all four qubits read out, and every shot can be tested for the number of pairs before it is used.
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{The VQE and its family of methods: what to bring to the midterm}
+\footnotesize
+\begin{block}{The common structure, weeks 5--7}
+\begin{enumerate}
+  \item \textbf{Hamiltonian as Pauli strings}: from a matrix with $h_{\bm{P}}=\mathrm{Tr}[\bm{P}\mathcal{H}]/2^n$, or from the operators (quasispin, Jordan-Wigner)
+  \item \textbf{Ansatz}: a circuit $\bm{U}(\bm{\theta})$ on a reference state; rotations and CNOT gates, or exponentials of Pauli strings chosen from the physics, or grown by the ADAPT-VQE from a pool
+  \item \textbf{Measurements}: basis rotations on every qubit, all qubits read out, products of signs shot by shot; strings with the same rotations share a circuit
+  \item \textbf{Gradients}: the parameter-shift rule, two energies for every rotation with a Pauli string
+  \item \textbf{Optimization} on the classical computer, and $E(\bm{\theta})\ge E_0$ for the states the circuit can reach
+\end{enumerate}
+\end{block}
+\begin{center}
+\begin{tabular}{llrrl}
+\toprule
+System & Qubits & Strings & Circuits & Ansatz and result \\
+\midrule
+$2\times 2$ matrix & $1$ & $3$ & $2$ & $R_y(\theta)$, $0.980196$ \\
+$4\times 4$ matrix & $2$ & $5$ & $2$ & four $R_y$ and a CNOT gate, $-1.328427$ \\
+Lipkin, $N=2$ & $2$ & $4$ & $3$ & one pair excitation, $-2.027588$ \\
+Lipkin, $N=4$ & $4$ & $16$ & $3$ & ADAPT-VQE, seven gates, $-4.212877$ \\
+Pairing, two levels & $2$ & $5$ & $3$ & one pair transfer, $-0.618034$ \\
+Pairing, four levels & $4$ & $17$ & $3$ & ADAPT-VQE, five gates, $0.635548$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{Summary of the seventh week}
+\footnotesize
+\begin{block}{What we did}
+\begin{itemize}
+  \item The Jordan-Wigner transformation maps fermion operators to Pauli strings, $a_p=\bm{Z}_0\cdots\bm{Z}_{p-1}(\bm{X}_p+i\bm{Y}_p)/2$; the parity string supplies the signs of the anticommutation relations
+  \item The pairing model without broken pairs needs one qubit per level: $\mathcal{H}=\sum_p[\xi(p-1)-\frac{g}{4}](\bm{I}-\bm{Z}_p)-\frac{g}{4}\sum_{p<q}(\bm{X}_p\bm{X}_q+\bm{Y}_p\bm{Y}_q)$
+  \item The number of pairs is conserved, and the state we want is not the lowest state of the register. The pair-transfer gate $e^{-i\theta(\bm{X}_i\bm{Y}_a-\bm{Y}_i\bm{X}_a)/2}$ keeps the circuit in the right sector
+  \item Two levels: one gate, $E=-0.618034$. Four levels: four pair excitations give $0.636987$, the ADAPT-VQE with five gates the exact $0.635548$
+  \item Hardware-efficient circuits need many angles, do not respect symmetries, and for many qubits and layers their gradients vanish exponentially (barren plateaus)
+  \item With shots the optimizer sees noisy energies: stochastic gradient descent or SPSA, and a separate measurement of the final energy
+\end{itemize}
+\end{block}
+\begin{block}{Next week, March 11}
+\begin{enumerate}
+  \item Quantum Fourier transforms; weeks 9 and 10 continue with quantum phase estimation and the HHL algorithm
+  \item The material of weeks 5, 6 and 7 enters the first midterm
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the seventh week, exercise session March 4}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical: the Jordan-Wigner transformation, the pairing Hamiltonian in terms of Pauli strings, and the pair-transfer gate with its measurements
+  \item Exercises 4--7 are computational: the VQE for two levels with shots, the VQE and the ADAPT-VQE for four levels, the role of the number of pairs, and hardware-efficient circuits, barren plateaus and noisy shots
+\end{itemize}
+\end{block}
+The material of weeks 5, 6 and 7 enters the first midterm. The deadline of the first project is March 18 at midnight.
+\end{frame}
+
+\begin{frame}{Exercise 1: The Jordan-Wigner transformation (theory)}
+\begin{enumerate}
+  \item For two modes, write out the $4\times 4$ matrices of $a_0$ and $a_1$ and verify the anticommutation relations.
+  \item Show that $a_p^{\dagger}a_p=(\bm{I}-\bm{Z}_p)/2$ and derive the Pauli strings of the hopping term $a_p^{\dagger}a_q+a_q^{\dagger}a_p$ for $p<q$.
+  \item Show that a pair on two neighbouring modes, $a_m^{\dagger}a_{m+1}^{\dagger}$, has no parity string, and that the pair operators $P_p^{+}=a_{p+}^{\dagger}a_{p-}^{\dagger}$ of different levels commute when the modes are ordered as $(1+,1-,2+,2-,\dots)$.
+  \item How many Pauli strings does the product $P_p^{+}P_q^{-}+P_q^{+}P_p^{-}$ give with one qubit per single-particle state, and on how many qubits do they act?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: The pairing Hamiltonian (theory)}
+\begin{enumerate}
+  \item Set up the matrix of the pairing Hamiltonian for two levels and one pair and find its eigenvalues as functions of $\xi$ and $g$.
+  \item Set up the $6\times 6$ matrix for four levels and two pairs.
+  \item With one qubit per level, show that $P_p^{+}P_q^{-}+P_q^{+}P_p^{-}=\frac{1}{2}(\bm{X}_p\bm{X}_q+\bm{Y}_p\bm{Y}_q)$ and derive the Hamiltonian in terms of Pauli strings. Write it out for two levels.
+  \item Show that $N_{\mathrm{pairs}}=\sum_p(\bm{I}-\bm{Z}_p)/2$ commutes with the Hamiltonian. For two levels, find the eigenvalues in the sectors with zero, one and two pairs.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: The pair-transfer gate and its measurements (theory)}
+\begin{enumerate}
+  \item Show that $\bm{X}\otimes\bm{Y}$ and $\bm{Y}\otimes\bm{X}$ commute, and that $\bm{G}=\frac{1}{2}(\bm{X}\otimes\bm{Y}-\bm{Y}\otimes\bm{X})$ has the eigenvalues $0$, $0$, $1$ and $-1$.
+  \item Show that $e^{-i\theta\bm{G}}\vert 10\rangle=\cos\theta\vert 10\rangle+\sin\theta\vert 01\rangle$, and that the gate is the identity on $\vert 00\rangle$ and $\vert 11\rangle$.
+  \item For two levels, derive $E(\theta)$ and its minimum. Show that $\frac{1}{2}[E(\theta+\pi/2)-E(\theta-\pi/2)]=0$, and find a correct shift rule for this energy.
+  \item Compute $\langle\bm{X}\otimes\bm{X}\rangle$, $\langle\bm{Y}\otimes\bm{Y}\rangle$ and $\langle\bm{X}\otimes\bm{I}\rangle$ in the state $\cos\theta\vert 10\rangle+\sin\theta\vert 01\rangle$. Which energy would products of single-qubit mean values give?
+  \item Draw the three measurement circuits for two levels, with all gates.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: The VQE for two levels (computation)}
+Use $\xi=1$ and $g=1$.
+\begin{enumerate}
+  \item Set up the Hamiltonian with fermion operators and the Jordan-Wigner transformation on four qubits, and with one qubit per level on two qubits. Compare the eigenvalues, and the numbers of strings.
+  \item Write your own pair-transfer gate, as a matrix exponential and as the circuit with four CNOT gates, and check that they agree.
+  \item Find the minimum of the energy from the reference state $\vert 10\rangle$, with a gradient from four energies.
+  \item Estimate the energy from simulated measurements of both qubits in the three settings, and run the optimization with measured energies.
+  \item Compute the ground state energy for $g\in[-1,1]$ and compare with the exact result.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: The VQE and the ADAPT-VQE for four levels (computation)}
+\begin{enumerate}
+  \item Set up the Hamiltonian for four levels as seventeen Pauli strings. Find the lowest eigenvalue for every number of pairs and compare the sector with two pairs with the $6\times 6$ matrix.
+  \item Run the VQE from $\vert 1100\rangle$ with the four pair excitations, and with all six pair transfers.
+  \item Write your own ADAPT-VQE with the pool of the six pair transfers. Which gates are chosen, with which gradients?
+  \item Compute the correlation energy for $g\in[-1,1]$ with the two methods and compare with the exact result.
+  \item Replace the pool with the $28$ strings with one $\bm{Y}$ from last week. What does the algorithm find, and why?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 6: The number of pairs and the measurements (computation)}
+\begin{enumerate}
+  \item Run the VQE for four levels with rotations $R_y$ on every qubit. Compute the energy and $\langle N_{\mathrm{pairs}}\rangle$ of the final state. Compare with the lowest eigenvalues of the sectors.
+  \item For the exact ground state of two pairs, simulate the three measurement settings with all four qubits and estimate the energy. Check that every shot of the setting $Z$ has two ones.
+  \item Add a readout error: every bit is flipped with a probability of $2\%$. Compare the estimate of the energy with and without post-selection on the number of pairs. Can the shots of the settings $X$ and $Y$ be post-selected in the same way?
+  \item Compare the energy with what products of single-qubit mean values give.
+\end{enumerate}
+Qiskit's \texttt{SparsePauliOp}, \texttt{Statevector} and \texttt{PauliEvolutionGate}, or the Q\# operation \texttt{Exp}, can be used to check your Hamiltonian and your gates.
+\end{frame}
+
+\begin{frame}{Exercise 7: Hardware-efficient circuits, barren plateaus and noisy shots (computation)}
+\begin{enumerate}
+  \item Write your own hardware-efficient circuit with layers of $R_y$ and $R_z$ rotations and a ladder of CNOT gates. Run the VQE for the Lipkin model with four particles with one, two and three layers, from several random starts. How much do the final energies vary?
+  \item Do the same for the pairing model with four levels. Compute $\langle N_{\mathrm{pairs}}\rangle$. Write $(N_{\mathrm{pairs}}-2)^2$ in terms of Pauli strings, add it as a penalty to the function which is minimized, and study the result as function of the strength of the penalty.
+  \item Compute the variance of a derivative over random angles for $n=2,\dots,8$ qubits, for the observable $\bm{Z}_0\bm{Z}_1$ with $n$ layers, with two layers, and for the observable $\bm{Z}_0\bm{Z}_1\cdots\bm{Z}_{n-1}$. Compare the three cases.
+  \item Optimize the four pair excitations of the pairing model with energies from $N=100$, $1000$ and $10000$ shots, with stochastic gradient descent with a constant and with a decreasing learning rate, and with SPSA. Compare the methods for the same number of preparations of the state.
+  \item Measure the energy at the final angles many times. How often is the result below the exact ground state energy?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\begin{itemize}
+  \item A. Kandala et al., Hardware-efficient variational quantum eigensolver for small molecules and quantum magnets, Nature \textbf{549}, 242 (2017)
+  \item J. R. McClean et al., Barren plateaus in quantum neural network training landscapes, Nature Communications \textbf{9}, 4812 (2018)
+  \item M. Cerezo et al., Cost function dependent barren plateaus in shallow parametrized quantum circuits, Nature Communications \textbf{12}, 1791 (2021)
+  \item J. C. Spall, Multivariate stochastic approximation using a simultaneous perturbation gradient approximation, IEEE Transactions on Automatic Control \textbf{37}, 332 (1992)
+  \item P. Jordan and E. Wigner, \"Uber das Paulische \"Aquivalenzverbot, Zeitschrift f\"ur Physik \textbf{47}, 631 (1928)
+  \item H. R. Grimsley, S. E. Economou, E. Barnes and N. J. Mayhall, An adaptive variational algorithm for exact molecular simulations on a quantum computer, Nature Communications \textbf{10}, 3007 (2019)
+  \item J. Tilly et al., The Variational Quantum Eigensolver: a review of methods and best practices, Physics Reports \textbf{986}, 1 (2022)
+  \item D. Wierichs et al., General parameter-shift rules for quantum gradients, Quantum \textbf{6}, 677 (2022)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapters 3 and 6 and Appendix A
+\end{itemize}
+\end{frame}
+
+\end{document}

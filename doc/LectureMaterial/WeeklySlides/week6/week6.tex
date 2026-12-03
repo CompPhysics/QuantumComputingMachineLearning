@@ -1,0 +1,1302 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 6, Thursday February 25, 2027
+%%  The Lipkin model with the VQE and the ADAPT-VQE
+%%  Sources: doc/src/week7/week7.do.txt and doc/src/week6/week6.do.txt (2026) of the course
+%%  repository, and chapters 3 and 6 of the lecture notes.  The notebook week6.ipynb is
+%%  generated from this file with ../beamer_to_notebook.py; edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 6: The Lipkin model, VQE and ADAPT-VQE]{The Lipkin Model with the VQE and the ADAPT-VQE}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{February 25, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item introduced the variational quantum eigensolver: a circuit with angles $\bm{\theta}$ prepares $\vert\psi(\bm{\theta})\rangle$, and the energy $E(\bm{\theta})=\sum_{\bm{P}}h_{\bm{P}}\langle\bm{P}\rangle\ge E_0$ is minimized by a classical computer
+  \item measured every Pauli string in the computational basis after single-qubit rotations, on \emph{all} qubits and with the outcomes multiplied shot by shot
+  \item derived the parameter-shift rule, $\partial E/\partial\theta_k=\frac{1}{2}\left[E(\theta_k+\pi/2)-E(\theta_k-\pi/2)\right]$
+  \item found the lowest eigenvalues of a $2\times 2$ and a $4\times 4$ matrix
+\end{enumerate}
+\end{block}
+Today we turn to a many-body problem, the Lipkin model. The Hamiltonian is no longer given as a matrix which we decompose. We go from the operators to Pauli strings, build the circuits from exponentials of Pauli strings, and let an adaptive algorithm, the ADAPT-VQE, choose the circuit.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday February 25, 10.15--12}
+\begin{enumerate}
+  \item The Lipkin model: Hamiltonian, quasispin and the matrices for two and four particles
+  \item The Lipkin model on qubits: one qubit per particle and the Hamiltonian as Pauli strings
+  \item Circuits: exponentials of Pauli strings and the pair excitation
+  \item Measurements: three circuits for all strings, with all qubits measured
+  \item The VQE for two and four particles, and the ADAPT-VQE
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday February 25, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): four theoretical and two computational exercises on the Lipkin model. The Lipkin model is part of the first project
+  \item Run the notebook of the week, \texttt{week6.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{Weeks 5, 6 and 7: the VQE and its family of methods}
+Last week two small matrices; today the Lipkin model and the ADAPT-VQE; next week the pairing model. The material of these three weeks enters the first midterm.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Articles}
+\begin{itemize}
+  \item Lipkin, Meshkov and Glick, Validity of many-body approximation methods for a solvable model, Nuclear Physics \textbf{62}, 188 (1965)
+  \item Hlatshwayo et al., Simulating excited states of the Lipkin model on a quantum computer, \href{https://journals.aps.org/prc/abstract/10.1103/PhysRevC.106.024319}{Physical Review C \textbf{106}, 024319 (2022)}
+  \item Grimsley et al., An adaptive variational algorithm for exact molecular simulations on a quantum computer, Nature Communications \textbf{10}, 3007 (2019), and Tang et al., qubit-ADAPT-VQE, PRX Quantum \textbf{2}, 020310 (2021)
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Section 3.3.1 (the Lipkin model) and Section 3.5.4 (its mean-field solution)
+  \item Section 3.7.4 (the models on a qubit register: the Lipkin model with one qubit per doublet)
+  \item Section 3.8.1 (the exponential of a Pauli string as a circuit) and Section 3.8.4 (measuring a Pauli sum)
+  \item Chapter 6: Sections 6.3 (the ansatz), 6.4 (measuring the energy), 6.5.3 (optimizers), 6.7.1--6.7.2 (the model Hamiltonians) and 6.8 (ADAPT-VQE)
+  \item Programs: \texttt{mapped\_models.py}, \texttt{pauli\_circuits.py}, \texttt{vqe\_models.py} and \texttt{adapt\_vqe.py}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{The Lipkin model}
+%% ============================================================
+
+\begin{frame}{The Lipkin model}
+We will study a schematic model (the Lipkin model, see Nuclear
+Physics \textbf{62} (1965) 188), for the interaction among  $2$ and more 
+fermions that can occupy two different energy levels.
+
+In project 1 we consider a two-fermion case and a four-fermion case.
+
+For four fermions, the case we consider in the examples here, each level has
+degeneration $d=4$, leading to different total spin values.  The two
+levels have quantum numbers $\sigma=\pm 1$, with the upper level
+having $2\sigma=+1$ and energy $\varepsilon_{1}= \varepsilon/2$. The
+lower level has $2\sigma=-1$ and energy
+$\varepsilon_{2}=-\varepsilon/2$. That is, the lowest single-particle
+level has negative spin projection (or spin down), while the upper
+level has spin up.  In addition, the substates of each level are
+characterized by the quantum numbers $p=1,2,3,4$.
+\end{frame}
+
+\begin{frame}{Four-fermion case}
+We define the single-particle states (for the four fermion case which we will work on here)
+\[
+\vert u_{\sigma =-1,p}\rangle=a_{-p}^{\dagger}\vert 0\rangle
+\hspace{1cm}
+\vert u_{\sigma =1,p}\rangle=a_{+p}^{\dagger}\vert 0\rangle.
+\]
+The single-particle states span an orthonormal basis.
+\end{frame}
+
+\begin{frame}{Hamiltonian}
+The Hamiltonian of the system is given by
+
+\[
+\begin{array}{ll}
+\hat{H}=&\hat{H}_{0}+\hat{H}_{1}+\hat{H}_{2}\\
+&\\
+\hat{H}_{0}=&\frac{1}{2}\varepsilon\sum_{\sigma ,p}\sigma
+a_{\sigma,p}^{\dagger}a_{\sigma ,p}\\
+&\\
+\hat{H}_{1}=&\frac{1}{2}V\sum_{\sigma ,p,p'}
+a_{\sigma,p}^{\dagger}a_{\sigma ,p'}^{\dagger}
+a_{-\sigma ,p'}a_{-\sigma ,p}\\
+&\\
+\hat{H}_{2}=&\frac{1}{2}W\sum_{\sigma ,p,p'}
+a_{\sigma,p}^{\dagger}a_{-\sigma ,p'}^{\dagger}
+a_{\sigma ,p'}a_{-\sigma ,p}\\
+&\\
+\end{array}
+\]
+where $V$ and $W$ are constants. The operator 
+$H_{1}$ can move pairs of fermions
+while $H_{2}$ is a spin-exchange term. The latter
+moves a pair of fermions from a state $(p\sigma ,p' -\sigma)$ to a state
+$(p-\sigma ,p'\sigma)$.
+\end{frame}
+
+\begin{frame}{Quasispin operators}
+We are going to rewrite the above Hamiltonian in terms of so-called  quasispin operators
+\[
+\begin{array}{ll}
+\hat{J}_{+}=&\sum_{p}
+a_{p+}^{\dagger}a_{p-}\\
+&\\
+\hat{J}_{-}=&\sum_{p}
+a_{p-}^{\dagger}a_{p+}\\
+&\\
+\hat{J}_{z}=&\frac{1}{2}\sum_{p\sigma}\sigma
+a_{p\sigma}^{\dagger}a_{p\sigma}\\
+&\\
+\hat{J}^{2}=&J_{+}J_{-}+J_{z}^{2}-J_{z}\\
+&\\
+\end{array}
+\]
+These operators obey the commutation relations for angular momentum.
+\end{frame}
+
+\begin{frame}{Including the number operator}
+We can in turn express $\hat{H}$ in terms of the above quasispin operators and the number operator
+\[
+\hat{N}=\sum_{p\sigma}
+a_{p\sigma}^{\dagger}a_{p\sigma}.
+\]
+\end{frame}
+
+\begin{frame}{Final Hamiltonian}
+Using the quasispin operators we can rewrite the Hamiltonian as
+\begin{equation}
+H = \varepsilon J_z+\frac{1}{2} V \left( J_+^2 + J_-^2 \right)+\frac{1}{2} W \left( -N + J_+ J_- + J_- J_+ \right).
+\end{equation}
+\end{frame}
+
+\begin{frame}{The Lipkin Hamiltonian in terms of quasispin operators}
+The Lipkin model Hamiltonian in terms of quasispin operators reads
+\[
+H = \varepsilon J_z 
++ \frac{1}{2} V \left(J_+^2 + J_-^2\right) 
++ \frac{1}{2} W \left(-N + J_+ J_- + J_- J_+\right).
+\]
+We use the standard commutation relations
+\[
+[J_+,J_-] = 2J_z,
+\]
+and the Casimir operator
+\[
+J^2 = J_z^2 + \frac{1}{2}(J_+J_- + J_-J_+).
+\]
+\end{frame}
+
+\begin{frame}{More compact expression}
+From this we obtain
+\[
+J_+J_- = J^2 - J_z(J_z - 1),
+\qquad
+J_-J_+ = J^2 - J_z(J_z + 1).
+\]
+
+Adding the two expressions:
+\[
+J_+J_- + J_-J_+ = 2(J^2 - J_z^2).
+\]
+\end{frame}
+
+\begin{frame}{Simplified Hamiltonian}
+Using
+\[
+J_+J_- + J_-J_+ = 2(J^2 - J_z^2)
+\]
+and insert into the Hamiltonian:
+\[
+H = \varepsilon J_z 
++ \frac{1}{2} V (J_+^2 + J_-^2)
++ \frac{1}{2} W \left(-N + 2(J^2 - J_z^2)\right).
+\]
+This gives
+\[
+\boxed{
+H = \varepsilon J_z 
++ \frac{V}{2}(J_+^2 + J_-^2)
++ W(J^2 - J_z^2)
+- \frac{WN}{2}.
+}
+\]
+\end{frame}
+
+\begin{frame}{Physical interpretation}
+\begin{itemize}
+  \item The Hamiltonian is now expressed in terms of:
+  \begin{itemize}
+    \item Linear term: $\varepsilon J_z$
+    \item Pair-excitation term: $J_+^2 + J_-^2$
+    \item Quadratic term: $J_z^2$
+    \item Casimir term: $J^2$
+  \end{itemize}
+  \item The constant $-\frac{WN}{2}$ only shifts the spectrum.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Fixed quasispin sector ($j=N/2$)}
+In the Lipkin model we typically work in a fixed irreducible representation:
+\[
+J^2 = j(j+1), \qquad j=\frac{N}{2}.
+\]
+
+Thus
+\[
+H = \varepsilon J_z 
++ \frac{V}{2}(J_+^2 + J_-^2)
+- W J_z^2
++ W j(j+1)
+- \frac{WN}{2}.
+\]
+\end{frame}
+
+\begin{frame}{Final simplified form}
+Using $N = 2j$, the constant simplifies:
+\[
+W j(j+1) - \frac{WN}{2} = W j^2.
+\]
+\begin{block}{Final result}
+\[
+\boxed{
+H = \varepsilon J_z 
++ \frac{V}{2}(J_+^2 + J_-^2)
+- W J_z^2 
++ W j^2.
+}
+\]
+\end{block}
+The term $W j^2$ is a constant shift and can often be omitted.
+\end{frame}
+
+\begin{frame}{The system to diagonalize by traditional methods}
+Using spin-eigenstates as the Hamiltonian basis, we define states
+through the normal approach $\vert J,J_z\rangle$ with $J$ and $ J_z$ as spin
+and spin-projections, respectively. The states $J_z = \pm J$ are the
+easiest to construct, corresponding to a single level being completely
+filled. States in between can then be found using the quasi-spin
+ladder operators following
+
+\[
+    J_\pm \vert J,J_z\rangle = \sqrt{J(J+1)-J_z (J_z \pm 1)} \vert J,J_z \pm 1\rangle.
+\]
+
+Using this basis for the quasi-spin Hamiltonian, we can rewrite the explicit matrix $H_{J_z,J'_z} = \langle J,J_z\vert  H \vert J,J_z'\rangle$ can be constructed.
+\end{frame}
+
+\begin{frame}{The $J=1$ case}
+For $N=2$ particles, we have the triplet $J=1$, with three possible projection $J_z = 0, \pm 1$. This gives the following matrix
+\[
+    H = \begin{bmatrix}
+        -\epsilon & 0 & V \\
+        0 & W & 0 \\
+        V & 0 & \epsilon
+    \end{bmatrix}.
+\]
+By solving the eigenvalue problem, the ground state energy can be exactly found.
+\end{frame}
+
+\begin{frame}{The $J=2$ case}
+Similarly, for the $N=4$ particles case we have $J = 2$ with five possible projections $J_z = 0,\pm1,\pm2$. This gives us the Hamiltonian matrix
+\[
+    H = \begin{bmatrix}
+        -2\epsilon & 0  & \sqrt{6}V &0 &0 \\
+        0 & -\epsilon + 3W & 0 & 3V & 0 \\
+        \sqrt{6}V & 0 & 4W & 0 & \sqrt{6}V \\
+        0 & 3V & 0 & \epsilon + 3W & 0 \\
+        0 & 0 & \sqrt{6}V & 0 & 2\epsilon
+    \end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{Parameters and exact energies}
+We use $\varepsilon=2$, $V=-1/3$ and $W=-1/4$, the values of the lecture notes.
+\begin{block}{Two particles, $J=1$}
+\[
+\mathcal{H}=\begin{bmatrix} -\varepsilon & 0 & V\\ 0 & W & 0\\ V & 0 & \varepsilon\end{bmatrix}
+=\begin{bmatrix} -2 & 0 & -\frac{1}{3}\\ 0 & -\frac{1}{4} & 0\\ -\frac{1}{3} & 0 & 2\end{bmatrix},\qquad
+E_0=-\sqrt{\varepsilon^2+V^2}=-2.027588 .
+\]
+\end{block}
+\begin{block}{Four particles, $J=2$}
+The $5\times 5$ matrix has the eigenvalues $-4.212877$, $-2.986068$, $-0.919136$, $1.486068$ and $4.132012$. The ground state has a weight of $0.936$ on the state $\vert 2,-2\rangle$ with all four particles in the lower level, with the energy $-2\varepsilon=-4$.
+\end{block}
+The matrices split in two blocks, since the interaction changes $J_z$ by $0$ or $\pm 2$ only. The difference $-0.212877$ between the ground state and the state with all particles in the lower level is the correlation energy which our circuits have to produce.
+\end{frame}
+
+\begin{frame}[fragile]{Code: Pauli strings and basis states}
+\begin{lstlisting}
+import functools
+import itertools
+import os
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.set_printoptions(precision=6, suppress=True)
+os.makedirs("figures", exist_ok=True)
+rng = np.random.default_rng(2027)
+I2 = np.eye(2, dtype=complex)
+X = np.array([[0, 1], [1, 0]], dtype=complex)
+Y = np.array([[0, -1j], [1j, 0]])
+Z = np.array([[1, 0], [0, -1]], dtype=complex)
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)     # the Hadamard matrix
+S = np.array([[1, 0], [0, 1j]])
+PAULI = {"I": I2, "X": X, "Y": Y, "Z": Z}
+
+@functools.lru_cache(maxsize=None)
+def pauli_matrix(label):
+    """Matrix of a Pauli string such as 'ZIII'; the leftmost letter acts on qubit 0."""
+    P = np.eye(1, dtype=complex)
+    for letter in label:
+        P = np.kron(P, PAULI[letter])
+    return P
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: strings, sums and expectation values}
+\begin{lstlisting}
+def pauli_sum(terms):
+    """The matrix sum_P h_P P of a dictionary {string: h_P}."""
+    return sum(h * pauli_matrix(label) for label, h in terms.items())
+
+def string(n, **paulis):
+    """A Pauli string on n qubits, for example string(4, X=(0, 2)) = 'XIXI'."""
+    label = ["I"] * n
+    for letter, qubits in paulis.items():
+        for q in qubits:
+            label[q] = letter
+    return "".join(label)
+
+def ket(bits):
+    """The basis state |bits>, for example ket('0000'); the leftmost bit is qubit 0."""
+    psi = np.zeros(2 ** len(bits), dtype=complex)
+    psi[int(bits, 2)] = 1.0
+    return psi
+
+def mean(psi, label):
+    """The expectation value <psi|P|psi> of a Pauli string."""
+    return np.vdot(psi, pauli_matrix(label) @ psi).real
+
+assert string(4, Y=(0,), X=(1,)) == "YXII" and np.isclose(mean(ket("01"), "ZZ"), -1)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Lipkin Hamiltonian in the quasispin basis}
+\begin{lstlisting}
+def lipkin_matrix(N, eps, V, W):
+    """The Lipkin Hamiltonian in the basis |J, Jz> with J = N/2 and Jz = -J, ..., J."""
+    J = N / 2
+    m = np.arange(-J, J + 1)
+    Jz = np.diag(m)
+    Jplus = np.zeros((N + 1, N + 1))
+    for k in range(N):                            # J+ |J,m> = sqrt(J(J+1) - m(m+1)) |J,m+1>
+        Jplus[k + 1, k] = np.sqrt(J * (J + 1) - m[k] * (m[k] + 1))
+    Jminus = Jplus.T
+    return (eps * Jz + V / 2 * (Jplus @ Jplus + Jminus @ Jminus)
+            + W / 2 * (Jplus @ Jminus + Jminus @ Jplus - N * np.eye(N + 1)))
+
+eps, V, W = 2.0, -1 / 3, -1 / 4
+print(lipkin_matrix(2, eps, V, W))
+exact_N2 = np.linalg.eigvalsh(lipkin_matrix(2, eps, V, W))
+exact_N4 = np.linalg.eigvalsh(lipkin_matrix(4, eps, V, W))
+print(exact_N2, -np.hypot(eps, V))                # the lowest eigenvalue is -2.027588
+print(exact_N4)                                   # the lowest eigenvalue is -4.212877
+assert np.isclose(lipkin_matrix(4, eps, V, W)[0, 2], np.sqrt(6) * V)
+\end{lstlisting}
+The function builds the matrices of the previous slides from the ladder operators, for any number of particles.
+\end{frame}
+
+%% ============================================================
+\section{The Lipkin model on qubits}
+%% ============================================================
+
+\begin{frame}{Solving on a quantum computer: which qubits?}
+To solve the Lipkin model with a quantum computer, the first step is
+to map the system to a set of qubits. We restrict ourselves here
+to the half-filled case where the number of particles $N$ equals the
+degeneracy $\Omega$ of the levels.
+\begin{block}{One qubit per single-particle state}
+One could assign each possible
+state $(p,\sigma)$ a qubit, with
+$\vert 1\rangle$ or $\vert 0\rangle$ for an occupied or unoccupied state. This
+occupation mapping requires $2\Omega$
+qubits, eight qubits for four particles.
+\end{block}
+\begin{block}{One qubit per doublet}
+The Hamiltonian never changes the label $p$ of a particle. Starting from the state with all particles in the lower level, each doublet $\{(p,-),(p,+)\}$ holds exactly one particle, which is either down or up. One qubit per doublet suffices,
+\[
+\vert 0\rangle_p:\ \text{the particle is in the lower level},\qquad \vert 1\rangle_p:\ \text{the particle is in the upper level}.
+\]
+This level mapping requires only $\Omega=N$ qubits, and the state with all particles in the lower level is $\vert 00\dots 0\rangle$.
+\end{block}
+\end{frame}
+
+\begin{frame}{From quasispin to Pauli matrices}
+The quasispin operators are sums over the doublets, $J_z=\sum_pj_z^{(p)}$ and $J_{\pm}=\sum_pj_{\pm}^{(p)}$, with
+\[
+j_z^{(p)}=\frac{1}{2}\sum_\sigma\sigma a^{\dagger}_{p\sigma}a_{p\sigma},\qquad j_+^{(p)}=a^{\dagger}_{p+}a_{p-},\qquad j_-^{(p)}=a^{\dagger}_{p-}a_{p+}.
+\]
+Each doublet is a spin $1/2$. With $\vert 0\rangle$ for the lower level ($j_z=-1/2$) and $\vert 1\rangle$ for the upper level,
+\[
+j_z^{(p)}\rightarrow -\frac{\bm{Z}_p}{2},\qquad j_{+}^{(p)}\rightarrow\vert 1\rangle\langle 0\vert_p=\frac{\bm{X}_p-i\bm{Y}_p}{2},\qquad j_{-}^{(p)}\rightarrow\vert 0\rangle\langle 1\vert_p=\frac{\bm{X}_p+i\bm{Y}_p}{2}.
+\]
+\begin{itemize}
+  \item The factor $1/2$ is due to the eigenvalues of the Pauli matrices being $\pm 1$ while we are dealing with spin-$1/2$ objects
+  \item Operators of different doublets commute, since each contains two fermion operators. No further signs are needed (compare with the Jordan-Wigner transformation next week)
+  \item With the opposite convention, $\vert 0\rangle$ for the upper level, the signs of $\bm{Z}_p$ and $\bm{Y}_p$ change. The spectrum is the same
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The Hamiltonian in terms of Pauli strings}
+We insert the single-doublet operators in $\mathcal{H}=\varepsilon J_z+\frac{V}{2}\left(J_+^2+J_-^2\right)+\frac{W}{2}\left(J_+J_-+J_-J_+-N\right)$.
+\begin{itemize}
+  \item The one-body term is $\varepsilon J_z=-\frac{\varepsilon}{2}\sum_p\bm{Z}_p$
+  \item In $J_\pm^2=\sum_{pq}j_\pm^{(p)}j_\pm^{(q)}$ the terms with $p=q$ vanish, since $(j_\pm^{(p)})^2=0$, and for $p\ne q$
+\[
+j_+^{(p)}j_+^{(q)}+j_-^{(p)}j_-^{(q)}=\frac{1}{2}\left(\bm{X}_p\bm{X}_q-\bm{Y}_p\bm{Y}_q\right)
+\]
+  \item In $J_+J_-+J_-J_+$ the terms with $p=q$ give the identity for each doublet, in total the constant $N$ which is removed by the $-N$ of the Hamiltonian, and for $p\ne q$
+\[
+j_+^{(p)}j_-^{(q)}+j_-^{(p)}j_+^{(q)}=\frac{1}{2}\left(\bm{X}_p\bm{X}_q+\bm{Y}_p\bm{Y}_q\right)
+\]
+\end{itemize}
+Each pair $p<q$ appears twice in the sums, and we obtain
+\[
+\mathcal{H}=-\frac{\varepsilon}{2}\sum_{p}\bm{Z}_p+\frac{V}{2}\sum_{p<q}\left(\bm{X}_p\bm{X}_q-\bm{Y}_p\bm{Y}_q\right)+\frac{W}{2}\sum_{p<q}\left(\bm{X}_p\bm{X}_q+\bm{Y}_p\bm{Y}_q\right).
+\]
+Note well that a term like $\bm{Z}_0$ reads $\bm{Z}\otimes\bm{I}\otimes\cdots\otimes\bm{I}$, where the subscript points to the qubit.
+\end{frame}
+
+\begin{frame}{Two and four particles}
+\begin{block}{Two particles on two qubits: four strings}
+\[
+\mathcal{H}^{N=2}=-\frac{\varepsilon}{2}\left(\bm{ZI}+\bm{IZ}\right)+\frac{V+W}{2}\bm{XX}+\frac{W-V}{2}\bm{YY}
+=-\bm{ZI}-\bm{IZ}-\frac{7}{24}\bm{XX}+\frac{1}{24}\bm{YY}.
+\]
+\end{block}
+\begin{block}{Four particles on four qubits: sixteen strings}
+\[
+\mathcal{H}^{N=4}=-\frac{\varepsilon}{2}\sum_{p=0}^{3}\bm{Z}_p+\frac{V+W}{2}\sum_{p<q}\bm{X}_p\bm{X}_q+\frac{W-V}{2}\sum_{p<q}\bm{Y}_p\bm{Y}_q
+=-\sum_{p}\bm{Z}_p-\frac{7}{24}\sum_{p<q}\bm{X}_p\bm{X}_q+\frac{1}{24}\sum_{p<q}\bm{Y}_p\bm{Y}_q,
+\]
+four strings $\bm{Z}_p$, six strings $\bm{X}_p\bm{X}_q$ and six strings $\bm{Y}_p\bm{Y}_q$, such as $\bm{XIXI}$.
+\end{block}
+\begin{itemize}
+  \item There is no matrix to decompose here: the strings follow from the operators, and their number grows as $N^2$ while the dimension of the register grows as $2^N$
+  \item All strings act on one or two qubits. Every interaction term is a \emph{correlation} between two qubits
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The action of the two-body terms}
+The action of the two-body terms follows from
+\[
+\frac{1}{2}(\bm{XX}-\bm{YY})\vert 00\rangle = \vert 11\rangle,\quad
+\frac{1}{2}(\bm{XX}-\bm{YY})\vert 11\rangle = \vert 00\rangle,\quad
+\frac{1}{2}(\bm{XX}-\bm{YY})\vert 01\rangle =\frac{1}{2}(\bm{XX}-\bm{YY})\vert 10\rangle = 0.
+\]
+The $V$ term moves a pair of particles between the
+lower and the upper levels. The $W$ term moves one particle up and one down,
+\[
+\frac{1}{2}(\bm{XX}+\bm{YY})\vert 01\rangle = \vert 10\rangle,\quad
+\frac{1}{2}(\bm{XX}+\bm{YY})\vert 10\rangle = \vert 01\rangle,\quad
+\frac{1}{2}(\bm{XX}+\bm{YY})\vert 00\rangle =\frac{1}{2}(\bm{XX}+\bm{YY})\vert 11\rangle = 0.
+\]
+\begin{block}{Two particles as a matrix on two qubits}
+In the basis $\vert 00\rangle$, $\vert 01\rangle$, $\vert 10\rangle$, $\vert 11\rangle$,
+\[
+\mathcal{H}^{N=2}=\begin{bmatrix} -\varepsilon & 0 & 0 & V\\ 0 & 0 & W & 0\\ 0 & W & 0 & 0\\ V & 0 & 0 & \varepsilon\end{bmatrix}.
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}{Symmetries, and what the register contains}
+\begin{itemize}
+  \item \textbf{Parity.} The interaction flips two qubits at a time. The parity $\bm{Z}_0\bm{Z}_1\cdots\bm{Z}_{N-1}$ of the number of particles in the upper level commutes with $\mathcal{H}$, and the ground state has an even number of ones
+  \item \textbf{Permutations.} The Hamiltonian is unchanged when two qubits are interchanged. The ground state is symmetric under all permutations of the qubits
+  \item \textbf{Quasispin.} The register has $2^N$ states and contains all values of $J$. For $N=2$ the even block with $\vert 00\rangle$ and $\vert 11\rangle$ is the $J=1$ block with $J_z=\mp 1$; in the odd block $(\vert 01\rangle+\vert 10\rangle)/\sqrt{2}$ is the state $\vert 1,0\rangle$ with the energy $W$, and $(\vert 01\rangle-\vert 10\rangle)/\sqrt{2}$ is a $J=0$ state with the energy $-W$, which is not in the $3\times 3$ matrix
+  \item For $N=4$ the sixteen states are one multiplet with $J=2$, three with $J=1$ and two with $J=0$, $5+3\cdot 3+2\cdot 1=16$
+\end{itemize}
+\begin{block}{What this means for a variational calculation}
+The VQE minimizes over the states the circuit can reach in the whole register. For our parameters the lowest state of the register is the $J=2$ ground state. This is not guaranteed by symmetry and has to be checked; next week, for the pairing model, it is not the case.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Lipkin Hamiltonian as Pauli strings}
+\begin{lstlisting}
+def lipkin_terms(N, eps, V, W):
+    """The Lipkin Hamiltonian on N qubits, one qubit per doublet, as {string: h}."""
+    terms = {}
+    for p in range(N):
+        terms[string(N, Z=(p,))] = -eps / 2
+    for p, q in itertools.combinations(range(N), 2):
+        terms[string(N, X=(p, q))] = (V + W) / 2
+        terms[string(N, Y=(p, q))] = (W - V) / 2
+    return terms
+
+terms_N2, terms_N4 = lipkin_terms(2, eps, V, W), lipkin_terms(4, eps, V, W)
+Ham_N2, Ham_N4 = pauli_sum(terms_N2), pauli_sum(terms_N4)
+print(terms_N2)
+print(len(terms_N4), "strings for N = 4")
+print(Ham_N2.real)
+for exact, Ham in ((exact_N2, Ham_N2), (exact_N4, Ham_N4)):
+    register = np.linalg.eigvalsh(Ham)            # the quasispin eigenvalues are in it
+    assert all(np.isclose(register, E).any() for E in exact)
+    assert np.isclose(register[0], exact[0])      # and the ground state is the lowest state
+print(np.linalg.eigvalsh(Ham_N2))                 # [-2.027588 -0.25  0.25  2.027588]
+parity = pauli_matrix("ZZZZ")
+assert np.allclose(parity @ Ham_N4, Ham_N4 @ parity)
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Circuits from exponentials of Pauli strings}
+%% ============================================================
+
+\begin{frame}{What the circuit has to do}
+\begin{itemize}
+  \item The reference state is $\vert 00\dots 0\rangle$, all particles in the lower level, with the energy $-N\varepsilon/2$. It needs no gates
+  \item The interaction mixes in states where pairs of qubits are flipped, $\vert 00\rangle\to\vert 11\rangle$. The circuit has to produce superpositions like
+\[
+\cos\frac{\theta}{2}\vert 00\rangle+\sin\frac{\theta}{2}\vert 11\rangle
+\]
+on pairs of qubits, entangled states with real amplitudes
+  \item Rotations of single qubits cannot do this. We need two-qubit gates with an angle
+\end{itemize}
+\begin{block}{The building block}
+The natural gates are the exponentials of Pauli strings,
+\[
+e^{-i\frac{\theta}{2}\bm{P}}=\cos\frac{\theta}{2}\,\bm{I}-i\sin\frac{\theta}{2}\,\bm{P},
+\]
+the rotations of week 4 with a string instead of a single Pauli matrix. They are of the form required by the parameter-shift rule, and the Hamiltonian tells us which strings to use.
+\end{block}
+\end{frame}
+
+\begin{frame}{The exponential of a Pauli string as a circuit}
+For $\bm{P}=\bm{Z}\otimes\bm{Z}$ on the qubits $p$ and $q$ the exponential is diagonal. The state $\vert b_pb_q\rangle$ gets the phase $e^{\mp i\theta/2}$ according to the parity of $b_p+b_q$. A CNOT gate writes this parity into qubit $q$, a rotation $R_z(\theta)$ applies the phase, and a second CNOT gate restores the qubits:
+\begin{center}
+\begin{quantikz}
+\lstick{$p$} & \ctrl{1} & \qw & \ctrl{1} & \qw \\
+\lstick{$q$} & \targ{} & \gate{R_z(\theta)} & \targ{} & \qw
+\end{quantikz}
+\qquad$=\ e^{-i\frac{\theta}{2}\bm{Z}_p\bm{Z}_q}$
+\end{center}
+Every other string is brought to a string of $\bm{Z}$ matrices with the changes of basis we use for measurements, $\bm{X}=\bm{H}\bm{Z}\bm{H}$ and $\bm{Y}=\bm{S}\bm{H}\bm{Z}\bm{H}\bm{S}^{\dagger}$. For $\bm{P}=\bm{Y}_p\bm{X}_q$:
+\begin{center}
+\begin{quantikz}
+\lstick{$p$} & \gate{S^{\dagger}} & \gate{H} & \ctrl{1} & \qw & \ctrl{1} & \gate{H} & \gate{S} & \qw \\
+\lstick{$q$} & \qw & \gate{H} & \targ{} & \gate{R_z(\theta)} & \targ{} & \gate{H} & \qw & \qw
+\end{quantikz}
+\qquad$=\ e^{-i\frac{\theta}{2}\bm{Y}_p\bm{X}_q}$
+\end{center}
+Two CNOT gates, one angle. A string on $k$ qubits needs $2(k-1)$ CNOT gates.
+\end{frame}
+
+\begin{frame}{The pair excitation}
+The strings $\bm{Y}\otimes\bm{X}$ and $\bm{X}\otimes\bm{Y}$ flip both qubits, with
+\[
+\bm{Y}\otimes\bm{X}\vert 00\rangle=i\vert 11\rangle,\qquad \bm{Y}\otimes\bm{X}\vert 11\rangle=-i\vert 00\rangle,
+\]
+so that
+\[
+e^{-i\frac{\theta}{2}\bm{Y}_p\bm{X}_q}\vert 00\rangle=\cos\frac{\theta}{2}\vert 00\rangle+\sin\frac{\theta}{2}\vert 11\rangle .
+\]
+This is the pair excitation the $V$ term of the Lipkin Hamiltonian asks for.
+\begin{block}{Why a string with one $\bm{Y}$?}
+A string with an odd number of $\bm{Y}$ matrices is purely imaginary. Then $-i\bm{P}$ is real and antisymmetric, and $e^{-i\theta\bm{P}/2}$ is a real rotation matrix: real states stay real. A string like $\bm{X}\otimes\bm{X}$ also connects $\vert 00\rangle$ and $\vert 11\rangle$, but with a complex amplitude, $\cos\frac{\theta}{2}\vert 00\rangle-i\sin\frac{\theta}{2}\vert 11\rangle$, which does not lower the energy of a real Hamiltonian to first order in $\theta$.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the exponential of a Pauli string, and its circuit}
+\begin{lstlisting}
+def apply_rotation(psi, label, angle):
+    """exp(-i angle P / 2)|psi> for the Pauli string P = label."""
+    return np.cos(angle / 2) * psi - 1j * np.sin(angle / 2) * (pauli_matrix(label) @ psi)
+
+def rz(angle):
+    return np.diag([np.exp(-1j * angle / 2), np.exp(1j * angle / 2)])
+
+CNOT = np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0]], dtype=complex)
+angle = 0.37
+gadget_ZZ = CNOT @ np.kron(I2, rz(angle)) @ CNOT  # CNOT, R_z on the second qubit, CNOT
+B = np.kron(H @ S.conj().T, H)                    # first qubit: Y to Z; second: X to Z
+gadget_YX = B.conj().T @ gadget_ZZ @ B            # as a circuit: B first, B^dagger last
+for label, gadget in (("ZZ", gadget_ZZ), ("YX", gadget_YX)):
+    exact = np.cos(angle / 2) * np.eye(4) - 1j * np.sin(angle / 2) * pauli_matrix(label)
+    assert np.allclose(gadget, exact)             # the circuits of the previous slides
+
+print(apply_rotation(ket("00"), "YX", angle).real, np.cos(angle / 2), np.sin(angle / 2))
+print(apply_rotation(ket("00"), "XX", angle))     # a complex amplitude on |11>
+\end{lstlisting}
+The simulator applies the exponential directly, with one matrix-vector product. A quantum computer runs the circuits with the CNOT gates; the assertions show that they are the same operation.
+\end{frame}
+
+\begin{frame}[fragile]{Code: circuits of Pauli rotations, energy and gradient}
+\begin{lstlisting}
+def prepare(theta, circuit, reference, shift=None):
+    """The state of a circuit, a list of gates (label, k, c) = exp(-i c theta[k] P / 2).
+    shift = (j, s) adds s to the angle of gate number j, for the parameter-shift rule."""
+    psi = reference.copy()
+    for j, (label, k, c) in enumerate(circuit):
+        angle = c * theta[k]
+        if shift is not None and shift[0] == j:
+            angle += shift[1]
+        psi = apply_rotation(psi, label, angle)
+    return psi
+
+def energy(theta, circuit, reference, Ham):
+    psi = prepare(theta, circuit, reference)
+    return np.vdot(psi, Ham @ psi).real
+
+def gradient(theta, circuit, reference, Ham):
+    """Parameter-shift rule gate by gate; gates which share an angle add up."""
+    grad = np.zeros(len(theta))
+    for j, (label, k, c) in enumerate(circuit):
+        for s in (np.pi / 2, -np.pi / 2):
+            psi = prepare(theta, circuit, reference, shift=(j, s))
+            grad[k] += c * np.sign(s) * 0.5 * np.vdot(psi, Ham @ psi).real
+    return grad
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The VQE for two particles}
+One pair excitation is the complete ansatz for the ground state of two particles,
+\[
+\vert\psi(\theta)\rangle=e^{-i\frac{\theta}{2}\bm{Y}_0\bm{X}_1}\vert 00\rangle=\cos\frac{\theta}{2}\vert 00\rangle+\sin\frac{\theta}{2}\vert 11\rangle,
+\]
+with the full circuit, before the measurements,
+\begin{center}
+\begin{quantikz}
+\lstick{$\vert 0\rangle$} & \gate{S^{\dagger}} & \gate{H} & \ctrl{1} & \qw & \ctrl{1} & \gate{H} & \gate{S} & \qw \\
+\lstick{$\vert 0\rangle$} & \qw & \gate{H} & \targ{} & \gate{R_z(\theta)} & \targ{} & \gate{H} & \qw & \qw
+\end{quantikz}
+\end{center}
+With the matrix of the two-particle Hamiltonian the energy is
+\[
+E(\theta)=-\varepsilon\cos\theta+V\sin\theta,\qquad \min_\theta E(\theta)=-\sqrt{\varepsilon^2+V^2}=-2.027588\quad\text{at}\quad\tan\theta=-\frac{V}{\varepsilon},
+\]
+the exact ground state energy, with $\theta=0.165149$. The energy has the form $A+B\cos\theta+C\sin\theta$ of last week, and the parameter-shift rule applies.
+\end{frame}
+
+%% ============================================================
+\section{Measurements on all qubits}
+%% ============================================================
+
+\begin{frame}{Measuring the Lipkin Hamiltonian: three circuits}
+The strings are of three kinds, $\bm{Z}_p$, $\bm{X}_p\bm{X}_q$ and $\bm{Y}_p\bm{Y}_q$. Each kind needs the same rotation on every qubit, and \textbf{all qubits are measured in every shot}. For four particles:
+\begin{columns}
+\column{0.26\textwidth}
+\begin{center}
+Setting $Z$\\[1mm]
+\begin{quantikz}[row sep=0.12cm]
+\lstick{$\vert 0\rangle$} & \gate[4]{\bm{U}(\bm{\theta})} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \meter{}
+\end{quantikz}
+\end{center}
+\column{0.32\textwidth}
+\begin{center}
+Setting $X$\\[1mm]
+\begin{quantikz}[row sep=0.12cm]
+\lstick{$\vert 0\rangle$} & \gate[4]{\bm{U}(\bm{\theta})} & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{H} & \meter{}
+\end{quantikz}
+\end{center}
+\column{0.4\textwidth}
+\begin{center}
+Setting $Y$\\[1mm]
+\begin{quantikz}[row sep=0.12cm]
+\lstick{$\vert 0\rangle$} & \gate[4]{\bm{U}(\bm{\theta})} & \gate{S^{\dagger}} & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{S^{\dagger}} & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{S^{\dagger}} & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{S^{\dagger}} & \gate{H} & \meter{}
+\end{quantikz}
+\end{center}
+\end{columns}
+\medskip
+\begin{itemize}
+  \item Setting $Z$: the four bits of a shot give the four $\bm{Z}_p$ through $(-1)^{b_p}$
+  \item Setting $X$: the four bits give all six $\bm{X}_p\bm{X}_q$ through $(-1)^{b_p+b_q}$; setting $Y$: all six $\bm{Y}_p\bm{Y}_q$
+\end{itemize}
+Sixteen strings from three circuits. For two particles the same three settings on two qubits.
+\end{frame}
+
+\begin{frame}{Why we measure all qubits, for the Lipkin model}
+\begin{itemize}
+  \item \textbf{The interaction is made of correlations.} $\langle\bm{X}_p\bm{X}_q\rangle$ is obtained from the bits of the qubits $p$ and $q$ of the \emph{same} shot. By the parity symmetry $\langle\bm{X}_p\rangle=\langle\bm{Y}_p\rangle=0$ for every qubit in the ground state, so that products of single-qubit mean values give zero for every interaction term
+  \item \textbf{What single-qubit statistics give.} They would leave $-\frac{\varepsilon}{2}\sum_p\langle\bm{Z}_p\rangle$ only. For the four-particle ground state this is $-3.7405$, above the energy $-4$ of the reference state, while the energy is $-4.2129$. The correlation energy is invisible, and worse
+  \item \textbf{All pairs at once.} One shot of the setting $X$ on all four qubits contains the six products $\bm{X}_p\bm{X}_q$. Measuring two qubits at a time would need six circuits for the same information
+  \item \textbf{A test in every shot.} In the setting $Z$ a shot with an odd number of ones cannot come from a state of even parity. On a noisy device such shots reveal errors and can be discarded
+\end{itemize}
+\begin{block}{The rule}
+Three settings, all qubits read out, products formed shot by shot. The numbers of strings and of qubits grow; the number of circuits for one energy stays at three.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the three measurement settings with shots}
+\begin{lstlisting}
+BASIS_CHANGE = {"Z": I2, "X": H, "Y": H @ S.conj().T}
+
+def sample_setting(psi, basis, shots):
+    """All qubits measured after the rotation to the basis Z, X or Y: one row per shot."""
+    n = int(round(np.log2(len(psi))))
+    R = np.eye(1, dtype=complex)
+    for _ in range(n):
+        R = np.kron(R, BASIS_CHANGE[basis])
+    prob = np.abs(R @ psi) ** 2
+    outcomes = rng.choice(2**n, size=shots, p=prob / prob.sum())
+    return (outcomes[:, None] >> (n - 1 - np.arange(n))) & 1
+
+def energy_from_shots(psi, terms, shots):
+    """The energy from three circuits; a string is a product of signs, shot by shot."""
+    n = int(round(np.log2(len(psi))))
+    E = terms.get("I" * n, 0.0)
+    for basis in "ZXY":
+        signs = 1 - 2 * sample_setting(psi, basis, shots)
+        for label, h in terms.items():
+            support = [q for q, letter in enumerate(label) if letter == basis]
+            if support and set(label) <= {"I", basis}:
+                E += h * np.prod(signs[:, support], axis=1).mean()
+    return E
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: two particles}
+\begin{lstlisting}
+circuit_N2 = [("YX", 0, 1.0)]                     # one gate: exp(-i theta_0 Y_0 X_1 / 2)
+thetas = np.linspace(-np.pi, np.pi, 361)
+scan = [energy([t], circuit_N2, ket("00"), Ham_N2) for t in thetas]
+assert np.allclose(scan, -eps * np.cos(thetas) + V * np.sin(thetas))
+
+theta = np.array([0.0])
+for iteration in range(200):                      # gradient descent as last week
+    theta = theta - 0.2 * gradient(theta, circuit_N2, ket("00"), Ham_N2)
+E_N2 = energy(theta, circuit_N2, ket("00"), Ham_N2)
+print(theta, E_N2, exact_N2[0])                   # [0.165149] -2.027588 -2.027588
+assert np.isclose(E_N2, exact_N2[0]) and np.isclose(np.tan(theta[0]), -V / eps)
+
+theta_N2 = theta.copy()
+psi_N2 = prepare(theta_N2, circuit_N2, ket("00"))
+print(mean(psi_N2, "XX"), mean(psi_N2, "XI") * mean(psi_N2, "IX"))    # 0.164399 and 0.0
+for shots in (100, 1000, 10000):                  # three circuits, both qubits measured
+    samples = [energy_from_shots(psi_N2, terms_N2, shots) for _ in range(50)]
+    print(shots, round(np.mean(samples), 4), round(np.std(samples), 4))
+\end{lstlisting}
+The energy from shots scatters around $-2.027588$ with a spread which falls as $1/\sqrt{N}$. The expectation value $\langle\bm{XX}\rangle=\sin\theta$ is carried by the joint outcomes of the two qubits; each qubit alone gives $\langle\bm{X}\rangle=0$.
+\end{frame}
+
+%% ============================================================
+\section{The VQE for four particles}
+%% ============================================================
+
+\begin{frame}{The VQE for four particles: two fixed circuits}
+\begin{block}{Mean field: one rotation on every qubit}
+The same rotation $R_y(\theta)$ on every qubit of $\vert 0000\rangle$ gives a product state, the Hartree-Fock state of the model. For our parameters the minimum is at $\theta=0$: the reference state, $E=-4$.
+\end{block}
+\begin{block}{Pair excitations on all pairs of qubits}
+\[
+\vert\psi(\bm{\theta})\rangle=\prod_{p<q}e^{-i\frac{\theta_{pq}}{2}\bm{Y}_p\bm{X}_q}\vert 0000\rangle ,
+\]
+six gates with six angles and twelve CNOT gates; with the six gates $\bm{X}_p\bm{Y}_q$ in addition, twelve angles. Which gates are needed?
+\end{block}
+\small
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Circuit & Angles & Energy & Error \\
+\midrule
+Reference state and mean field & $1$ & $-4.000000$ & $2.1\times 10^{-1}$ \\
+Six pair excitations $\bm{Y}_p\bm{X}_q$ & $6$ & $-4.211773$ & $1.1\times 10^{-3}$ \\
+Twelve pair excitations & $12$ & $-4.212877$ & $<10^{-12}$ \\
+Exact & & $-4.212877$ & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{A better optimizer}
+With several angles, plain gradient descent with a fixed learning rate converges slowly. We keep the gradients from the parameter-shift rule and replace the update with a quasi-Newton method, the BFGS algorithm:
+\begin{itemize}
+  \item The search direction is $\bm{p}=-\bm{B}^{-1}\nabla E$, where $\bm{B}^{-1}$ approximates the inverse of the matrix of second derivatives. It is built up from the changes of the gradient from step to step, without computing second derivatives
+  \item The step length is halved until the energy has decreased sufficiently (a backtracking line search)
+  \item Close to a minimum the convergence is much faster than for gradient descent
+\end{itemize}
+\begin{block}{Optimizers and shots}
+BFGS relies on accurate energies and gradients, which we have on a simulator. With a finite number of shots the energies are noisy, and methods made for noisy gradients, like stochastic gradient descent, ADAM or SPSA, are used instead. See Section 6.5.3 of the lecture notes.
+\end{block}
+In Python the same method is available as \texttt{scipy.optimize.minimize} with \texttt{method="BFGS"}, which can be used to check the function on the next slide.
+\end{frame}
+
+\begin{frame}[fragile]{Code: our own BFGS minimizer}
+\begin{lstlisting}
+def minimize(f, grad, x0, maxiter=500, tol=1e-8):
+    """BFGS with a backtracking line search; returns the minimum, f there, iterations."""
+    x = np.array(x0, dtype=float)
+    n = len(x)
+    Binv, g, fx = np.eye(n), grad(x), f(x)
+    for iteration in range(maxiter):
+        if np.linalg.norm(g) < tol:
+            break
+        p = -Binv @ g                             # the search direction
+        if g @ p >= 0:                            # not a descent direction: start again
+            Binv, p = np.eye(n), -g
+        t = 1.0
+        while f(x + t * p) > fx + 1e-4 * t * (g @ p) and t > 1e-12:
+            t *= 0.5                              # backtracking
+        s = t * p
+        g_new = grad(x + s)
+        y = g_new - g
+        if y @ s > 1e-14:                         # the BFGS update of the inverse Hessian
+            rho = 1 / (y @ s)
+            A = np.eye(n) - rho * np.outer(s, y)
+            Binv = A @ Binv @ A.T + rho * np.outer(s, s)
+        x, g = x + s, g_new
+        fx = f(x)
+    return x, fx, iteration
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: four particles with fixed circuits}
+\begin{lstlisting}
+reference = ket("0000")
+pairs = list(itertools.combinations(range(4), 2))
+
+def run_vqe(circuit, theta0, Ham=Ham_N4):
+    """Minimize the energy of a circuit from the angles theta0."""
+    return minimize(lambda t: energy(t, circuit, reference, Ham),
+                    lambda t: gradient(t, circuit, reference, Ham), theta0)
+
+mean_field = [(string(4, Y=(p,)), 0, 1.0) for p in range(4)]      # R_y(theta) on all qubits
+six = [(string(4, Y=(p,), X=(q,)), k, 1.0) for k, (p, q) in enumerate(pairs)]
+twelve = six + [(string(4, X=(p,), Y=(q,)), 6 + k, 1.0) for k, (p, q) in enumerate(pairs)]
+for name, circuit, n_angles in (("mean field", mean_field, 1), ("six", six, 6),
+                                ("twelve", twelve, 12)):
+    theta, E, iterations = run_vqe(circuit, 0.1 * np.ones(n_angles))
+    print(name, round(E, 6), f"{E - exact_N4[0]:.1e}", iterations)
+assert abs(E - exact_N4[0]) < 1e-10                # twelve pair excitations are exact
+
+step = 1e-6                                       # parameter shift and finite differences
+t0 = 0.1 * np.arange(1, 7)
+numerical = [(energy(t0 + step * e, six, reference, Ham_N4)
+              - energy(t0 - step * e, six, reference, Ham_N4)) / (2 * step)
+             for e in np.eye(6)]
+assert np.allclose(gradient(t0, six, reference, Ham_N4), numerical, atol=1e-7)
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{The ADAPT-VQE}
+%% ============================================================
+
+\begin{frame}{Letting the algorithm choose the circuit: ADAPT-VQE}
+Every ansatz so far was chosen by hand, and the table shows how much the choice matters. The adaptive variational quantum eigensolver of Grimsley, Economou, Barnes and Mayhall (2019), ADAPT-VQE, makes the choice part of the algorithm.
+\begin{block}{The idea}
+One supplies a reference state and a \emph{pool} of Hermitian generators $\{\bm{G}_j\}$, here Pauli strings. The circuit
+\[
+\vert\psi(\bm{\theta})\rangle=e^{-i\frac{\theta_M}{2}\bm{G}_{j_M}}\cdots e^{-i\frac{\theta_2}{2}\bm{G}_{j_2}}e^{-i\frac{\theta_1}{2}\bm{G}_{j_1}}\vert\Phi_0\rangle
+\]
+is grown one gate at a time. At every step the gate is added which, at the current state, has the largest derivative of the energy.
+\end{block}
+\begin{itemize}
+  \item The circuit is tailored to the Hamiltonian and to the state, and is often shorter than a fixed ansatz of the same accuracy
+  \item The price is more measurements: the derivatives for the whole pool at every step, and a full VQE optimization after every new gate
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The ADAPT-VQE algorithm}
+\begin{enumerate}
+  \item Start with the reference state $\vert\psi\rangle=\vert\Phi_0\rangle$ and an empty circuit
+  \item For every generator $\bm{G}_j$ of the pool, measure the derivative of the energy with respect to a new angle, for a gate $e^{-i\theta\bm{G}_j/2}$ added at the end of the current circuit, at $\theta=0$,
+\[
+g_j=\left.\frac{\partial}{\partial\theta}\langle\psi\vert e^{i\frac{\theta}{2}\bm{G}_j}\,\mathcal{H}\,e^{-i\frac{\theta}{2}\bm{G}_j}\vert\psi\rangle\right\vert_{\theta=0}
+=\frac{i}{2}\langle\psi\vert\left[\bm{G}_j,\mathcal{H}\right]\vert\psi\rangle
+\]
+  \item If the largest $\vert g_j\vert$ is below a threshold, stop
+  \item Otherwise add the gate with the largest $\vert g_j\vert$ to the circuit, with the angle zero as starting value
+  \item Optimize \emph{all} angles of the circuit with the VQE, and go to step 2
+\end{enumerate}
+The derivative in step 2 is the first step of the derivation of the parameter-shift rule last week. On a simulator we use $g_j=\mathrm{Im}\,\langle\mathcal{H}\psi\vert\bm{G}_j\psi\rangle$, which follows since $\bm{G}_j$ and $\mathcal{H}$ are Hermitian.
+\end{frame}
+
+\begin{frame}{The pool, and a condition which is easy to get wrong}
+\begin{block}{Real generators give zero gradients}
+Our Hamiltonian is a real symmetric matrix and the reference state is real. For a real string $\bm{G}$, with an even number of $\bm{Y}$ matrices, $\langle\psi\vert\bm{G}\mathcal{H}\vert\psi\rangle$ is real for every real state, and
+\[
+g=\frac{i}{2}\langle\psi\vert\left[\bm{G},\mathcal{H}\right]\vert\psi\rangle=0 .
+\]
+A pool of such strings stops at step zero and reports convergence.
+\end{block}
+\begin{block}{Our pool for the Lipkin model}
+All strings on one and two qubits with exactly one $\bm{Y}$:
+\[
+\bm{Y}_p,\qquad \bm{X}_p\bm{Y}_q,\quad \bm{Y}_p\bm{X}_q,\quad \bm{Z}_p\bm{Y}_q,\quad \bm{Y}_p\bm{Z}_q\qquad (p<q),
+\]
+$4+4\cdot 6=28$ strings for four qubits (the qubit pool of Tang et al.). Their exponentials are real rotations, with at most two CNOT gates each.
+\end{block}
+ADAPT-VQE removes the need to guess an ansatz and replaces it with the need to choose a pool.
+\end{frame}
+
+\begin{frame}{Measuring the gradients of the pool}
+On a quantum computer the derivative $g_j$ is measured like an energy. There are two ways:
+\begin{itemize}
+  \item \textbf{Parameter shift.} Add the gate $e^{-i\theta\bm{G}_j/2}$ to the circuit and measure the energy at $\theta=\pm\pi/2$: $g_j=\frac{1}{2}\left[E(+\pi/2)-E(-\pi/2)\right]$, with the three measurement settings of the Hamiltonian, two energies for every generator of the pool
+  \item \textbf{The commutator as an observable.} $\frac{i}{2}[\bm{G}_j,\mathcal{H}]$ is a Hermitian sum of Pauli strings. For example
+\[
+\frac{i}{2}\left[\bm{Y}_0\bm{X}_1,\bm{Z}_0\right]=-\bm{X}_0\bm{X}_1,
+\]
+since $\bm{Y}\bm{Z}=i\bm{X}$. Its strings are measured in the state of the current circuit, with the appropriate rotations and all qubits read out
+\end{itemize}
+\begin{block}{Again all qubits}
+The strings of the commutators are products of two or three Pauli matrices on different qubits, each with its own basis. They are correlations, and the bits of all qubits of a shot are needed to form the products.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: ADAPT-VQE}
+\begin{lstlisting}
+def adapt_vqe(Ham, reference, pool, tol=1e-6, max_operators=20):
+    """ADAPT-VQE. A generator is a list of (label, c): the gate is the product of the
+    rotations exp(-i c theta P / 2). Returns the circuit, the angles and the history."""
+    circuit, theta, history = [], np.zeros(0), []
+    for step in range(max_operators):
+        psi = prepare(theta, circuit, reference)
+        Hpsi = Ham @ psi
+        grads = [sum(c * np.imag(np.vdot(Hpsi, pauli_matrix(P) @ psi)) for P, c in G)
+                 for G in pool]                   # the derivative for every generator
+        best = int(np.argmax(np.round(np.abs(grads), 10)))
+        if abs(grads[best]) < tol:
+            break
+        circuit = circuit + [(label, len(theta), c) for label, c in pool[best]]
+        theta = np.append(theta, 0.0)             # the new angle starts at zero
+        theta, E, _ = minimize(lambda t: energy(t, circuit, reference, Ham),
+                               lambda t: gradient(t, circuit, reference, Ham), theta)
+        history.append((best, grads[best], E))
+    return circuit, theta, history
+
+labels = [string(4, Y=(p,)) for p in range(4)]    # the pool: 28 strings with one Y
+for p, q in pairs:
+    for other in "XZ":
+        labels.append(string(4, **{other: (p,), "Y": (q,)}))
+        labels.append(string(4, **{"Y": (p,), other: (q,)}))
+pool = [[(label, 1.0)] for label in labels]
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: ADAPT-VQE for four particles}
+\begin{lstlisting}
+assert len(pool) == 28
+real_pool = [[(string(4, X=(p, q)), 1.0)] for p, q in pairs]            # strings without Y
+assert len(adapt_vqe(Ham_N4, reference, real_pool)[2]) == 0            # stops at step zero
+
+circuit_N4, theta_N4, history = adapt_vqe(Ham_N4, reference, pool)
+for best, g, E in history:
+    print(labels[best], round(g, 5), round(E, 8), f"{E - exact_N4[0]:.1e}")
+assert len(history) == 7 and abs(history[-1][2] - exact_N4[0]) < 1e-10
+
+psi_N4 = prepare(theta_N4, circuit_N4, reference)
+assert np.isclose(mean(psi_N4, "ZZZZ"), 1.0)      # even parity
+print(round(mean(psi_N4, "XXII"), 6), round(mean(psi_N4, "XIII") * mean(psi_N4, "IXII"), 6))
+print(round(-eps / 2 * sum(mean(psi_N4, string(4, Z=(p,))) for p in range(4)), 6))
+for shots in (1000, 10000):                       # three circuits, all four qubits measured
+    samples = [energy_from_shots(psi_N4, terms_N4, shots) for _ in range(50)]
+    print(shots, round(np.mean(samples), 4), round(np.std(samples), 4))
+bits = sample_setting(psi_N4, "Z", 10000)
+print(np.unique(bits.sum(axis=1), return_counts=True))        # even numbers of ones only
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{ADAPT-VQE for four particles: the result}
+\begin{center}
+\begin{tabular}{rlrrr}
+\toprule
+Step & Gate added & Gradient & Energy & Error \\
+\midrule
+$1$ & $\bm{X}_0\bm{Y}_1$ & $-0.33333$ & $-4.02758751$ & $1.9\times 10^{-1}$ \\
+$2$ & $\bm{X}_0\bm{Y}_2$ & $-0.38072$ & $-4.06438040$ & $1.5\times 10^{-1}$ \\
+$3$ & $\bm{X}_0\bm{Y}_3$ & $-0.44359$ & $-4.11604788$ & $9.7\times 10^{-2}$ \\
+$4$ & $\bm{X}_1\bm{Y}_2$ & $-0.34238$ & $-4.14536972$ & $6.8\times 10^{-2}$ \\
+$5$ & $\bm{X}_1\bm{Y}_3$ & $-0.38725$ & $-4.18379887$ & $2.9\times 10^{-2}$ \\
+$6$ & $\bm{X}_2\bm{Y}_3$ & $-0.33807$ & $-4.21279162$ & $8.5\times 10^{-5}$ \\
+$7$ & $\bm{Y}_0\bm{X}_2$ & $0.00092$ & $-4.21287670$ & $<10^{-12}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The algorithm chooses pair excitations only: one on every pair of qubits, and then a seventh. The first gradient is $V=-1/3$, the matrix element between $\vert 00\rangle$ and $\vert 11\rangle$
+  \item Seven gates with $14$ CNOT gates give the exact ground state, where the fixed circuits needed twelve gates. All angles are optimized again after every new gate
+  \item At the first step all pair excitations have the same gradient, and the program takes the first one in the pool. Another order of the pool gives another, equivalent circuit
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the interaction strength}
+\begin{lstlisting}
+strengths = np.linspace(0, -2, 9)                 # V from 0 to -2, with W = 0
+exact, hartree_fock, adaptive, n_gates = [], [], [], []
+for strength in strengths:
+    Ham = pauli_sum(lipkin_terms(4, eps, strength, 0.0))
+    exact.append(np.linalg.eigvalsh(lipkin_matrix(4, eps, strength, 0.0))[0])
+    hartree_fock.append(min(run_vqe(mean_field, [t0], Ham)[1] for t0 in (0.1, 1.0)))
+    hist = adapt_vqe(Ham, reference, pool)[2]
+    adaptive.append(hist[-1][2] if hist else energy([], [], reference, Ham))
+    n_gates.append(len(hist))
+print(n_gates, np.abs(np.array(adaptive) - exact).max())
+
+fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.1))
+axes[0].semilogy(range(1, 8), [max(E - exact_N4[0], 1e-13) for _, _, E in history], "o-")
+axes[0].set_xlabel("Number of gates")
+axes[0].set_ylabel("Error of the energy")
+axes[1].plot(strengths, exact, label="exact")
+axes[1].plot(strengths, hartree_fock, "--", label="mean field")
+axes[1].plot(strengths, adaptive, "o", ms=4, label="ADAPT-VQE")
+axes[1].set_xlabel(r"$V$")
+axes[1].set_ylabel("Energy")
+axes[1].legend()
+fig.savefig("figures/lipkin.png", dpi=150, bbox_inches="tight")
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The Lipkin model with the ADAPT-VQE}
+\begin{center}
+\includegraphics[width=0.74\textwidth]{figures/lipkin.png}
+\end{center}
+Left: the error of the energy as function of the number of gates, for $V=-1/3$ and $W=-1/4$. Right: the ground state energy of four particles as function of the interaction strength $V$, with $\varepsilon=2$ and $W=0$. The mean field (a product state, without entanglement) stays at $-4$ up to $\vert V\vert=\varepsilon/(N-1)=2/3$ and misses a growing part of the energy beyond. The ADAPT-VQE gives the exact energy for all strengths, with seven gates.
+\end{frame}
+
+\begin{frame}{What to keep in mind}
+\begin{itemize}
+  \item \textbf{A zero gradient is not a proof.} The algorithm stops when no gate of the pool lowers the energy to first order. A pool which is too small, or whose gates are forbidden by a symmetry, gives a confident and wrong convergence (the gradient trap, see Section 6.8 of the lecture notes for an example with the Lipkin model)
+  \item \textbf{The cost is in the measurements.} Every step measures the derivatives for the whole pool and then runs a full optimization. The number of gates is small, the number of circuits which are run is not
+  \item \textbf{Symmetries help.} The pair excitations conserve the parity. Gates which respect the symmetries of the Hamiltonian keep the state in the right sector, which becomes essential for the pairing model next week
+  \item \textbf{The number of gates is not the depth.} Every two-qubit string costs two CNOT gates and several one-qubit gates; on a device with limited connectivity more
+\end{itemize}
+\begin{block}{The family of methods}
+Fixed circuits (hardware-efficient or built from the physics), and circuits grown by the algorithm. They share the variational principle, the measurements on all qubits and the parameter-shift rule.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import SparsePauliOp, Statevector
+
+    op = SparsePauliOp.from_list(list(terms_N2.items()))    # the two-particle Hamiltonian
+    assert np.allclose(op.to_matrix(), Ham_N2)
+    angle = float(theta_N2[0])
+    qc = QuantumCircuit(2)                        # the circuit of exp(-i angle Y_0 X_1 / 2)
+    qc.sdg(0)
+    qc.h(0)
+    qc.h(1)
+    qc.cx(0, 1)
+    qc.rz(angle, 1)
+    qc.cx(0, 1)
+    qc.h(0)
+    qc.s(0)
+    qc.h(1)
+    psi_qiskit = Statevector(qc).reverse_qargs()  # in our order of the qubits
+    assert np.allclose(psi_qiskit.data, psi_N2)
+    print(round(float(psi_qiskit.expectation_value(op).real), 6))     # -2.027588
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+The gates are those of the circuit of the lecture. Qiskit numbers the qubits in the opposite order, hence \texttt{reverse\_qargs}.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+
+    qsharp.init()
+    qsharp.eval("""
+        operation LipkinPair(theta : Double) : Unit {
+            use qs = Qubit[2];
+            Exp([PauliY, PauliX], -theta / 2.0, qs);      // exp(-i theta Y_0 X_1 / 2)
+            Std.Diagnostics.DumpMachine();                // simulator only
+            ResetAll(qs);
+        }""")
+    shot = qsharp.run(qdk.code.LipkinPair, 1, float(theta_N2[0]), save_events=True)[0]
+    psi_qdk = np.array(shot["dumps"][0].as_dense_state())
+    assert np.isclose(abs(np.vdot(psi_qdk, psi_N2)), 1.0)         # the same state
+    print(round(np.vdot(psi_qdk, Ham_N2 @ psi_qdk).real, 6))      # -2.027588
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+The Q\# operation \texttt{Exp} applies $e^{i\phi\bm{P}}$ for a Pauli string $\bm{P}$, here with $\phi=-\theta/2$. The QDK decomposes it into the gates of the circuit of the lecture.
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary of the sixth week}
+\footnotesize
+\begin{block}{What we did}
+\begin{itemize}
+  \item The Lipkin model with $N$ particles is $\mathcal{H}=\varepsilon J_z+\frac{V}{2}(J_+^2+J_-^2)+\frac{W}{2}(J_+J_-+J_-J_+-N)$. With one qubit per particle it becomes $-\frac{\varepsilon}{2}\sum_p\bm{Z}_p+\frac{V+W}{2}\sum_{p<q}\bm{X}_p\bm{X}_q+\frac{W-V}{2}\sum_{p<q}\bm{Y}_p\bm{Y}_q$
+  \item The circuits are built from exponentials of Pauli strings, $e^{-i\theta\bm{P}/2}$, each with two CNOT gates and one rotation $R_z(\theta)$. The pair excitation $e^{-i\theta\bm{Y}_p\bm{X}_q/2}$ takes $\vert 00\rangle$ to $\cos\frac{\theta}{2}\vert 00\rangle+\sin\frac{\theta}{2}\vert 11\rangle$
+  \item Three measurement settings ($Z$, $X$ and $Y$ on all qubits) give all strings. All qubits are measured, since every interaction term is a correlation between two qubits
+  \item Two particles: one gate, $E=-2.027588$. Four particles: the ADAPT-VQE grows a circuit of seven gates with the exact energy $-4.212877$
+\end{itemize}
+\end{block}
+\begin{block}{Next week, March 4}
+\begin{enumerate}
+  \item From fermions to qubits: the Jordan-Wigner transformation
+  \item The pairing model: Hamiltonian, Pauli strings, circuits which conserve the number of pairs
+  \item The VQE and the ADAPT-VQE for the pairing model
+  \item Hardware-efficient circuits, barren plateaus and the optimization with noisy shots
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the sixth week, exercise session February 25}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--4 are theoretical: the quasispin matrices, the Lipkin Hamiltonian in terms of Pauli strings, circuits and measurements, and the gradients of the ADAPT-VQE
+  \item Exercises 5 and 6 are computational: the VQE for two particles with shots, and the VQE and the ADAPT-VQE for four particles
+\end{itemize}
+\end{block}
+The Lipkin model is part of the first project (deadline March 18 at midnight). The material of weeks 5, 6 and 7 enters the first midterm.
+\end{frame}
+
+\begin{frame}{Exercise 1: The Lipkin model in the quasispin basis (theory)}
+\begin{enumerate}
+  \item Use $J_\pm\vert J,J_z\rangle=\sqrt{J(J+1)-J_z(J_z\pm 1)}\vert J,J_z\pm 1\rangle$ to set up the $3\times 3$ matrix of the Lipkin Hamiltonian for two particles, $J=1$, and find its eigenvalues.
+  \item Set up the $5\times 5$ matrix for four particles, $J=2$. Show that it splits in a $3\times 3$ and a $2\times 2$ block, and explain why.
+  \item Show that $J_+J_-+J_-J_+=2(J^2-J_z^2)$ and find the contribution of the $W$ term to the diagonal.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: The Lipkin Hamiltonian in terms of Pauli strings (theory)}
+\begin{enumerate}
+  \item With $j_z\to-\bm{Z}/2$ and $j_\pm\to(\bm{X}\mp i\bm{Y})/2$, show that the operators of one doublet obey $[j_+,j_-]=2j_z$ and $[j_z,j_\pm]=\pm j_\pm$.
+  \item Derive
+\[
+j_+^{(p)}j_+^{(q)}+j_-^{(p)}j_-^{(q)}=\frac{1}{2}\left(\bm{X}_p\bm{X}_q-\bm{Y}_p\bm{Y}_q\right),\qquad
+j_+^{(p)}j_-^{(q)}+j_-^{(p)}j_+^{(q)}=\frac{1}{2}\left(\bm{X}_p\bm{X}_q+\bm{Y}_p\bm{Y}_q\right),
+\]
+and the Hamiltonian in terms of Pauli strings for $N$ particles.
+  \item Write out the $4\times 4$ matrix of the two-particle Hamiltonian on two qubits and find its four eigenvalues and eigenstates. Which of them belong to $J=1$?
+  \item How many strings does the Hamiltonian have for $N$ particles, and how many measurement settings are needed?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: Circuits and measurements (theory)}
+\begin{enumerate}
+  \item Show that the circuit with a CNOT gate, $R_z(\theta)$ on the target qubit and a second CNOT gate is $e^{-i\theta\bm{Z}\otimes\bm{Z}/2}$.
+  \item Show that $e^{-i\theta\bm{Y}\otimes\bm{X}/2}\vert 00\rangle=\cos\frac{\theta}{2}\vert 00\rangle+\sin\frac{\theta}{2}\vert 11\rangle$, and draw the circuit with the changes of basis.
+  \item For the two-particle state above, show that $E(\theta)=-\varepsilon\cos\theta+V\sin\theta$ and find the minimum.
+  \item Compute $\langle\bm{X}\otimes\bm{X}\rangle$, $\langle\bm{Y}\otimes\bm{Y}\rangle$, $\langle\bm{X}\otimes\bm{I}\rangle$ and $\langle\bm{I}\otimes\bm{X}\rangle$ in this state. Which energy would products of single-qubit mean values give, and for which $\theta$ would it be lowest?
+  \item Draw the three circuits which are needed to measure the energy of two particles. How many circuits are needed for one gradient?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: The gradients of the ADAPT-VQE (theory)}
+\begin{enumerate}
+  \item Show that the derivative of $\langle\psi\vert e^{i\theta\bm{G}/2}\mathcal{H}e^{-i\theta\bm{G}/2}\vert\psi\rangle$ at $\theta=0$ is $\frac{i}{2}\langle\psi\vert[\bm{G},\mathcal{H}]\vert\psi\rangle=\mathrm{Im}\,\langle\mathcal{H}\psi\vert\bm{G}\psi\rangle$.
+  \item Show that this derivative vanishes when $\mathcal{H}$, $\bm{G}$ and $\vert\psi\rangle$ are real.
+  \item For the two-particle Hamiltonian and the reference state $\vert 00\rangle$, compute the derivative for the generators $\bm{Y}\otimes\bm{X}$, $\bm{X}\otimes\bm{Y}$, $\bm{Y}\otimes\bm{I}$ and $\bm{X}\otimes\bm{X}$.
+  \item Write the commutator $\frac{i}{2}[\bm{Y}_0\bm{X}_1,\mathcal{H}^{N=2}]$ as a sum of Pauli strings. Which measurement settings does it need?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: The VQE for two particles (computation)}
+Use $\varepsilon=2$, $V=-1/3$ and $W=-1/4$.
+\begin{enumerate}
+  \item Set up the Hamiltonian as Pauli strings and as a matrix on two qubits, and compare its eigenvalues with those of the $3\times 3$ quasispin matrix.
+  \item Write your own code for the gate $e^{-i\theta\bm{Y}_0\bm{X}_1/2}$, both as a matrix exponential and as the circuit with CNOT gates, and check that they agree.
+  \item Find the minimum of the energy with gradient descent and the parameter-shift rule.
+  \item Simulate the three measurement circuits with both qubits measured, and estimate the energy from $N$ shots per circuit. Run the optimization with measured energies for $N=100$, $1000$ and $10000$.
+  \item Compute the ground state energy as function of $V\in[-2,0]$ and compare with the exact result.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 6: The VQE and the ADAPT-VQE for four particles (computation)}
+\begin{enumerate}
+  \item Set up the Hamiltonian of four particles as sixteen Pauli strings and check its lowest eigenvalue against the $5\times 5$ quasispin matrix.
+  \item Find the mean-field energy with one rotation $R_y(\theta)$ on every qubit, as function of $V\in[-2,0]$ with $W=0$. For which $V$ does the minimum move away from $\theta=0$?
+  \item Run the VQE with the six pair excitations $e^{-i\theta_{pq}\bm{Y}_p\bm{X}_q/2}$, and with twelve.
+  \item Write your own ADAPT-VQE with the pool of the $28$ strings with one $\bm{Y}$. Which gates are chosen, and in which order? What happens with a pool of strings without $\bm{Y}$?
+  \item Estimate the energy of the final state from simulated measurements of all four qubits in the three settings. Check the parity of the bit strings of the setting $Z$.
+  \item Compare the energy with what products of single-qubit mean values give.
+\end{enumerate}
+Qiskit's \texttt{SparsePauliOp}, \texttt{Statevector} and \texttt{PauliEvolutionGate}, or the Q\# operation \texttt{Exp}, can be used to check your Hamiltonian and your gates.
+\end{frame}
+
+\begin{frame}{References}
+\begin{itemize}
+  \item H. J. Lipkin, N. Meshkov and A. J. Glick, Validity of many-body approximation methods for a solvable model, Nuclear Physics \textbf{62}, 188 (1965)
+  \item M. Q. Hlatshwayo et al., Simulating excited states of the Lipkin model on a quantum computer, Physical Review C \textbf{106}, 024319 (2022)
+  \item H. R. Grimsley, S. E. Economou, E. Barnes and N. J. Mayhall, An adaptive variational algorithm for exact molecular simulations on a quantum computer, Nature Communications \textbf{10}, 3007 (2019)
+  \item H. L. Tang et al., Qubit-ADAPT-VQE: an adaptive algorithm for constructing hardware-efficient ans\"atze on a quantum processor, PRX Quantum \textbf{2}, 020310 (2021)
+  \item J. Tilly et al., The Variational Quantum Eigensolver: a review of methods and best practices, Physics Reports \textbf{986}, 1 (2022)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapters 3 and 6
+\end{itemize}
+\end{frame}
+
+\end{document}

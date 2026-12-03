@@ -1,0 +1,1170 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 3, Thursday February 4, 2027
+%%  Density matrices and Measurements: density matrices, entanglement and entropies
+%%  Source: doc/src/week3/week3.do.txt and Latexfiles/exercisesweek3.tex (2026) of the
+%%  course repository and chapter 2 of the lecture notes.  The notebook week3.ipynb is
+%%  generated from this file with ../beamer_to_notebook.py; edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 3: Density matrices, entanglement and entropies]{Density Matrices and Measurements: Entanglement and Entropies}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{February 4, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item wrote a Hermitian operator in terms of its eigenvalues and projection operators, the spectral decomposition
+  \item represented a one-qubit state as a point on the Bloch sphere
+  \item described measurements with projection operators and the collapse of the state
+  \item introduced density matrices for pure states and for statistical mixtures
+  \item met the Bell states, our first entangled states, and the reduced density matrix
+\end{enumerate}
+\end{block}
+Today we repeat the Bell states and use them, through examples, to study density matrices and to introduce the entropy as a measure of entanglement.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\begin{block}{Lecture, Thursday February 4, 10.15--12}
+\begin{enumerate}
+  \item Reminder on density matrices and traces
+  \item The Bell states revisited: measurements, product states and entangled states
+  \item Density matrices of the Bell states; pure and mixed states
+  \item Reduced density matrices and the partial trace; measurement on one qubit
+  \item Classical entropy: the Shannon entropy
+  \item Quantum entropy: the von Neumann entropy and the entanglement entropy, with codes
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday February 4, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides) follow up the lecture: four theoretical and two computational exercises
+  \item Run the notebook of the week, \texttt{week3.ipynb}; its functions are a starting point for your own code
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\begin{block}{Textbooks}
+\begin{itemize}
+  \item Olivares, A Student's Guide to Quantum Computing, chapter 2, and/or Scherer, Mathematics of Quantum Computing, chapter 2, on density matrices and more
+  \item Hundt, Quantum Computing for Programmers, chapter 2, for the programming part
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Sections 2.5.1 and 2.5.2 (pure and mixed states, reduced density matrices and the partial trace), 2.6.1--2.6.3 (Bell states, separable and entangled states) and 2.6.5 (entropy and entanglement entropy)
+  \item Programs: \texttt{entanglement.py} and \texttt{density\_matrix.py}; notebook \texttt{chapter2.ipynb}
+\end{itemize}
+\end{block}
+The Schmidt decomposition, Section 2.6.4 of the notes, follows next week.
+\end{frame}
+
+%% ============================================================
+\section{Motivation and reminder on density matrices}
+%% ============================================================
+
+\begin{frame}{Motivation}
+In order to study entanglement and why it is so important for quantum
+computing, we need to introduce some basic measures and useful
+quantities.  For these endeavors, we  will use our two-qubit system from
+the second lecture in order to introduce and repeat, through examples, density
+matrices and entropy. In particular we will focus on the so-called Bell states discussed in the previous lecture.
+
+These two quantities, together with
+technicalities like the Schmidt decomposition (next week), define important quantities in analyzing quantum computing examples.
+
+The Schmidt decomposition is again a
+linear decomposition which allows us to express a vector in terms of
+tensor product of two inner product spaces. In quantum information
+theory and quantum computing it is widely used as a way to define and
+describe entanglement.
+\end{frame}
+
+\begin{frame}{Reminder on density matrices and traces}
+We have the spectral decomposition of a given operator $\bm{A}$ given by
+
+\[
+\bm{A}=\sum_i\lambda_i\vert i \rangle\langle i\vert,
+\]
+with the ONB $\vert i\rangle$ being eigenvectors of $\bm{A}$ and $\lambda_i$ being the eigenvalues. Similarly, an operator which is a function of $\bm{A}$ is given by
+\[
+f(\bm{A})=\sum_if(\lambda_i)\vert i \rangle\langle i\vert.
+\]
+The trace of a product of matrices is cyclic, that is
+\[
+\mathrm{tr}[\bm{ABC}]=\mathrm{tr}[\bm{BCA}]=\mathrm{tr}[\bm{CAB}],
+\]
+and we have also 
+\[
+\mathrm{tr}[\bm{A}\vert \psi\rangle\langle\psi\vert]=\langle\psi\vert\bm{A}\vert\psi\rangle.
+\]
+\end{frame}
+
+\begin{frame}{Definition of density matrix}
+Using the spectral decomposition we defined also the density matrix as
+\[
+\rho = \sum_i p_i\vert i \rangle\langle i\vert,
+\]
+where the probabilities $p_i$ are the eigenvalues of the density matrix, linked with the ONB $\vert i \rangle$.
+
+The trace of the density matrix is $\mathrm{tr}\rho=1$ and it is invariant under unitary transformations
+$\vert i'\rangle = \bm{U}\vert i\rangle$.
+The unitary transformation of the density matrix gives, with
+$\bm{U}^{\dagger}\bm{U}=\bm{U}\bm{U}^{\dagger}=\bm{I}$,
+\[
+\bm{U}\rho\bm{U}^{\dagger}=\sum_ip_i\bm{U}\vert i\rangle\langle i\vert\bm{U}^{\dagger},
+\]
+and with the unitary transformation it is easy to show that the trace of the transformed density matrix is equal to one,
+\[
+\mathrm{tr}\left[ \bm{U}\rho\bm{U}^{\dagger}\right]=\mathrm{tr}\left[ \bm{U}^{\dagger}\bm{U}\rho\right]=\mathrm{tr}\left[\rho\right]=1.
+\]
+\end{frame}
+
+%% ============================================================
+\section{The Bell states revisited}
+%% ============================================================
+
+\begin{frame}{Revisiting our Bell states and our entanglement encounter}
+We define a system that can be thought of as composed of two subsystems
+$A$ and $B$. Each subsystem has computational basis states
+
+\[
+\vert 0\rangle_{\mathrm{A,B}}=\begin{bmatrix} 1 & 0\end{bmatrix}^T \hspace{1cm} \vert 1\rangle_{\mathrm{A,B}}=\begin{bmatrix} 0 & 1\end{bmatrix}^T.
+\]
+The subsystems could represent single particles or composite many-particle systems of a given symmetry.
+\end{frame}
+
+\begin{frame}{Computational basis}
+This leads to the many-body computational basis states
+
+\[
+\vert 00\rangle = \vert 0\rangle_{\mathrm{A}}\otimes \vert 0\rangle_{\mathrm{B}}=\begin{bmatrix} 1 & 0 & 0 &0\end{bmatrix}^T,
+\]
+and
+\[
+\vert 01\rangle = \vert 0\rangle_{\mathrm{A}}\otimes \vert 1\rangle_{\mathrm{B}}=\begin{bmatrix} 0 & 1 & 0 &0\end{bmatrix}^T,
+\]
+and
+\[
+\vert 10\rangle = \vert 1\rangle_{\mathrm{A}}\otimes \vert 0\rangle_{\mathrm{B}}=\begin{bmatrix} 0 & 0 & 1 &0\end{bmatrix}^T,
+\]
+and finally
+\[
+\vert 11\rangle = \vert 1\rangle_{\mathrm{A}}\otimes \vert 1\rangle_{\mathrm{B}}=\begin{bmatrix} 0 & 0 & 0 &1\end{bmatrix}^T.
+\]
+\end{frame}
+
+\begin{frame}{Bell states}
+The above computational basis states, which define an ONB, can in turn
+be used to define another ONB. As an example, consider the so-called
+Bell states
+
+\[
+\vert \Phi^+\rangle = \frac{1}{\sqrt{2}}\left[\vert 00\rangle +\vert 11\rangle\right]=\frac{1}{\sqrt{2}}\begin{bmatrix} 1 \\ 0 \\ 0 \\ 1\end{bmatrix},
+\]
+
+\[
+\vert \Phi^-\rangle = \frac{1}{\sqrt{2}}\left[\vert 00\rangle -\vert 11\rangle\right]=\frac{1}{\sqrt{2}}\begin{bmatrix} 1 \\ 0 \\ 0 \\ -1\end{bmatrix},
+\]
+\end{frame}
+
+\begin{frame}{The next two Bell states}
+\[
+\vert \Psi^+\rangle = \frac{1}{\sqrt{2}}\left[\vert 01\rangle +\vert 10\rangle\right]=\frac{1}{\sqrt{2}}\begin{bmatrix} 0 \\ 1 \\ 1 \\ 0\end{bmatrix},
+\]
+
+and
+
+\[
+\vert \Psi^-\rangle = \frac{1}{\sqrt{2}}\left[\vert 01\rangle -\vert 10\rangle\right]=\frac{1}{\sqrt{2}}\begin{bmatrix} 0 \\ 1 \\ -1 \\ 0\end{bmatrix}.
+\]
+It is easy to convince oneself that these states also form an orthonormal basis. 
+\end{frame}
+
+\begin{frame}{Measurement of one qubit of a Bell state}
+Measuring one of the qubits of one of the above Bell states,
+automatically determines, as we will see below, the state of the
+second qubit. To convince ourselves about this, let us assume we perform a measurement on the qubit in system $A$ by introducing the projections with outcomes $0$ or $1$ as
+
+\[
+\bm{P}_0=\vert 0\rangle\langle 0\vert_A\otimes \bm{I}_B=\begin{bmatrix} 1 & 0\\ 0 & 0\end{bmatrix}\otimes\begin{bmatrix} 1& 0 \\ 0 & 1\end{bmatrix}=\begin{bmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 0 & 0 \\ 0 & 0 & 0 & 0\end{bmatrix},
+\]
+for the projection of the $\vert 0 \rangle$ state in system $A$ and similarly
+\[
+\bm{P}_1=\vert 1\rangle\langle 1\vert_A\otimes \bm{I}_B=\begin{bmatrix} 0 & 0\\ 0 & 1\end{bmatrix}\otimes\begin{bmatrix} 1& 0 \\ 0 & 1\end{bmatrix}=\begin{bmatrix} 0 & 0 & 0 & 0 \\ 0 & 0 & 0 & 0 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1\end{bmatrix},
+\]
+for the projection of the $\vert 1 \rangle$ state in system $A$.
+\end{frame}
+
+\begin{frame}{Probability of the outcomes}
+We can then calculate the probability for the various outcomes by
+computing for example the probability for the outcome $0$ 
+
+\[
+\langle \Phi^+\vert \bm{P}_0\vert \Phi^+\rangle = \frac{1}{2} \left[\langle 00\vert +\langle 11\vert\right]\begin{bmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 0 & 0 \\ 0 & 0 & 0 & 0\end{bmatrix}\left[\vert 00\rangle +\vert 11\rangle\right]=\frac{1}{2}.
+\]
+Similarly, we obtain
+\[
+\langle \Phi^+\vert \bm{P}_1\vert \Phi^+\rangle = \frac{1}{2}\left[\langle 00\vert +\langle 11\vert\right]\begin{bmatrix} 0 & 0 & 0 & 0 \\ 0 & 0 & 0 & 0 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1\end{bmatrix}\left[\vert 00\rangle +\vert 11\rangle\right]=\frac{1}{2}.
+\]
+\end{frame}
+
+\begin{frame}{States after measurement}
+After the above measurements the system is in the states
+
+\[
+\vert \Phi'_0 \rangle = \sqrt{2}\left[\vert 0\rangle\langle 0\vert_A\otimes \bm{I}_B\right]\vert\Phi^+\rangle=\vert 00\rangle,
+\]
+and 
+\[
+\vert \Phi'_1 \rangle = \sqrt{2}\left[\vert 1\rangle\langle 1\vert_A\otimes \bm{I}_B\right]\vert\Phi^+\rangle=\vert 11\rangle.
+\]
+
+We see from the last two equations that the state of the second qubit
+is determined even though the measurement has only taken place locally
+on system $A$.
+\end{frame}
+
+\begin{frame}{Product states and pure states}
+If we on the other hand consider a state like
+
+\[
+\vert 00 \rangle = \vert 0\rangle_A\otimes \vert 0\rangle_B,
+\]
+this is a pure \textbf{product} state of the single-qubit, or single-particle
+states, of two qubits (particles) in system $A$ and system $B$,
+respectively. We call such a state for a \textbf{pure product state}.  Quantum states
+that cannot be written as a mixture of other states are called pure
+quantum states, while all other states are called mixed quantum states. A product state of pure states is itself pure, but not every pure state is a product state.
+\end{frame}
+
+\begin{frame}{More on Bell states}
+A state like one of the Bell states (where we introduce the subscript $AB$ to indicate that the state is composed of single states from two subsystem)
+\[
+\vert \Phi^+\rangle = \frac{1}{\sqrt{2}}\left[\vert 00\rangle_{AB} +\vert 11\rangle_{AB}\right],
+\]
+is on the other hand not a product state, and we cannot determine whether system $A$ is in a state $0$ or $1$. The composite state is pure, but each of the two subsystems alone is in a mixed state, as we show below. The above state is a superposition of the states $\vert 00\rangle_{AB}$ and $\vert 11\rangle_{AB}$ and it is not possible to determine individual states of systems $A$ and $B$, respectively.
+\end{frame}
+
+\begin{frame}{Entanglement}
+We say that the state is entangled. This yields the following
+definition of entangled states: a pure bipartite state $\vert
+\psi\rangle_{AB}$ is entangled if it cannot be written as a product
+state $\vert\psi\rangle_{A}\otimes\vert\phi\rangle_B$ for any choice
+of the states $\vert\psi\rangle_{A}$ and $\vert\phi\rangle_B$. Otherwise we say the state is separable.
+\end{frame}
+
+\begin{frame}{Maximally entangled and separable states}
+A so-called maximally entangled state for a bipartite system has equal  probability amplitudes
+\[
+\vert \Psi \rangle = \frac{1}{\sqrt{d}}\sum_{i=0}^{d-1}\vert ii\rangle.
+\]
+
+We call a bipartite state composed of systems $A$ and $B$ (these
+systems can be single-particle systems, or single-qubit systems
+representing low-lying states of complicated many-body systems) for
+separable if its density matrix $\rho_{AB}$ can be written out as a sum, with a given probability distribution $p_i$, of
+tensor products of individual density matrices $\rho_A$ and
+$\rho_B$, that is
+
+\[
+\rho_{AB}=\sum_ip_i\rho_A(i)\otimes \rho_B(i).
+\]
+\end{frame}
+
+\begin{frame}[fragile]{Code: the ingredients from the first two weeks}
+\begin{lstlisting}
+import math
+import cmath
+import os
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.set_printoptions(precision=6, suppress=True)
+os.makedirs("figures", exist_ok=True)
+rng = np.random.default_rng(2027)
+ket0 = np.array([1, 0], dtype=complex)
+ket1 = np.array([0, 1], dtype=complex)
+I2 = np.eye(2)
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)
+P0 = np.outer(ket0, ket0.conj())              # |0><0|
+P1 = np.outer(ket1, ket1.conj())              # |1><1|
+ket00, ket01 = np.kron(ket0, ket0), np.kron(ket0, ket1)
+ket10, ket11 = np.kron(ket1, ket0), np.kron(ket1, ket1)
+s = 1 / np.sqrt(2)
+bell = {"Phi+": s * (ket00 + ket11), "Phi-": s * (ket00 - ket11),
+        "Psi+": s * (ket01 + ket10), "Psi-": s * (ket01 - ket10)}
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Density matrices of the Bell states}
+%% ============================================================
+
+\begin{frame}{Summarizing the four Bell states (two qubits)}
+Let $\{\vert 0\rangle,\vert 1\rangle\}$ be the computational basis for a single qubit.
+For two qubits, the computational basis is
+$\{\vert 00\rangle,\vert 01\rangle,\vert 10\rangle,\vert 11\rangle\}$.
+
+\medskip
+The \textbf{Bell states} are the four maximally entangled two-qubit states
+\begin{align}
+\vert \Phi^{+}\rangle &= \frac{1}{\sqrt{2}}\left(\vert 00\rangle+\vert 11\rangle\right), &
+\vert \Phi^{-}\rangle &= \frac{1}{\sqrt{2}}\left(\vert 00\rangle-\vert 11\rangle\right),\\
+\vert \Psi^{+}\rangle &= \frac{1}{\sqrt{2}}\left(\vert 01\rangle+\vert 10\rangle\right), &
+\vert \Psi^{-}\rangle &= \frac{1}{\sqrt{2}}\left(\vert 01\rangle-\vert 10\rangle\right).
+\end{align}
+
+They form an orthonormal basis of $\mathbb{C}^2\otimes\mathbb{C}^2$ and are
+eigenstates of correlated observables (parity and certain two-qubit Pauli products).
+\end{frame}
+
+\begin{frame}{Density matrix for all four Bell states}
+For a \textbf{pure} state $\vert \psi\rangle$, the density operator is
+\[
+\rho=\vert \psi\rangle\langle \psi\vert.
+\]
+
+Example:
+\[
+\rho_{\Phi^{+}}=\frac{1}{2}\big(\vert 00\rangle\langle 00\vert+\vert 00\rangle\langle 11\vert+\vert 11\rangle\langle 00\vert+\vert 11\rangle\langle 11\vert\big).
+\]
+\end{frame}
+
+\begin{frame}{Similarly, expanding each Bell projector}
+\begin{align}
+\rho_{\Phi^{-}} &= \frac{1}{2}\big(\vert 00\rangle\langle 00\vert-\vert 00\rangle\langle 11\vert-\vert 11\rangle\langle 00\vert+\vert 11\rangle\langle 11\vert\big),\\
+\rho_{\Psi^{+}} &= \frac{1}{2}\big(\vert 01\rangle\langle 01\vert+\vert 01\rangle\langle 10\vert+\vert 10\rangle\langle 01\vert+\vert 10\rangle\langle 10\vert\big),\\
+\rho_{\Psi^{-}} &= \frac{1}{2}\big(\vert 01\rangle\langle 01\vert-\vert 01\rangle\langle 10\vert-\vert 10\rangle\langle 01\vert+\vert 10\rangle\langle 10\vert\big).
+\end{align}
+\end{frame}
+
+\begin{frame}{Matrix forms in the computational basis}
+Use ordering $\{\vert 00\rangle,\vert 01\rangle,\vert 10\rangle,\vert 11\rangle\}$. Then
+\[
+\rho_{\Phi^{+}}=
+\frac{1}{2}\begin{pmatrix}
+1&0&0&1\\
+0&0&0&0\\
+0&0&0&0\\
+1&0&0&1
+\end{pmatrix},
+\qquad
+\rho_{\Phi^{-}}=
+\frac{1}{2}\begin{pmatrix}
+1&0&0&-1\\
+0&0&0&0\\
+0&0&0&0\\
+-1&0&0&1
+\end{pmatrix}
+\]
+\end{frame}
+
+\begin{frame}{More density matrices}
+\[
+\rho_{\Psi^{+}}=
+\frac{1}{2}\begin{pmatrix}
+0&0&0&0\\
+0&1&1&0\\
+0&1&1&0\\
+0&0&0&0
+\end{pmatrix},
+\qquad
+\rho_{\Psi^{-}}=
+\frac{1}{2}\begin{pmatrix}
+0&0&0&0\\
+0&1&-1&0\\
+0&-1&1&0\\
+0&0&0&0
+\end{pmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{Proof that the Bell states form an orthonormal basis}
+To show they form an orthonormal basis it suffices to prove first
+\textbf{Normalization:} $\langle\Phi^{\pm}\vert\Phi^{\pm}\rangle=1$ and $\langle\Psi^{\pm}\vert\Psi^{\pm}\rangle=1$.
+For example,
+\[
+\langle\Phi^{+}\vert\Phi^{+}\rangle
+=\frac{1}{2}\big(\langle 00\vert 00\rangle+\langle 00\vert 11\rangle+\langle 11\vert 00\rangle+\langle 11\vert 11\rangle\big)
+=\frac{1}{2}(1+0+0+1)=1.
+\]
+\end{frame}
+
+\begin{frame}{Orthogonality}
+Inner products between distinct Bell states vanish.
+Example:
+\[
+\langle \Phi^{+}\vert\Phi^{-}\rangle
+=\frac{1}{2}\big(\langle 00\vert 00\rangle-\langle 00\vert 11\rangle+\langle 11\vert 00\rangle-\langle 11\vert 11\rangle\big)
+=\frac{1}{2}(1-0+0-1)=0.
+\]
+We leave the other states as an exercise. Completeness: since there are four orthonormal vectors in a four-dimensional
+space, they form a basis.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the density matrices of the Bell states}
+\begin{lstlisting}
+rho_bell = {name: np.outer(psi, psi.conj()) for name, psi in bell.items()}
+print(2 * rho_bell["Phi+"].real)              # twice the matrix of the slides
+print(2 * rho_bell["Psi-"].real)
+
+B = np.array(list(bell.values()))             # the four states as rows
+assert np.allclose(B.conj() @ B.T, np.eye(4))             # orthonormal
+assert np.allclose(sum(rho_bell.values()), np.eye(4))     # and complete: a basis
+
+for name, rho in rho_bell.items():
+    assert np.allclose(rho, rho.conj().T) and np.isclose(np.trace(rho), 1)
+    assert np.allclose(rho @ rho, rho)                    # pure: rho^2 = rho
+    print(name, "Tr rho^2 =", round(np.trace(rho @ rho).real, 12))
+\end{lstlisting}
+The four projection operators sum to the identity, which is the completeness of the Bell basis.
+\end{frame}
+
+%% ============================================================
+\section{Pure and mixed states, reduced density matrices}
+%% ============================================================
+
+\begin{frame}{Pure and mixed states (definitions)}
+\textbf{Density operator:} a quantum state can be represented by a positive semidefinite operator $\rho$
+with $\mathrm{Tr}(\rho)=1$.
+
+\textbf{Pure state:}
+\[
+\rho \text{ is pure } \iff \rho=\vert \psi\rangle\langle \psi\vert \iff \rho^2=\rho \iff \mathrm{Tr}(\rho^2)=1.
+\]
+
+\textbf{Mixed state:} a probabilistic ensemble of pure states $(p_i,\vert \psi_i\rangle)$,
+\[
+\rho=\sum_i p_i \vert \psi_i\rangle\langle \psi_i\vert,\qquad p_i\ge 0,\quad \sum_i p_i=1.
+\]
+Then typically $\rho^2\neq\rho$ and
+\[
+\mathrm{Tr}(\rho^2)<1.
+\]
+Example: maximally mixed single-qubit state $\rho=\frac{I_2}{2}$ has $\mathrm{Tr}(\rho^2)=\frac{1}{2}$.
+\end{frame}
+
+\begin{frame}{Reduced density matrix via partial trace (full details)}
+Let $\rho_{AB}$ be a two-qubit density matrix on $\mathcal{H}_A\otimes\mathcal{H}_B$.
+The reduced state of qubit $A$ is
+\[
+\rho_A=\mathrm{Tr}_B(\rho_{AB})=\sum_{b\in\{0,1\}} \left(I_A\otimes \langle b\vert \right)\rho_{AB}\left(I_A\otimes \vert b\rangle\right).
+\]
+Worked example for $\vert \Phi^+\rangle$:
+\[
+\rho_{\Phi^+}=\frac{1}{2}\Big(\vert 00\rangle\langle 00\vert+\vert 00\rangle\langle 11\vert+\vert 11\rangle\langle 00\vert+\vert 11\rangle\langle 11\vert\Big).
+\]
+Take $\mathrm{Tr}_B$ term-by-term, using $\mathrm{Tr}_B\big(\vert a b\rangle\langle c d\vert\big)=\langle d\vert b\rangle\,\vert a\rangle\langle c\vert$:
+\begin{align}
+\mathrm{Tr}_B(\vert 00\rangle\langle 00\vert) &= \langle 0\vert 0\rangle\vert 0\rangle\langle 0\vert=\vert 0\rangle\langle 0\vert,\\
+\mathrm{Tr}_B(\vert 00\rangle\langle 11\vert) &= \langle 1\vert 0\rangle\vert 0\rangle\langle 1\vert=0,\\
+\mathrm{Tr}_B(\vert 11\rangle\langle 00\vert) &= \langle 0\vert 1\rangle\vert 1\rangle\langle 0\vert=0,\\
+\mathrm{Tr}_B(\vert 11\rangle\langle 11\vert) &= \langle 1\vert 1\rangle\vert 1\rangle\langle 1\vert=\vert 1\rangle\langle 1\vert.
+\end{align}
+\end{frame}
+
+\begin{frame}{The reduced density matrix of a Bell state}
+Therefore,
+\[
+\rho_A=\mathrm{Tr}_B(\rho_{\Phi^+})
+=\frac{1}{2}\left(\vert 0\rangle\langle 0\vert+\vert 1\rangle\langle 1\vert\right)=\frac{I_2}{2}.
+\]
+
+The same result holds for all four Bell states: each reduced state is maximally mixed. See also the exercises below.
+\end{frame}
+
+\begin{frame}{Measurement on one qubit (projective measurement)}
+Consider measuring qubit $A$ in the computational basis $\{\vert 0\rangle,\vert 1\rangle\}$.
+
+Projectors on the two-qubit space:
+\[
+P_0=(\vert 0\rangle\langle 0\vert)\otimes I,\qquad
+P_1=(\vert 1\rangle\langle 1\vert)\otimes I.
+\]
+For a pre-measurement state $\rho_{AB}$,
+\[
+p(0)=\mathrm{Tr}(P_0\rho_{AB}),\qquad p(1)=\mathrm{Tr}(P_1\rho_{AB}), \qquad p(0)+p(1)=1.
+\]
+Post-measurement (collapsed) state conditioned on outcome $k\in\{0,1\}$:
+\[
+\rho_{AB}^{(k)}=\frac{P_k \rho_{AB} P_k}{p(k)}.
+\]
+\end{frame}
+
+\begin{frame}{Example: the Bell state $\vert\Phi^+\rangle$}
+\begin{block}{Example: for $\vert \Phi^+\rangle=(\vert 00\rangle+\vert 11\rangle)/\sqrt{2}$, one finds}
+\[
+p(0)=\frac{1}{2},\quad p(1)=\frac{1}{2},
+\]
+and
+\[
+\rho^{(0)}_{AB}=\vert 00\rangle\langle 00\vert,\qquad
+\rho^{(1)}_{AB}=\vert 11\rangle\langle 11\vert.
+\]
+\end{block}
+Thus measuring qubit $A$ collapses qubit $B$ to the same outcome (perfect correlations).
+\end{frame}
+
+\begin{frame}[fragile]{Code: reduced density matrices and a measurement on one qubit}
+\begin{lstlisting}
+def reduced_A(rho_AB):
+    """rho_A = Tr_B rho_AB for two qubits."""
+    return np.einsum("ajbj->ab", rho_AB.reshape(2, 2, 2, 2))
+
+def reduced_B(rho_AB):
+    """rho_B = Tr_A rho_AB for two qubits."""
+    return np.einsum("jajb->ab", rho_AB.reshape(2, 2, 2, 2))
+
+for name, rho in rho_bell.items():            # every reduced state is maximally mixed
+    assert np.allclose(reduced_A(rho), I2 / 2) and np.allclose(reduced_B(rho), I2 / 2)
+
+def measure(P, rho):
+    """Probability of the outcome of the projector P and the state after it."""
+    p = np.trace(P @ rho).real
+    return p, P @ rho @ P / p
+
+for k, P in enumerate((np.kron(P0, I2), np.kron(P1, I2))):      # qubit A gives k
+    p, rho_k = measure(P, rho_bell["Phi+"])
+    print("outcome", k, " p =", round(p, 12), " diagonal after:", np.diag(rho_k).real)
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Classical entropy}
+%% ============================================================
+
+\begin{frame}{Entropies and density matrices}
+We discuss first the classical information entropy.
+Thereafter we define the quantum-mechanical quantity, commonly known as the Von-Neumann entropy.
+\end{frame}
+
+\begin{frame}{Classical entropy}
+\begin{block}{Entropy and basic idea}
+Entropy quantifies \textbf{uncertainty} or \textbf{information content}.
+For a single event of probability $p$, the information content is
+\[
+I(p) = -\log_2 p.
+\]
+Rare events ($p\to 0$) carry large information; certain events ($p=1$) carry zero information.
+\end{block}
+\end{frame}
+
+\begin{frame}{Shannon entropy}
+\begin{columns}
+\column{0.56\textwidth}
+For a discrete random variable $X$ with outcomes $x$:
+\[
+H(X) = -\sum_x p(x)\log_2 p(x).
+\]
+Binary entropy (outcomes with probabilities $p$ and $1-p$):
+\[
+H_2(p) = -p\log_2 p - (1-p)\log_2(1-p).
+\]
+This leads to $H_2(0)=H_2(1)=0$ (maximum certainty) and $H_2(1/2)=1$ (maximum uncertainty).
+\column{0.42\textwidth}
+\includegraphics[width=\textwidth]{figures/binaryentropy.png}
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Binary Shannon entropy curve}
+Compute $H_2(p)$ for representative $p$ values and draw the curve of the previous slide.
+\begin{lstlisting}
+def H2(p):
+    """Binary Shannon entropy in bits, with H2(0) = H2(1) = 0."""
+    if p <= 0.0 or p >= 1.0:
+        return 0.0
+    return -p * math.log2(p) - (1 - p) * math.log2(1 - p)
+
+for p in [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0]:
+    print(p, H2(p))
+
+p = np.linspace(0, 1, 201)
+fig, ax = plt.subplots(figsize=(4.4, 3.2))
+ax.plot(p, [H2(x) for x in p])
+ax.set_xlabel("$p$")
+ax.set_ylabel("$H_2(p)$ [bits]")
+fig.savefig("figures/binaryentropy.png", dpi=150, bbox_inches="tight")
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Shannon information entropy}
+We start our discussions with the classical information entropy, or
+just Shannon entropy, before we move over to a quantum mechanical way
+to define the entropy based on the density matrices discussed earlier.
+
+We define a set of random variables $X=\{x_0,x_1,\dots,x_{n-1}\}$ with probability for an outcome $x\in X$ given by $p_X(x)$, the
+classical information entropy is defined as
+\[
+S=-\sum_{x\in X}p_X(x)\log_2{p_X(x)}.
+\]
+Why this expression? What does it mean?
+\end{frame}
+
+\begin{frame}{Mathematics of entropy}
+What is the basic idea of the entropy as it is used in information
+theory (we leave out the standard description from statistical physics
+here)?
+
+We want to have a measure of unlikelihood. Consider a simple binary
+system, with two outcomes, true and false with true given by a
+probability $p$ and false given by $1-p$. Since $p$ represents a
+probability, and assuming the probabilities are properly normalized,
+we have $p\in [0,1]$.
+
+Suppose now that we know precisely $p$, for example we could set
+$p=1$. This means that there is only one outcome, namely the true one
+and false is equal to zero. We know thus (exactly) which state the
+system is in.  If we set $p=0$, then we know that the outcome is
+false, without doubt.  Can we find a way to, through a specific
+function to say with a given certainty that the system is in a
+specific state? Let us call this function for $S$.
+\end{frame}
+
+\begin{frame}{More on the mathematics of entropy}
+We could for example use
+\[
+S(x)= -\log_2{p(x)},
+\]
+as potential
+function. Note that if we change the log-base, we only change the results by a scaling constant.
+
+When $p(x)=1$, then $S(x)=0$ and we could say that the
+probability of being in one specific state is uniquely defined since
+$S$ is then zero.  This function is also continuous, it is additive
+(which is very useful if we have independent and identically
+distributed stochastic variables), it is also high for unlikely events
+since when $p$ goes to zero (unlikely event) it becomes very
+large. It is also a non-negative function.
+\end{frame}
+
+\begin{frame}{Changing the expression}
+We note however that if we go back to our binary model and would like to
+describe the entropy in terms of the variable $p$, the function $-\log_2{p}$ diverges for $p=0$, although the outcome is then just as certain: false has probability one.
+Using that
+\[
+\lim_{x\to 0^+} -x \log_2{x}=0,
+\]
+we can define the classical information entropy as
+\[
+S(x) = -p(x) \log_2{p(x)}.
+\]
+
+If we now consider a series of stochastic variables
+$X=\{x_0,x_1,\dots,x_{n-1}\}$ with probability for an outcome $x\in X$
+given by $p_X(x)$, the entropy becomes
+
+\[
+S_X = -\sum_{x\in X}p_X(x) \log_2{p_X(x)}.
+\]
+\end{frame}
+
+\begin{frame}{Binary example}
+If we now use the above binary example, we have (using that $p_1=p$ and $p_2=1-p$)
+\[
+S = -\sum_{i=1}^{2}p_i \log_2{p_i}=-p\log_2{p}-(1-p)\log_2{(1-p)}.
+\]
+For $p=0$ we have $S=0$ and for $p=1$ we get $S=0$. Thus, for the two
+uniquely defined states we have entropy zero and a precise knowledge of the state. The maximum value is at
+$p=0.5$ and this is a situation where our level of knowledge is no
+better than us tossing a coin. This simple example demonstrates how we
+can use the above mathematical expression as a way to say whether we
+have a well-defined outcome or not. Our lack of knowledge is expressed
+by the largest entropy value.
+\end{frame}
+
+%% ============================================================
+\section{Von Neumann entropy}
+%% ============================================================
+
+\begin{frame}{Quantum entropy}
+A quantum state can be:
+\begin{itemize}
+  \item \textbf{Pure:} $\rho = \vert\psi\rangle\langle\psi\vert$, with $\rho^2=\rho$
+  \item \textbf{Mixed:} $\rho=\sum_j p_j\vert\psi_j\rangle\langle\psi_j\vert$, with $\rho^2\neq \rho$
+\end{itemize}
+
+Properties:
+\[
+\rho^\dagger=\rho,\quad \rho\succeq 0,\quad \mathrm{Tr}(\rho)=1.
+\]
+\end{frame}
+
+\begin{frame}{Von Neumann entropy: definition}
+Quantum analogue of Shannon entropy:
+\[
+S(\rho) = -\mathrm{Tr}\!\left(\rho \log_2 \rho\right).
+\]
+If $\rho$ has eigenvalues $\{\lambda_i\}$:
+\[
+S(\rho)= -\sum_i \lambda_i \log_2 \lambda_i.
+\]
+\begin{itemize}
+  \item Pure state $\Rightarrow \{\lambda\}=\{1,0,\dots\} \Rightarrow S(\rho)=0$
+  \item Maximally mixed in $d$ dimensions: $\rho=\frac{I_d}{d} \Rightarrow S(\rho)=\log_2 d$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Von Neumann entropy: where does it come from?}
+Using the density matrix $\rho$, we define the quantum mechanical equivalent of the classical entropy as 
+\[
+S=-\mathrm{Tr}[\rho\log_2{\rho}].
+\]
+This is the so-called Von Neumann entropy. How did we arrive at this expression? 
+
+And why can't we use the classical definition for a quantum mechanical system as well?
+\end{frame}
+
+\begin{frame}{The density matrix again}
+Let us assume we are studying specific system $A$. The density matrix,
+using an ONB basis $\psi_j$, is defined as
+\[
+\bm{\rho}_A=\sum_j\lambda_j\vert \psi_j\rangle\langle \psi_j\vert=\sum_j p_j\vert \psi_j\rangle\langle \psi_j\vert,
+\]
+and the eigenvalues $\lambda_j$ are the probabilities (or overlap coefficients) of being in a
+specific state $\psi_j$. 
+
+Note that the density matrix/operator is a positive semidefinite matrix.
+\end{frame}
+
+\begin{frame}{Linking with a new expression for the entropy}
+Using a unitary transformation $\bm{U}$ we can transform the density
+matrix into a diagonal matrix $\bm{D}_A$ where the eigenvalues are the
+above mentioned probabilities (overlap coefficients squared). We can then define
+\[
+\bm{D}_A=\bm{U}^{\dagger}\bm{\rho}_A\bm{U}=\begin{bmatrix} p_0 & 0 & 0 & \dots & 0\\
+ 0 & p_1 & 0 & \dots & 0\\
+ 0 & 0 & p_2 & \dots & 0\\
+\dots & \dots & \dots & \dots & \dots\\
+\dots & \dots & \dots & \dots & \dots\\
+\dots & \dots & \dots & \dots & \dots\\
+0 & 0 & \dots & 0 & p_{n-1}\end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{Von Neumann entropy and a unitary transformation}
+If we now construct the following object
+\[
+\bm{\rho}_A\log_2{\bm{\rho}_A},
+\]
+and perform a unitary transformation, recalling that $\bm{U}\bm{U}^{\dagger}=\bm{U}^{\dagger}\bm{U}=\bm{I}$,
+\[
+\bm{U}^{\dagger}\bm{\rho}_A\log_2{\bm{\rho}_A}\bm{U}=\bm{U}^{\dagger}\bm{\rho}_A\bm{I}\log_2{\bm{\rho}_A}\bm{U}=\bm{D}_A\bm{U}^{\dagger}\log_2{\bm{\rho}_A}\bm{U},
+\]
+and defining
+\[
+\bm{U}^{\dagger}\log_2{\bm{\rho}_A}\bm{U}=\log_2{\bm{D}_A},
+\]
+we have that 
+\[
+\bm{U}^{\dagger}\bm{\rho}_A\log_2{\bm{\rho}_A}\bm{U}=\bm{D}_A \log_2{\bm{D}_A}.
+\]
+\end{frame}
+
+\begin{frame}{The matrix $\log_2{\bm{D}_A}$}
+We have that
+\[
+\log_2{\bm{D}_A}=\begin{bmatrix} \log_2{p_0} & 0 & 0 & \dots & 0\\
+ 0 & \log_2{p_1} & 0 & \dots & 0\\
+ 0 & 0 & \log_2{p_2} & \dots & 0\\
+\dots & \dots & \dots & \dots & \dots\\
+\dots & \dots & \dots & \dots & \dots\\
+\dots & \dots & \dots & \dots & \dots\\
+0 & 0 & \dots & 0 & \log_2{p_{n-1}}\end{bmatrix}.
+\]
+\end{frame}
+
+\begin{frame}{Entropy and traces}
+If we take the trace of 
+\[
+\mathrm{Tr}[\bm{U}^{\dagger}\bm{\rho}_A\log_2{\bm{\rho}_A}\bm{U}]=\mathrm{Tr}[\bm{D}_A \log_2{\bm{D}_A}],
+\]
+
+which is nothing but
+\[
+\mathrm{Tr}[\bm{D}_A \log_2{\bm{D}_A}]=\sum_i p_i\log_2{p_i},
+\]
+which allows us to define the general Von-Neumann entropy as
+\[
+S_A=-\mathrm{Tr}[\bm{\rho}_A\log_2{\bm{\rho}_A}].
+\]
+Performing a unitary transformation gives the expression we know from classical information theory.
+\end{frame}
+
+%% ============================================================
+\section{Entanglement entropy in code}
+%% ============================================================
+
+\begin{frame}[fragile]{Pure-Python code: the partial trace}
+Goal: compute $\rho_A=\mathrm{Tr}_B(\rho_{AB})$ and
+\[
+S(\rho_A)=-\mathrm{Tr}(\rho_A\log_2\rho_A)
+= -\sum_{i=1}^{2}\lambda_i\log_2\lambda_i,
+\]
+where $\{\lambda_i\}$ are the eigenvalues of the $2\times2$ matrix $\rho_A$. We use the standard Python libraries only, with lists for vectors and matrices.
+\begin{lstlisting}
+def outer(v):
+    """Outer product |v><v| for a statevector v (a list of length 4)."""
+    n = len(v)
+    return [[v[i] * v[j].conjugate() for j in range(n)] for i in range(n)]
+
+def partial_trace_B(rho):
+    """Partial trace over qubit B of a two-qubit density matrix rho (4 x 4).
+    Basis ordering |00>, |01>, |10>, |11>: the state |a b> has the index 2a + b."""
+    rhoA = [[0j, 0j], [0j, 0j]]
+    for a in (0, 1):
+        for c in (0, 1):
+            for b in (0, 1):
+                rhoA[a][c] += rho[2 * a + b][2 * c + b]
+    return rhoA
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Pure-Python code: eigenvalues and the von Neumann entropy}
+For a $2\times 2$ density matrix the eigenvalues can be computed analytically.
+\begin{lstlisting}
+def eigvals_2x2(M):
+    """Eigenvalues of a 2 x 2 matrix [[a, b], [c, d]] from the quadratic formula."""
+    a, b = M[0]
+    c, d = M[1]
+    tr = a + d
+    det = a * d - b * c
+    root = cmath.sqrt(tr * tr - 4 * det)
+    # for density matrices these are real (up to tiny imaginary parts)
+    return [(0.5 * (tr + root)).real, (0.5 * (tr - root)).real]
+
+def von_neumann_entropy(rhoA, eps=1e-15):
+    """S(rhoA) = -Tr(rhoA log2 rhoA) for a 2 x 2 density matrix."""
+    S = 0.0
+    for lam in eigvals_2x2(rhoA):
+        if lam > eps:          # 0 log 0 = 0; also clips small negative rounding errors
+            S -= lam * math.log2(lam)
+    return S
+
+inv_sqrt2 = 1.0 / math.sqrt(2.0)
+phi_plus = [inv_sqrt2, 0j, 0j, inv_sqrt2]     # the Bell state (|00> + |11>)/sqrt(2)
+rhoA = partial_trace_B(outer(phi_plus))
+print("rhoA =", rhoA)                         # 1/2 on the diagonal, up to rounding
+print("eigenvalues:", eigvals_2x2(rhoA), " S(rhoA) =", von_neumann_entropy(rhoA))
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Pure-Python code: measurement on one qubit}
+We implement a projective measurement of qubit $A$ in the basis $\{\vert 0\rangle,\vert 1\rangle\}$.
+For a pure state vector $\vert \psi\rangle$, the outcome probabilities are
+\[
+p(k)=\langle \psi\vert P_k\vert \psi\rangle,\quad P_k=(\vert k\rangle\langle k\vert)\otimes I,
+\]
+and the post-measurement state is
+\[
+\vert \psi_k\rangle=\frac{P_k\vert \psi\rangle}{\sqrt{p(k)}}.
+\]
+On the next slide we compute $p(0)$, $p(1)$ and the conditional post-measurement state vectors.
+\end{frame}
+
+\begin{frame}[fragile]{Code (standard Python libraries only)}
+\begin{lstlisting}
+def measure_qubit_A_statevector(psi, outcome):
+    """Measure qubit A in the computational basis on a two-qubit statevector psi (length 4).
+    outcome = 0 or 1.  Returns (p, psi_post), with psi_post the normalized statevector."""
+    # the projector keeps the basis states with A = outcome: the indices 2*outcome + b
+    keep = [2 * outcome + 0, 2 * outcome + 1]
+    p = sum((psi[i].conjugate() * psi[i]).real for i in keep)
+    if p <= 0.0:
+        return 0.0, [0j, 0j, 0j, 0j]
+    norm = 1.0 / math.sqrt(p)
+    psi_post = [0j, 0j, 0j, 0j]
+    for i in keep:
+        psi_post[i] = psi[i] * norm
+    return p, psi_post
+
+psi = [inv_sqrt2, 0j, 0j, inv_sqrt2]          # |Phi+>
+p0, psi0 = measure_qubit_A_statevector(psi, 0)
+p1, psi1 = measure_qubit_A_statevector(psi, 1)
+print("p(0) =", round(p0, 12), "post state =", psi0)
+print("p(1) =", round(p1, 12), "post state =", psi1)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Build the Bell states and compute the entanglement entropy}
+We compute $\rho_A=\mathrm{Tr}_B(\rho_{AB})$ for the Bell states and evaluate $S(\rho_A)$.
+\begin{lstlisting}
+inv = 1 / math.sqrt(2)
+Phi_plus = [inv, 0j, 0j, inv]                 # Bell states as lists of length 4
+Phi_minus = [inv, 0j, 0j, -inv]
+Psi_plus = [0j, inv, inv, 0j]
+Psi_minus = [0j, inv, -inv, 0j]
+
+for name, psi in [("Phi+", Phi_plus), ("Phi-", Phi_minus),
+                  ("Psi+", Psi_plus), ("Psi-", Psi_minus)]:
+    rhoA = partial_trace_B(outer(psi))
+    lams = [round(lam, 12) for lam in eigvals_2x2(rhoA)]
+    print(name, "rhoA eigenvalues:", lams, "S(rhoA) =", von_neumann_entropy(rhoA))
+
+print(von_neumann_entropy([[0.5, 0.0], [0.0, 0.5]]))     # the maximally mixed state: 1 bit
+\end{lstlisting}
+Expected output: the eigenvalues $(1/2,1/2)$ and the entropy $1$ for all Bell states.
+\end{frame}
+
+\begin{frame}[fragile]{Partially entangled state $\cos\theta\vert 00\rangle+\sin\theta\vert 11\rangle$}
+This illustrates how the entanglement entropy varies continuously from $0$ to $1$.
+\begin{lstlisting}
+def psi_theta(theta):
+    return [math.cos(theta), 0j, 0j, math.sin(theta)]
+
+print("theta   S(rhoA)")
+for k in range(11):
+    theta = (math.pi / 2) * k / 10
+    rhoA = partial_trace_B(outer(psi_theta(theta)))
+    print(f"{theta:6.3f}  {von_neumann_entropy(rhoA):8.6f}")
+\end{lstlisting}
+Check: $S=0$ at $\theta=0$ and $\theta=\pi/2$, and $S=1$ at $\theta=\pi/4$.
+\end{frame}
+
+\begin{frame}[fragile]{Using NumPy}
+With NumPy the eigenvalues come from \texttt{eigvalsh}, for a density matrix of any dimension; the partial trace is \texttt{reduced\_A}.
+\begin{lstlisting}
+def vn_entropy(rho):
+    """Von Neumann entropy in bits from the eigenvalues of a Hermitian matrix."""
+    w = np.linalg.eigvalsh(rho)
+    w = w[w > 1e-15]
+    return float(-np.sum(w * np.log2(w)))
+
+rhoAB = rho_bell["Phi+"]
+print(round(vn_entropy(reduced_A(rhoAB)), 12), round(vn_entropy(rhoAB), 12))    # 1.0 0.0
+
+thetas = np.linspace(0, np.pi / 2, 101)
+S = []
+for theta in thetas:
+    psi = np.cos(theta) * ket00 + np.sin(theta) * ket11
+    S.append(vn_entropy(reduced_A(np.outer(psi, psi.conj()))))
+check = von_neumann_entropy(partial_trace_B(outer(psi_theta(thetas[20]))))
+assert np.isclose(S[20], check)               # the NumPy and the pure-Python codes agree
+\end{lstlisting}
+The entropy of the two-qubit state itself is zero, since the state is pure, while the entropy of its part is one bit.
+\end{frame}
+
+\begin{frame}[fragile]{Using NumPy: the entropy as function of $\theta$}
+\begin{lstlisting}
+fig, ax = plt.subplots(figsize=(4.4, 3.2))
+ax.plot(thetas / np.pi, S)
+ax.set_xlabel(r"$\theta/\pi$")
+ax.set_ylabel(r"$S(\rho_A)$ [bits]")
+fig.savefig("figures/entanglemententropy.png", dpi=150, bbox_inches="tight")
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Entanglement entropy of the partially entangled state}
+\begin{columns}
+\column{0.5\textwidth}
+The state $\cos\theta\vert 00\rangle+\sin\theta\vert 11\rangle$ is a pure state for every $\theta$, so that the entropy of the whole system is zero.
+\begin{itemize}
+  \item At $\theta=0$ and $\theta=\pi/2$ it is a product state and the reduced state of qubit $A$ is pure, $S(\rho_A)=0$
+  \item At $\theta=\pi/4$ it is the Bell state $\vert\Phi^+\rangle$ and the reduced state is maximally mixed, $S(\rho_A)=1$ bit
+  \item In between, the entropy of the part measures how entangled the two qubits are
+\end{itemize}
+The entropy of a part can thus be larger than the entropy of the whole, which is impossible for the classical Shannon entropy.
+\column{0.46\textwidth}
+\includegraphics[width=\textwidth]{figures/entanglemententropy.png}
+\end{columns}
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary of the third week}
+\begin{block}{What we did}
+\begin{itemize}
+  \item The Bell states form an orthonormal basis of two qubits; their density matrices are pure, $\rho^2=\rho$
+  \item The reduced density matrix $\rho_A=\mathrm{Tr}_B\,\rho_{AB}$ describes all measurements on qubit $A$
+  \item Shannon entropy $H(X)$ measures classical uncertainty
+  \item Von Neumann entropy $S(\rho)=-\mathrm{Tr}\left(\rho\log_2\rho\right)$ measures quantum mixedness
+  \item For a pure bipartite state, $S(\rho_A)$ quantifies \textbf{entanglement}
+  \item Bell states have the reduced density matrix $\rho_A=\bm{I}/2$ and the entanglement entropy $S=1$ bit
+\end{itemize}
+\end{block}
+\begin{block}{Next week, February 11}
+\begin{enumerate}
+  \item Summary of the entanglement discussions and the Schmidt decomposition
+  \item One- and two-qubit gates and circuits
+  \item Hamiltonians rewritten in terms of Pauli matrices, and getting started with the first project
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the third week, exercise session February 4}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--4 are theoretical: Bell states, entropies of a partially entangled state, measurement entropy and mutual information
+  \item Exercises 5 and 6 are computational: entropies in your own code, classical and quantum correlations
+\end{itemize}
+\end{block}
+The functions of the lecture (partial trace, measurement, von Neumann entropy) are a starting point for your own code.
+\end{frame}
+
+\begin{frame}{Exercise 1: The Bell states (theory)}
+\begin{enumerate}
+  \item Complete the proof that the four Bell states form an orthonormal basis: compute the inner products between the distinct Bell states that were left out in the lecture.
+  \item Show that the reduced density matrices of qubit $A$ and of qubit $B$ are equal to $\bm{I}/2$ for all four Bell states.
+  \item Compute $\mathrm{Tr}\rho_A^2$ and the von Neumann entropy $S(\rho_A)$, and compare with $\mathrm{Tr}\rho_{AB}^2$ and $S(\rho_{AB})$ of the two-qubit state.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: Partially entangled two-qubit state (theory)}
+Consider
+\[
+\vert\psi(\theta)\rangle=\cos\theta\,\vert 00\rangle+\sin\theta\,\vert 11\rangle,\qquad \theta\in[0,\pi/2].
+\]
+\begin{enumerate}
+  \item Compute $\rho_{AB}=\vert\psi(\theta)\rangle\langle\psi(\theta)\vert$.
+  \item Compute $\rho_A=\mathrm{Tr}_B(\rho_{AB})$.
+  \item Find the eigenvalues of $\rho_A$ and compute the von Neumann entropy $S(\rho_A)$, the second R\'enyi entropy $S_2(\rho_A)$ and the R\'enyi entropy $S_\alpha(\rho_A)$, defined by
+\[
+S_\alpha(\rho)=\frac{1}{1-\alpha}\log_2\mathrm{Tr}\left(\rho^{\alpha}\right),\qquad S_2(\rho)=-\log_2\mathrm{Tr}\left(\rho^2\right).
+\]
+  \item Identify the $\theta$ for which the entanglement is maximal.
+\end{enumerate}
+Hint: $\rho_A$ is diagonal in the basis $\{\vert 0\rangle,\vert 1\rangle\}$.
+\end{frame}
+
+\begin{frame}{Exercise 3: Measurement entropy versus state entropy (theory)}
+Let the single-qubit state be
+\[
+\rho = p\vert 0\rangle\langle 0\vert+(1-p)\vert 1\rangle\langle 1\vert,\qquad p\in[0,1].
+\]
+The measurement entropy $H_{\mathrm{meas}}$ is the Shannon entropy of the probabilities of the outcomes of a given measurement.
+\begin{enumerate}
+  \item Compute $S(\rho)$.
+  \item Compute the measurement entropy $H_{\mathrm{meas}}$ for a measurement in the $Z$ basis, $\{\vert 0\rangle,\vert 1\rangle\}$.
+  \item Compute $H_{\mathrm{meas}}$ for a measurement in the $X$ basis, $\vert \pm\rangle=(\vert 0\rangle\pm\vert 1\rangle)/\sqrt{2}$.
+\end{enumerate}
+Key point: $S(\rho)$ is independent of the basis, while $H_{\mathrm{meas}}$ depends on the measurement.
+\end{frame}
+
+\begin{frame}{Exercise 4: Mutual information for a classical mixture (theory)}
+Consider the two-qubit mixed state
+\[
+\rho_{AB}= \frac{1}{2}\vert 00\rangle\langle 00\vert+\frac{1}{2}\vert 11\rangle\langle 11\vert.
+\]
+\begin{enumerate}
+  \item Compute $\rho_A$ and $\rho_B$.
+  \item Compute $S(\rho_{AB})$, $S(\rho_A)$ and $S(\rho_B)$.
+  \item Compute the mutual information $I(A\!:\!B)=S(\rho_A)+S(\rho_B)-S(\rho_{AB})$.
+  \item Compare with a Bell state, for which $I(A\!:\!B)=2$. Which of the two states has correlations that are purely classical?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: Entropies in your own code (computation)}
+\begin{enumerate}
+  \item Write functions which return the von Neumann entropy and the R\'enyi entropy $S_\alpha$ of a density matrix of any dimension from its eigenvalues. Test them on the maximally mixed state $\bm{I}/d$, for which all of them are equal to $\log_2 d$.
+  \item For the state $\vert\psi(\theta)\rangle$ of exercise 2, compute $\rho_A$ with your own partial trace and plot $S(\rho_A)$, $S_2(\rho_A)$ and $S_\alpha(\rho_A)$ for $\alpha=1/2$ and $\alpha=3$ as functions of $\theta$. Compare with your results from exercise 2. What happens when $\alpha\to 1$?
+  \item For the state $\rho$ of exercise 3 with $p=0.9$, compute the measurement entropy for a measurement in the basis
+\[
+\vert +_\varphi\rangle=\cos{(\varphi/2)}\vert 0\rangle+\sin{(\varphi/2)}\vert 1\rangle,\qquad
+\vert -_\varphi\rangle=-\sin{(\varphi/2)}\vert 0\rangle+\cos{(\varphi/2)}\vert 1\rangle,
+\]
+and plot it as function of $\varphi\in[0,\pi]$ together with $S(\rho)$. For which $\varphi$ are the two equal?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 6: Classical and quantum correlations (computation)}
+Consider the family of two-qubit states
+\[
+\rho(p)=p\,\vert\Phi^+\rangle\langle\Phi^+\vert+(1-p)\,\frac{1}{2}\left(\vert 00\rangle\langle 00\vert+\vert 11\rangle\langle 11\vert\right),\qquad 0\le p\le 1,
+\]
+which interpolates between the classical mixture of exercise 4 and a Bell state.
+\begin{enumerate}
+  \item Write functions for the partial traces over qubit $A$ and over qubit $B$ and for the mutual information $I(A\!:\!B)$. Check your results from exercise 4 and the value for the Bell states.
+  \item Compute and plot $S(\rho(p))$ and $I(A\!:\!B)$ as functions of $p$.
+  \item Simulate $1000$ measurements of both qubits in the computational basis for $p=0$ and for $p=1$. How often do the two qubits give the same outcome?
+  \item Apply a Hadamard gate to each qubit before the measurement, $\rho\to(H\otimes H)\rho(H\otimes H)$, which amounts to a measurement of both qubits in the $X$ basis, and repeat. What is the difference between $p=0$ and $p=1$ now?
+\end{enumerate}
+Qiskit's \texttt{entropy}, \texttt{mutual\_information} and \texttt{partial\_trace}, from \texttt{qiskit.quantum\_info}, can be used to check your results.
+\end{frame}
+
+\begin{frame}{References}
+\begin{itemize}
+  \item S. Olivares, \emph{A Student's Guide to Quantum Computing} (Springer, 2025), \url{https://link.springer.com/book/10.1007/978-3-031-83361-8}
+  \item W. Scherer, \emph{Mathematics of Quantum Computing} (Springer, 2019), \url{https://link.springer.com/book/10.1007/978-3-030-12358-1}
+  \item R. Hundt, \emph{Quantum Computing for Programmers} (Cambridge University Press, 2022)
+  \item M. A. Nielsen and I. L. Chuang, \emph{Quantum Computation and Quantum Information} (Cambridge University Press, 2010), chapters 2 and 11
+  \item C. E. Shannon, A mathematical theory of communication, Bell Syst. Tech. J. \textbf{27}, 379 (1948)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapter 2
+\end{itemize}
+\end{frame}
+
+\end{document}

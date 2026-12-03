@@ -1,0 +1,1205 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 5, Thursday February 18, 2027
+%%  The variational quantum eigensolver: measurements, gradients and two small matrices
+%%  Sources: doc/src/week5/week5.do.txt, doc/src/week6/week6.do.txt and
+%%  doc/src/week7/Latexfiles/measurenotes.tex (2026) of the course repository, and chapter 6
+%%  and Appendix A.5 of the lecture notes.  The notebook week5.ipynb is generated from this
+%%  file with ../beamer_to_notebook.py; edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 5: The variational quantum eigensolver]{The Variational Quantum Eigensolver}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{February 18, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item closed the discussion of entanglement with the Schmidt decomposition
+  \item set up the one-qubit gates (Pauli, Hadamard, phase gates and the rotations $R_x$, $R_y$, $R_z$) and the two-qubit gates (controlled gates, CNOT, SWAP)
+  \item showed that the $4^n$ Pauli strings form a basis for all $2^n\times 2^n$ matrices, with the coefficients $h_{\bm{P}}=\mathrm{Tr}[\bm{P}\mathcal{H}]/2^n$
+  \item rewrote a $2\times 2$ and a $4\times 4$ Hamiltonian matrix in terms of Pauli strings
+\end{enumerate}
+\end{block}
+Today we use the two Hamiltonians as the first examples for the variational quantum eigensolver. We ask how a quantum computer finds their lowest eigenvalues, with circuits and measurements only.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday February 18, 10.15--12}
+\begin{enumerate}
+  \item The variational quantum eigensolver (VQE): variational principle, ansatz and the basic steps
+  \item Measurements of Pauli strings in the computational basis, and why we measure all qubits
+  \item The VQE for the $2\times 2$ matrix: circuits, energy and measurements with shots
+  \item Gradients: the parameter-shift rule and gradient descent
+  \item The VQE for the $4\times 4$ matrix: an entangling ansatz and its measurement circuits
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday February 18, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): three theoretical and three computational exercises on the VQE for the two matrices. They are parts of the first project
+  \item Run the notebook of the week, \texttt{week5.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{Weeks 5, 6 and 7: the VQE and its family of methods}
+Today the VQE for two small matrices; next week the Lipkin model and the adaptive VQE (ADAPT-VQE); in week 7 the pairing model. The material of these three weeks enters the first midterm.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Textbooks and articles}
+\begin{itemize}
+  \item Hundt, Quantum Computing for Programmers, section 6.11 on the VQE. Note that its solution of the two-qubit system measures on one qubit only, which is not the present standard; see the discussion in this lecture
+  \item Tilly et al., The Variational Quantum Eigensolver: a review of methods and best practices, \href{https://www.sciencedirect.com/science/article/pii/S0370157322003118}{Physics Reports \textbf{986}, 1 (2022)}
+  \item Schuld et al., Evaluating analytic gradients on quantum hardware, \href{https://journals.aps.org/pra/abstract/10.1103/PhysRevA.99.032331}{Physical Review A \textbf{99}, 032331 (2019)}
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 6, Sections 6.1--6.3 (variational principle and ansatz), 6.4 (measuring the energy, with 6.4.1 on shot noise and 6.4.2 on why single-qubit statistics do not determine the energy), 6.5.1 (parameter-shift rule), 6.5.3 (optimizers) and 6.6 (two small Hamiltonians)
+  \item Section 3.8.4 (measuring a Pauli sum) and Appendix A.5 (the two matrices of today with our own code, Qiskit and the QDK)
+  \item Programs: \texttt{vqe.py}, \texttt{vqe\_measurement.py}, \texttt{gradients.py} and \texttt{own\_basics.py}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Reminder: two Hamiltonians as Pauli strings}
+%% ============================================================
+
+\begin{frame}{The two Hamiltonians of last week}
+Both Hamiltonians have the form $\mathcal{H}=\mathcal{H}_0+\lambda\mathcal{H}_I$ with $\lambda\in[0,1]$.
+\begin{block}{One qubit}
+With $E_1=0$, $E_2=4$, $V_{11}=-V_{22}=3$ and $V_{12}=V_{21}=0.2$,
+\[
+\mathcal{H}=\begin{bmatrix} E_1+\lambda V_{11} & \lambda V_{12}\\ \lambda V_{21} & E_2+\lambda V_{22}\end{bmatrix}
+=2\bm{I}+\left(3\lambda-2\right)\bm{Z}+0.2\lambda\bm{X},
+\]
+with the lowest eigenvalue $0.980196$ at $\lambda=1$.
+\end{block}
+\begin{block}{Two qubits}
+With $\epsilon=(0,2.5,6.5,7)$ on the diagonal, $H_x=2$ and $H_z=3$,
+\[
+\mathcal{H} = 4\,\bm{II} - 2.75\,\bm{ZI} - 0.75\,\bm{IZ} + \left(3\lambda-0.5\right)\bm{ZZ} + 2\lambda\,\bm{XX},
+\]
+with the lowest eigenvalue $-1.328427$ at $\lambda=1$, in an entangled state.
+\end{block}
+A string like $\bm{ZI}$ is the tensor product $\bm{Z}\otimes\bm{I}$, with qubit $0$ to the left.
+\end{frame}
+
+\begin{frame}[fragile]{Code: states and gates}
+\begin{lstlisting}
+import functools
+import itertools
+import os
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.set_printoptions(precision=6, suppress=True)
+os.makedirs("figures", exist_ok=True)
+rng = np.random.default_rng(2027)
+ket0 = np.array([1, 0], dtype=complex)
+ket1 = np.array([0, 1], dtype=complex)
+ket00, ket01 = np.kron(ket0, ket0), np.kron(ket0, ket1)
+ket10, ket11 = np.kron(ket1, ket0), np.kron(ket1, ket1)
+I2 = np.eye(2, dtype=complex)
+X = np.array([[0, 1], [1, 0]], dtype=complex)
+Y = np.array([[0, -1j], [1j, 0]])
+Z = np.array([[1, 0], [0, -1]], dtype=complex)
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)     # the Hadamard matrix
+S = np.array([[1, 0], [0, 1j]])                                 # the phase matrix
+CNOT = np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0]], dtype=complex)
+
+def ry(theta):
+    return np.cos(theta / 2) * I2 - 1j * np.sin(theta / 2) * Y
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: Pauli strings}
+\begin{lstlisting}
+PAULI = {"I": I2, "X": X, "Y": Y, "Z": Z}
+
+@functools.lru_cache(maxsize=None)
+def pauli_matrix(label):
+    """Matrix of a Pauli string such as 'ZI'; the leftmost letter acts on qubit 0."""
+    P = np.eye(1, dtype=complex)
+    for letter in label:
+        P = np.kron(P, PAULI[letter])
+    return P
+
+def pauli_decompose(A, tol=1e-12):
+    """The real coefficients h_P = Tr(P A)/2^n of a Hermitian 2^n x 2^n matrix."""
+    n = int(round(np.log2(A.shape[0])))
+    terms = {}
+    for letters in itertools.product("IXYZ", repeat=n):
+        label = "".join(letters)
+        h = np.trace(pauli_matrix(label) @ A).real / 2**n
+        if abs(h) > tol:
+            terms[label] = float(h)
+    return terms
+
+def expectation(psi, terms):
+    """The energy sum_P h_P <psi|P|psi> from the expectation values of the Pauli strings."""
+    return sum(h * np.vdot(psi, pauli_matrix(P) @ psi).real for P, h in terms.items())
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the two Hamiltonians}
+\begin{lstlisting}
+def hamiltonian_2x2(lam, E1=0.0, E2=4.0, V11=3.0, V22=-3.0, V12=0.2):
+    return (np.diag([E1, E2]) + lam * np.array([[V11, V12], [V12, V22]])).astype(complex)
+
+def hamiltonian_4x4(lam, eps=(0.0, 2.5, 6.5, 7.0), Hx=2.0, Hz=3.0):
+    return np.diag(eps).astype(complex) + lam * (Hx * np.kron(X, X) + Hz * np.kron(Z, Z))
+
+Ham2, Ham4 = hamiltonian_2x2(1.0), hamiltonian_4x4(1.0)
+terms2, terms4 = pauli_decompose(Ham2), pauli_decompose(Ham4)
+exact2, exact4 = np.linalg.eigvalsh(Ham2), np.linalg.eigvalsh(Ham4)
+hI, hZ, hX = terms2["I"], terms2["Z"], terms2["X"]
+print(terms2, exact2[0])       # {'I': 2.0, 'X': 0.2, 'Z': 1.0} 0.980196
+print(terms4, exact4[0])       # five strings, lowest eigenvalue -1.328427
+
+def entanglement_entropy(psi):
+    """Entanglement entropy in bits of a two-qubit state, from its Schmidt coefficients."""
+    p = np.linalg.svd(np.asarray(psi).reshape(2, 2), compute_uv=False) ** 2
+    p = p[p > 1e-15]
+    return float(-np.sum(p * np.log2(p)) + 0.0)
+\end{lstlisting}
+These are the functions of last week. Every notebook of the course is self-contained and repeats the ingredients it needs.
+\end{frame}
+
+%% ============================================================
+\section{The variational quantum eigensolver}
+%% ============================================================
+
+\begin{frame}{The variational quantum eigensolver}
+A quantum computer of today has a limited number of qubits and can run only short circuits before noise takes over; this is the so-called NISQ era. Algorithms which find eigenvalues with long, coherent circuits have to wait for large,
+fault-tolerant quantum computers that likely won't exist in the near,
+but the far future.
+
+Therefore, a different algorithm for finding the eigenenergies of a
+quantum Hamiltonian was put forth in 2014 by Peruzzo and co-workers, called the variational
+quantum eigensolver, commonly referred to as
+VQE, see the review article of Tilly et al.\ in the readings. The algorithm is hybrid,
+meaning that it requires the use of both a quantum computer and a
+classical computer. It is also variational, meaning that it relies,
+ultimately, on solving an optimization problem by varying parameters. The variational quantum
+eigensolver is based on the variational principle.
+\begin{block}{Division of labour}
+The quantum computer prepares a state with a short circuit and measures it. The classical computer adds up the energy and decides which circuit to run next.
+\end{block}
+\end{frame}
+
+\begin{frame}{Rayleigh-Ritz variational principle}
+Our starting point is the Rayleigh-Ritz variational principle, which states
+that for a given Hamiltonian $\mathcal{H}$, the expectation value of a trial
+state or just ansatz $\vert \psi \rangle$ is bounded from below by the
+ground state energy $E_0$,
+\[
+    \frac{\langle \psi \vert \mathcal{H}\vert \psi \rangle}{\langle \psi \vert \psi \rangle} \geq E_0.
+\]
+\begin{block}{The ansatz}
+The ansatz is typically chosen to be a parameterized superposition of
+basis states that can be varied to improve the energy estimate,
+$\vert \psi\rangle \equiv \vert \psi(\bm{\theta})\rangle$ where
+$\bm{\theta} = (\theta_1, \ldots, \theta_M)$ are the $M$
+optimization parameters.
+\end{block}
+On a quantum computer the ansatz is a circuit, $\vert \psi(\bm{\theta})\rangle=\bm{U}(\bm{\theta})\vert 00\dots 0\rangle$, with the parameters as the angles of rotation gates. The state is then normalized by construction.
+\end{frame}
+
+\begin{frame}{Expectation value of the Hamiltonian and the variational principle}
+The expectation value of a Hamiltonian $\mathcal{H}$ in a state
+$\vert\psi(\bm{\theta})\rangle$ parameterized by a set of angles $\bm{\theta}$ is
+always greater than or equal to the minimum eigenenergy $E_0$. To see
+this, let $\vert n\rangle$ be the eigenstates of $\mathcal{H}$, that is
+\[
+\mathcal{H}\vert n\rangle=E_n\vert n\rangle.
+\]
+We can then expand our state $\vert\psi(\bm{\theta})\rangle$ in terms of the eigenstates
+\[
+\vert\psi(\bm{\theta})\rangle=\sum_nc_n\vert n\rangle,
+\]
+and insert this in the expression for the expectation value (note that we drop the denominator in the Rayleigh-Ritz ratio since the state is normalized).
+\end{frame}
+
+\begin{frame}{Expanding in the eigenstates}
+We obtain
+\[
+\langle\psi(\bm{\theta})\vert \mathcal{H}\vert\psi(\bm{\theta})\rangle=\sum_{nm}c^*_mc_n\langle m\vert\mathcal{H}\vert n \rangle
+=\sum_{nm}c^*_mc_nE_n\langle m\vert n \rangle=\sum_{n}\vert c_n\vert^2E_n \geq E_0\sum_{n}\vert c_n\vert^2=E_0,
+\]
+which implies that we can minimize over the set of angles $\bm{\theta}$ and arrive at an upper bound for the ground state energy,
+\[
+\min_{\bm{\theta}} \ \langle\psi(\bm{\theta})\vert \mathcal{H}\vert \psi(\bm{\theta})\rangle\geq E_0.
+\]
+The minimum is equal to $E_0$ when the ground state is among the states the ansatz can produce. This is the case for the two examples of today. In general, the quality of the ansatz decides how close to $E_0$ we get.
+\end{frame}
+
+\begin{frame}{Basic steps of the VQE algorithm}
+Using this fact, the VQE algorithm can be broken down into the following steps
+\begin{enumerate}
+  \item Prepare the variational state $\vert\psi(\bm{\theta})\rangle$ on a quantum computer.
+  \item Measure this circuit in various bases and send these measurements to a classical computer.
+  \item The classical computer post-processes the measurement data to compute the expectation value $\langle\psi(\bm{\theta})\vert \mathcal{H}\vert \psi(\bm{\theta})\rangle$.
+  \item The classical computer varies the parameters $\bm{\theta}$ according to a classical minimization algorithm and sends them back to the quantum computer which runs step 1 again.
+\end{enumerate}
+This loop continues until the classical optimization algorithm
+terminates, which results in a set of angles $\bm{\theta}_{\mathrm{min}}$ that
+characterize the ground state $\vert\psi(\bm{\theta}_{\mathrm{min}})\rangle$ and
+an estimate for the ground state energy
+$\langle\psi(\bm{\theta}_{\mathrm{min}})\vert\mathcal{H}\vert\psi(\bm{\theta}_{\mathrm{min}})\rangle$.
+\end{frame}
+
+\begin{frame}{VQE overview}
+\begin{center}
+\includegraphics[width=0.76\textwidth]{figures/vqe.png}
+\end{center}
+\footnotesize
+Figure from Tilly et al., Physics Reports \textbf{986}, 1 (2022). Today we go through all the boxes, from (1a) to (3), with our two small matrices.
+\end{frame}
+
+\begin{frame}{Rotations}
+To have any flexibility in the
+ansatz $\vert \psi\rangle$, we need to allow for a given parametrization. The most
+common approach is to employ the so-called rotation operations given by $R_x$, $R_z$ and $R_y$, where we apply chained
+operations of rotating around the various axes by $\bm{\theta} =
+(\theta_1,\ldots,\theta_M)$ of the Bloch sphere and CNOT operations.
+
+Applications of say the $y$-rotation
+specifically ensure that our coefficients always remain real, which
+often is satisfactory when dealing with many-body systems.
+
+For the real and symmetric matrices of today rotations about the $y$-axis are sufficient: one rotation for the one-qubit Hamiltonian, and four rotations and one CNOT gate for the two-qubit Hamiltonian.
+\end{frame}
+
+\begin{frame}{Ansatzes for one qubit}
+Every possible one-qubit state $\vert \psi \rangle$ can, up to a global phase, be presented as a vector
+\[
+\vert \psi \rangle = \begin{bmatrix}
+\cos{\left( \theta/2 \right)}\\
+e^{i \varphi} \sin{\left( \theta/2 \right)}
+\end{bmatrix},
+\]
+where the numbers $\theta$ and $\varphi$ define a point on the unit
+three-dimensional sphere, the so-called Bloch sphere.
+For a general one-qubit Hamiltonian, a \emph{good} quantum state preparation
+circuit should be able to generate all possible states on the Bloch
+sphere.
+
+Before quantum state preparation, our qubit is in the $\vert 0\rangle$ state.
+This corresponds to the vertical position of
+the vector in the Bloch sphere. In order to generate any possible
+$\vert \psi \rangle$ we can apply $R_x(\theta)$ and $R_y(\phi)$
+gates on the $\vert 0 \rangle$ initial state
+\[
+R_y(\phi)R_x(\theta) \vert 0 \rangle = \vert \psi\rangle.
+\]
+These two gates with their parameters $\theta$ and $\phi$ generate
+for us the trial (ansatz) states. The two parameters are in
+control of the classical computer and its optimization algorithm.
+\end{frame}
+
+%% ============================================================
+\section{Measurements: why we measure all qubits}
+%% ============================================================
+
+\begin{frame}{Measurements and more}
+After the ansatz has been constructed, the Hamiltonian must
+be applied. The Hamiltonian must be written in terms of
+Pauli strings in order to perform measurements properly.
+To obtain the expectation value
+of the ground state energy, one can measure the expectation value of
+each Pauli string,
+\[
+    E(\bm{\theta}) = \sum_i w_i\langle \psi(\bm{\theta})\vert \bm{P}_i \vert \psi(\bm{\theta})\rangle \equiv \sum_i w_i f_i,
+\]
+where $f_i$ is the expectation value of the Pauli string $i$ and the weights $w_i$ are the coefficients $h_{\bm{P}}$ we found above.
+
+This is estimated statistically by considering measurements in the
+appropriate basis of the operator in the Pauli string.
+For a string that acts on one qubit, with $N_0$ and $N_1$ as the number of $0$ and $1$ measurements respectively, we can estimate $f_i$ since
+\[
+    f_i = \lim_{N \to \infty} \frac{N_0 - N_1}{N},
+\]
+where $N$ is the number of shots (measurements). The outcome $0$ belongs to the eigenvalue $+1$ of $\bm{Z}$ and the outcome $1$ to the eigenvalue $-1$.
+\end{frame}
+
+\begin{frame}{Expectation values and a change of basis}
+To execute the second step of VQE, we need to understand how
+expectation values of operators can be estimated via quantum computers
+by post-processing measurements of quantum circuits in different
+basis sets. To rotate bases, one uses the basis rotator $\bm{R}_\sigma$ which is
+defined for each Pauli gate $\sigma$ by $\sigma=\bm{R}_{\sigma}^{\dagger}\bm{Z}\bm{R}_{\sigma}$ (using the Hadamard gate $\bm{H}$ and the phase gate $\bm{S}$):
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Pauli matrix & Relation & Gates before the measurement \\
+\midrule
+$\bm{Z}$ & $\bm{Z}=\bm{I}\bm{Z}\bm{I}$ & none, $\bm{R}_\sigma=\bm{I}$ \\
+$\bm{X}$ & $\bm{X}=\bm{H}\bm{Z}\bm{H}$ & a Hadamard gate, $\bm{R}_\sigma=\bm{H}$ \\
+$\bm{Y}$ & $\bm{Y}=\bm{S}\bm{H}\bm{Z}\bm{H}\bm{S}^{\dagger}$ & $\bm{S}^{\dagger}$ followed by a Hadamard gate, $\bm{R}_\sigma=\bm{H}\bm{S}^{\dagger}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The expectation value becomes that of $\bm{Z}$ in the rotated state,
+\[
+\langle\psi\vert\sigma\vert\psi\rangle=\langle\psi\vert\bm{R}_{\sigma}^{\dagger}\bm{Z}\bm{R}_{\sigma}\vert\psi\rangle=\langle\psi'\vert\bm{Z}\vert\psi'\rangle,\qquad \vert\psi'\rangle=\bm{R}_{\sigma}\vert\psi\rangle.
+\]
+\end{frame}
+
+\begin{frame}{Three circuits for one qubit}
+The meter always reads the computational basis. The observable is selected by the gates in front of it.
+\begin{columns}
+\column{0.3\textwidth}
+\begin{center}
+Measure $\bm{Z}$\\[2mm]
+\begin{quantikz}
+\lstick{$\vert\psi\rangle$} & \meter{}
+\end{quantikz}
+\end{center}
+\column{0.3\textwidth}
+\begin{center}
+Measure $\bm{X}$\\[2mm]
+\begin{quantikz}
+\lstick{$\vert\psi\rangle$} & \gate{H} & \meter{}
+\end{quantikz}
+\end{center}
+\column{0.38\textwidth}
+\begin{center}
+Measure $\bm{Y}$\\[2mm]
+\begin{quantikz}
+\lstick{$\vert\psi\rangle$} & \gate{S^{\dagger}} & \gate{H} & \meter{}
+\end{quantikz}
+\end{center}
+\end{columns}
+\medskip
+\begin{itemize}
+  \item $\bm{Z}$-measurement: direct measurement
+  \item $\bm{X}$-measurement: apply a Hadamard gate $\bm{H}$, then measure $\bm{Z}$
+  \item $\bm{Y}$-measurement: apply $\bm{S}^{\dagger}$ and then $\bm{H}$, then measure $\bm{Z}$
+\end{itemize}
+A shot gives a bit $b$ and contributes the eigenvalue $(-1)^b$. The mean value over $N$ shots, $(N_0-N_1)/N$, estimates the expectation value. Every shot needs a new preparation of the state, since the measurement destroys it.
+\end{frame}
+
+\begin{frame}{Measuring strings on several qubits}
+For a string on several qubits every qubit gets its own rotation, and \textbf{all qubits are measured in the same shot}. A shot gives one bit $b_q$ per qubit and contributes the product of the signs $(-1)^{b_q}$ of the qubits on which the string acts with a Pauli matrix. For our two-qubit Hamiltonian this gives two circuits:
+\begin{columns}
+\column{0.48\textwidth}
+\begin{center}
+\begin{quantikz}
+\lstick{$\vert 0\rangle$} & \gate[2]{\bm{U}(\bm{\theta})} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \meter{}
+\end{quantikz}
+\end{center}
+$\bm{ZI}$, $\bm{IZ}$, $\bm{ZZ}$: $(-1)^{b_0}$, $(-1)^{b_1}$, $(-1)^{b_0+b_1}$, same shots.
+\column{0.48\textwidth}
+\begin{center}
+\begin{quantikz}
+\lstick{$\vert 0\rangle$} & \gate[2]{\bm{U}(\bm{\theta})} & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \gate{H} & \meter{}
+\end{quantikz}
+\end{center}
+$\bm{XX}$: $(-1)^{b_0+b_1}$ after the Hadamard gates.
+\end{columns}
+\medskip
+The products are formed \emph{shot by shot} and then averaged,
+\[
+\langle\bm{Z}\otimes\bm{Z}\rangle\approx\frac{1}{N}\sum_{s=1}^{N}(-1)^{b_0^{(s)}+b_1^{(s)}}.
+\]
+\end{frame}
+
+\begin{frame}{Can we get away with less?}
+Reading out all qubits gives in particular the statistics of every single qubit, $\langle\bm{Z}_0\rangle$ and $\langle\bm{Z}_1\rangle$. It is tempting to measure the qubits one at a time, or to keep only these mean values, and to build a two-qubit term as a product,
+\[
+\langle\bm{Z}_0\bm{Z}_1\rangle\stackrel{?}{=}\langle\bm{Z}_0\rangle\langle\bm{Z}_1\rangle.
+\]
+\begin{block}{This is wrong}
+The equality holds for product states only. For an entangled state it fails, also with exact statistics: more shots cannot restore a correlation which was thrown away.
+\end{block}
+The single-qubit statistics are the content of the reduced density matrices $\rho_0=\mathrm{Tr}_1\rho$ and $\rho_1=\mathrm{Tr}_0\rho$ of week 3. The partial trace discards the correlations between the qubits, and the correlations are what the interaction terms of a Hamiltonian measure. We met this last week: in the ground state of the two-qubit Hamiltonian $\langle\bm{Z}\otimes\bm{Z}\rangle=-1$, while $\langle\bm{Z}\otimes\bm{I}\rangle\langle\bm{I}\otimes\bm{Z}\rangle=-0.5$.
+\end{frame}
+
+\begin{frame}{Single-qubit statistics do not determine the energy}
+\begin{block}{Theorem}
+There are two-qubit states $\rho$ and $\rho'$ with identical single-qubit reduced density matrices and an observable $\mathcal{H}$ with $\mathrm{Tr}[\rho\mathcal{H}]\ne\mathrm{Tr}[\rho'\mathcal{H}]$. The expectation value of $\mathcal{H}$ is therefore not a function of the single-qubit measurement statistics.
+\end{block}
+\textbf{Proof.} Take $\mathcal{H}=\bm{Z}\otimes\bm{Z}$ and the two Bell states
+\[
+\vert\Phi^+\rangle=\frac{1}{\sqrt{2}}\left(\vert 00\rangle+\vert 11\rangle\right),\qquad
+\vert\Psi^+\rangle=\frac{1}{\sqrt{2}}\left(\vert 01\rangle+\vert 10\rangle\right).
+\]
+Both have the maximally mixed reduced density matrices $\rho_0=\rho_1=\bm{I}/2$, so that \emph{every} single-qubit observable, $\bm{X}$, $\bm{Y}$ and $\bm{Z}$ on either qubit, has the same expectation value, zero, in the two states. Yet
+\[
+\langle\Phi^+\vert\bm{Z}\otimes\bm{Z}\vert\Phi^+\rangle=+1,\qquad \langle\Psi^+\vert\bm{Z}\otimes\bm{Z}\vert\Psi^+\rangle=-1.
+\]
+The two states differ only in how the outcomes of the two qubits go together in the same shot: always equal for $\vert\Phi^+\rangle$, always opposite for $\vert\Psi^+\rangle$.
+\end{frame}
+
+\begin{frame}{What it does to a VQE calculation}
+Take $\mathcal{H}=\bm{Z}\otimes\bm{Z}$ and the one-parameter family of states
+\[
+\vert\psi(\theta)\rangle=\cos\theta\,\vert 00\rangle+\sin\theta\,\vert 11\rangle .
+\]
+Every state has $\langle\bm{Z}_0\bm{Z}_1\rangle=1$, since both basis states have even parity. The true energy landscape is flat, $E_{\mathrm{true}}(\theta)=1$. The single-qubit mean values are $\langle\bm{Z}_0\rangle=\langle\bm{Z}_1\rangle=\cos^2\theta-\sin^2\theta=\cos 2\theta$, and the product gives
+\[
+E_{\mathrm{naive}}(\theta)=\cos^2 2\theta,
+\]
+an oscillating function with minima at $\theta=\pi/4$ and $3\pi/4$, where it reports $0$ for a quantity whose value is $1$.
+\begin{block}{The optimizer is misled}
+The error $1-\cos^2 2\theta=\sin^2 2\theta$ is largest for the Bell states, which sit at the bottom of the false minima. An optimizer which is given this landscape is driven towards the states for which the readout is at its worst, while every number it sees says that the calculation is going well.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: joint outcomes against single-qubit statistics}
+\begin{lstlisting}
+def mean(psi, label):
+    return np.vdot(psi, pauli_matrix(label) @ psi).real
+
+phi_plus, psi_plus = (ket00 + ket11) / np.sqrt(2), (ket01 + ket10) / np.sqrt(2)
+for label in ("XI", "YI", "ZI", "IX", "IY", "IZ"):        # single-qubit mean values vanish
+    assert np.isclose(mean(phi_plus, label), 0) and np.isclose(mean(psi_plus, label), 0)
+print(mean(phi_plus, "ZZ"), mean(psi_plus, "ZZ"))         # 1.0 -1.0
+
+thetas = np.linspace(0, np.pi, 181)
+family = [np.cos(t) * ket00 + np.sin(t) * ket11 for t in thetas]
+E_true = np.array([mean(psi, "ZZ") for psi in family])
+E_naive = np.array([mean(psi, "ZI") * mean(psi, "IZ") for psi in family])
+assert np.allclose(E_true, 1.0) and np.allclose(E_naive, np.cos(2 * thetas) ** 2)
+
+fig, ax = plt.subplots(figsize=(5.4, 3.0))
+ax.plot(thetas, E_true, label=r"$\langle Z_0Z_1\rangle$, joint")
+ax.plot(thetas, E_naive, "--", label=r"$\langle Z_0\rangle\langle Z_1\rangle$, single")
+ax.set_xlabel(r"$\theta$")
+ax.set_ylabel("Energy")
+ax.legend()
+fig.savefig("figures/marginals.png", dpi=150, bbox_inches="tight")
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The true and the false energy landscape}
+\begin{columns}
+\column{0.52\textwidth}
+\includegraphics[width=\textwidth]{figures/marginals.png}
+\column{0.46\textwidth}
+The energy of $\mathcal{H}=\bm{Z}\otimes\bm{Z}$ in the states $\cos\theta\vert 00\rangle+\sin\theta\vert 11\rangle$.
+\begin{itemize}
+  \item Full line: the outcomes of the two qubits are multiplied shot by shot and then averaged. This is the energy
+  \item Dashed line: the two qubits are averaged separately and the mean values are multiplied. The minima at $\pi/4$ and $3\pi/4$ do not exist
+\end{itemize}
+The two curves agree for the product states at $\theta=0$, $\pi/2$ and $\pi$ only.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Measuring one qubit after a transformation}
+There is a correct way of measuring one qubit only. For every string $\bm{P}$ there is a unitary $\bm{U}_{\bm{P}}$ with $\bm{P}=\bm{U}_{\bm{P}}^{\dagger}\left(\bm{Z}\otimes\bm{I}\right)\bm{U}_{\bm{P}}$, for example
+\[
+\bm{I}\otimes\bm{Z}=\mathrm{SWAP}\left(\bm{Z}\otimes\bm{I}\right)\mathrm{SWAP},\qquad
+\bm{Z}\otimes\bm{Z}=\mathrm{CNOT}_{10}\left(\bm{Z}\otimes\bm{I}\right)\mathrm{CNOT}_{10},
+\]
+with the second qubit as control in $\mathrm{CNOT}_{10}$. Applying $\bm{U}_{\bm{P}}$ after the ansatz and measuring the first qubit gives $\langle\bm{P}\rangle$, the approach of Hundt's section 6.11.
+\begin{center}
+\begin{quantikz}
+\lstick{$\vert 0\rangle$} & \gate[2]{\bm{U}(\bm{\theta})} & \targ{} & \meter{} \\
+\lstick{$\vert 0\rangle$} & & \ctrl{-1} & \qw
+\end{quantikz}
+\end{center}
+The entangling gate writes the parity of the two qubits into the first one. The price is
+\begin{itemize}
+  \item extra two-qubit gates, the noisiest operations of present devices, before the readout
+  \item one circuit for every string, since the shots cannot be shared between strings
+  \item one bit per shot, with nothing left to test the state with
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Why we measure all qubits}
+\begin{block}{The standard of today: rotate every qubit, read out all qubits, keep the bit strings}
+\begin{enumerate}
+  \item \textbf{Correlations.} The expectation value of a string on several qubits is a correlation between them. It needs the outcomes of all its qubits from the \emph{same} preparation, multiplied shot by shot
+  \item \textbf{No shortcut through single qubits.} Mean values of single qubits are blind to entanglement. Products of them give the energy of a product state, and a VQE calculation based on them converges with confidence to a wrong answer
+  \item \textbf{Cheap circuits.} Only single-qubit gates are added before the readout, no entangling gates
+  \item \textbf{Shared shots.} All strings which need the same rotations are obtained from the same bit strings: two circuits for the five strings of our two-qubit Hamiltonian, three circuits for the sixteen strings of the Lipkin model next week
+  \item \textbf{More information.} The full bit strings allow tests of symmetries, like parity and particle number, shot by shot, and give the covariances needed for error estimates
+\end{enumerate}
+\end{block}
+A qubit on which a string has the identity is simply left out of the product of signs of that string. For one qubit, the $2\times 2$ matrix, all qubits means the one we have.
+\end{frame}
+
+\begin{frame}{Collecting data}
+Each Pauli string requires its own circuit, where multiple measurements
+of each string are required (strings which are measured in the same basis can share a circuit, see below). Adding the results together with the
+corresponding weights, the ground state energy can be estimated. To
+optimize with respect to $\bm{\theta}$, a classical optimizer is
+applied.
+\begin{block}{The statistical error}
+With a finite number of shots $N$ the estimate of $f_i$ is a mean value of numbers $\pm 1$, with the statistical error
+\[
+\Delta f_i=\sqrt{\frac{1-f_i^2}{N}}\le\frac{1}{\sqrt{N}}.
+\]
+The error of the energy is then of the order of the weights $w_i$ divided by $\sqrt{N}$. One more digit costs a hundred times more shots.
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{The VQE for the one-qubit Hamiltonian}
+%% ============================================================
+
+\begin{frame}{The VQE for the one-qubit Hamiltonian}
+Our Hamiltonian is $\mathcal{H}=h_I\bm{I}+h_Z\bm{Z}+h_X\bm{X}$, with $h_I=2$, $h_Z=1$ and $h_X=0.2$ at $\lambda=1$. Since the matrix is real, one rotation about the $y$-axis is sufficient,
+\[
+\vert\psi(\theta)\rangle=R_y(\theta)\vert 0\rangle=\cos{\frac{\theta}{2}}\vert 0\rangle+\sin{\frac{\theta}{2}}\vert 1\rangle.
+\]
+In this state $\langle \bm{Z}\rangle=\cos^2{\frac{\theta}{2}}-\sin^2{\frac{\theta}{2}}=\cos\theta$ and $\langle \bm{X}\rangle=2\sin{\frac{\theta}{2}}\cos{\frac{\theta}{2}}=\sin\theta$, and the energy is
+\[
+E(\theta)=h_I+h_Z\cos\theta+h_X\sin\theta .
+\]
+The minimum is found for $(\cos\theta,\sin\theta)=-(h_Z,h_X)/\sqrt{h_Z^2+h_X^2}$,
+\[
+\min_\theta E(\theta)=h_I-\sqrt{h_Z^2+h_X^2},
+\]
+which is the lowest eigenvalue: the ansatz contains the ground state. At $\lambda=1$ we get $E=0.980196$ at $\theta=\pi+\arctan{0.2}=3.3390$.
+
+On a quantum computer we do not have the function $E(\theta)$. We have, for every $\theta$ we choose, estimates of $\langle \bm{Z}\rangle$ and $\langle \bm{X}\rangle$.
+\end{frame}
+
+\begin{frame}{The circuits for the one-qubit Hamiltonian}
+The Hamiltonian $\mathcal{H}=h_I\bm{I}+h_Z\bm{Z}+h_X\bm{X}$ needs two measured expectation values and thereby two circuits. The identity needs no measurement.
+\begin{columns}
+\column{0.46\textwidth}
+\begin{center}
+$\langle\bm{Z}\rangle$:\\[2mm]
+\begin{quantikz}
+\lstick{$\vert 0\rangle$} & \gate{R_y(\theta)} & \meter{}
+\end{quantikz}
+\end{center}
+\column{0.5\textwidth}
+\begin{center}
+$\langle\bm{X}\rangle$:\\[2mm]
+\begin{quantikz}
+\lstick{$\vert 0\rangle$} & \gate{R_y(\theta)} & \gate{H} & \meter{}
+\end{quantikz}
+\end{center}
+\end{columns}
+\medskip
+With $N$ shots for each circuit the estimate of the energy is
+\[
+E(\theta)\approx h_I+h_Z\frac{N_0^{(Z)}-N_1^{(Z)}}{N}+h_X\frac{N_0^{(X)}-N_1^{(X)}}{N}.
+\]
+\begin{block}{Counting circuits}
+One energy: two circuits, $2N$ preparations of the state. One step of the optimization needs the energy at two shifted angles as well (the gradient, see below): four more circuits.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the energy for many angles}
+A first attempt, as in a brute force search: we compute the energy for a set of angles and pick the lowest value.
+\begin{lstlisting}
+def ansatz1(theta):
+    """The one-qubit ansatz R_y(theta)|0>; theta is a list with one angle."""
+    return ry(theta[0]) @ ket0
+
+thetas = np.linspace(0, 2 * np.pi, 361)           # steps of one degree
+energies = np.array([expectation(ansatz1([t]), terms2) for t in thetas])
+assert np.allclose(energies, hI + hZ * np.cos(thetas) + hX * np.sin(thetas))
+k = int(np.argmin(energies))
+print(thetas[k], energies[k], exact2[0])          # 3.333579 0.980211 0.980196
+\end{lstlisting}
+Clearly, this is not the very best way of proceeding: $361$ energies for four digits, and with two angles the grid has $361^2$ points. Rather, we compute the gradient and thereby find the minimum as function of the angles.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the energy from measurements}
+\begin{lstlisting}
+BASIS_CHANGE = {"I": I2, "Z": I2, "X": H, "Y": H @ S.conj().T}
+
+def measure_string(psi, label, shots):
+    """Estimate <psi|P|psi> for a Pauli string from shots in the computational basis."""
+    n = len(label)
+    R = np.eye(1, dtype=complex)
+    for letter in label:                          # the basis rotation of every qubit
+        R = np.kron(R, BASIS_CHANGE[letter])
+    prob = np.abs(R @ psi) ** 2
+    outcomes = rng.choice(2**n, size=shots, p=prob / prob.sum())
+    signs = np.ones(shots)
+    for q, letter in enumerate(label):
+        if letter != "I":
+            bits = (outcomes >> (n - 1 - q)) & 1  # the bit of qubit q; qubit 0 is leftmost
+            signs = signs * (1 - 2 * bits)
+    return signs.mean()
+
+def energy_shots(psi, terms, shots):
+    """The energy from measured strings; the identity string needs no measurement."""
+    return sum(h * (1.0 if set(label) == {"I"} else measure_string(psi, label, shots))
+               for label, h in terms.items())
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: shots for the one-qubit Hamiltonian}
+\begin{lstlisting}
+psi = rng.normal(size=4) + 1j * rng.normal(size=4)       # a test with a random state
+psi = psi / np.linalg.norm(psi)
+for label in ("ZI", "XX", "YX", "IY"):
+    exact = np.vdot(psi, pauli_matrix(label) @ psi).real
+    assert abs(measure_string(psi, label, 100000) - exact) < 0.02
+
+psi1 = ansatz1([np.pi + np.arctan(0.2)])          # the state at the optimal angle
+for shots in (100, 1000, 10000):                  # the energy at the optimal angle
+    samples = [energy_shots(psi1, terms2, shots) for _ in range(50)]
+    print(shots, round(np.mean(samples), 4), round(np.std(samples), 4))
+\end{lstlisting}
+Fifty repetitions of the measurement of the energy at the optimal angle give a mean value and a spread. The spread falls as $1/\sqrt{N}$ with the number of shots $N$, to be compared with the exact value $0.980196$.
+
+Below, the optimization uses exact expectation values, as a simulator can. The optimization with measured energies, where also the gradient is noisy, is the topic of exercise 6.
+\end{frame}
+
+%% ============================================================
+\section{Gradients and the parameter-shift rule}
+%% ============================================================
+
+\begin{frame}{Gradients: the parameter-shift rule}
+With gradient descent we update the angles according to
+\[
+\bm{\theta}\leftarrow\bm{\theta}-\eta\nabla_{\bm{\theta}}E(\bm{\theta}),
+\]
+with a learning rate $\eta$. For our one-qubit energy $E(\theta)=h_I+h_Z\cos\theta+h_X\sin\theta$ we have
+\[
+\frac{dE}{d\theta}=-h_Z\sin\theta+h_X\cos\theta=\frac{1}{2}\left[E\left(\theta+\frac{\pi}{2}\right)-E\left(\theta-\frac{\pi}{2}\right)\right],
+\]
+since $\cos{(\theta\pm\pi/2)}=\mp\sin\theta$ and $\sin{(\theta\pm\pi/2)}=\pm\cos\theta$.
+\begin{block}{The parameter-shift rule}
+The derivative is the difference of two energies, measured with the same circuit at two shifted angles. This is not a finite-difference approximation: the result is exact, and the shift is large.
+\end{block}
+A finite difference with a small step $h$ divides the statistical error of the two energies by $h$; the large shift does not. The rule is not special to our example. On the next slides we derive it for every angle which enters a circuit through a rotation gate $e^{-i\theta\bm{P}/2}$ with a Pauli string $\bm{P}$.
+\end{frame}
+
+\begin{frame}{Deriving the rule: the energy as function of one angle}
+We follow Schuld et al.\ (see the readings). Consider one angle $\theta$ of a circuit,
+\[
+\vert\psi(\theta)\rangle=\bm{V}e^{-i\frac{\theta}{2}\bm{P}}\bm{W}\vert 00\dots 0\rangle,
+\]
+where $\bm{P}$ is a Pauli matrix or a Pauli string, $\bm{P}^2=\bm{I}$, and $\bm{W}$ and $\bm{V}$ are the gates before and after the rotation. With $\vert\phi\rangle=\bm{W}\vert 00\dots 0\rangle$ and the operator $\mathcal{O}=\bm{V}^{\dagger}\mathcal{H}\bm{V}$ the energy is
+\[
+E(\theta)=\langle\phi\vert e^{i\frac{\theta}{2}\bm{P}}\,\mathcal{O}\,e^{-i\frac{\theta}{2}\bm{P}}\vert\phi\rangle .
+\]
+The derivative of the rotation is
+\[
+\frac{\partial}{\partial\theta}e^{-i\frac{\theta}{2}\bm{P}}=-\frac{i}{2}\bm{P}e^{-i\frac{\theta}{2}\bm{P}},
+\]
+and with $\vert\phi(\theta)\rangle=e^{-i\frac{\theta}{2}\bm{P}}\vert\phi\rangle$ the product rule gives
+\[
+\frac{dE}{d\theta}=\frac{i}{2}\langle\phi(\theta)\vert\left(\bm{P}\mathcal{O}-\mathcal{O}\bm{P}\right)\vert\phi(\theta)\rangle=\frac{i}{2}\langle\phi(\theta)\vert\left[\bm{P},\mathcal{O}\right]\vert\phi(\theta)\rangle .
+\]
+The derivative is the expectation value of a commutator.
+\end{frame}
+
+\begin{frame}{Deriving the rule: shifting the angle}
+For $\bm{P}^2=\bm{I}$ we have $e^{-i\frac{\theta}{2}\bm{P}}=\cos{\frac{\theta}{2}}\bm{I}-i\sin{\frac{\theta}{2}}\bm{P}$, and a rotation by $\pm\pi/2$ is
+\[
+e^{\mp i\frac{\pi}{4}\bm{P}}=\frac{1}{\sqrt{2}}\left(\bm{I}\mp i\bm{P}\right).
+\]
+Conjugating $\mathcal{O}$ with these two rotations gives
+\[
+e^{\pm i\frac{\pi}{4}\bm{P}}\,\mathcal{O}\,e^{\mp i\frac{\pi}{4}\bm{P}}=\frac{1}{2}\left(\bm{I}\pm i\bm{P}\right)\mathcal{O}\left(\bm{I}\mp i\bm{P}\right)
+=\frac{1}{2}\left(\mathcal{O}+\bm{P}\mathcal{O}\bm{P}\pm i\left[\bm{P},\mathcal{O}\right]\right),
+\]
+and the difference of the two is the commutator we need,
+\[
+e^{i\frac{\pi}{4}\bm{P}}\,\mathcal{O}\,e^{-i\frac{\pi}{4}\bm{P}}-e^{-i\frac{\pi}{4}\bm{P}}\,\mathcal{O}\,e^{i\frac{\pi}{4}\bm{P}}=i\left[\bm{P},\mathcal{O}\right].
+\]
+Since $e^{-i\frac{\theta\pm\pi/2}{2}\bm{P}}=e^{\mp i\frac{\pi}{4}\bm{P}}e^{-i\frac{\theta}{2}\bm{P}}$, the expectation values of the two terms on the left-hand side in the state $\vert\phi(\theta)\rangle$ are the energies at the shifted angles, $E(\theta+\pi/2)$ and $E(\theta-\pi/2)$.
+\end{frame}
+
+\begin{frame}{The parameter-shift rule}
+\begin{block}{Result}
+For every angle $\theta_k$ which enters the circuit through a gate $e^{-i\theta_k\bm{P}/2}$ with $\bm{P}^2=\bm{I}$,
+\[
+\frac{\partial E}{\partial\theta_k}=\frac{1}{2}\left[E\left(\bm{\theta}+\frac{\pi}{2}\bm{e}_k\right)-E\left(\bm{\theta}-\frac{\pi}{2}\bm{e}_k\right)\right],
+\]
+where $\bm{e}_k$ is the unit vector of the angle $\theta_k$.
+\end{block}
+\begin{itemize}
+  \item The rule is exact. Equivalently, the energy as function of one such angle is always $A+B\cos\theta_k+C\sin\theta_k$
+  \item The two energies are measured with the same circuit and the same measurements as the energy itself, on all qubits and for all strings. Nothing new has to be built
+  \item A circuit with $M$ angles needs $2M$ energies for one gradient
+  \item The rotations $R_x$, $R_y$ and $R_z$ are of this form, and so are the exponentials of Pauli strings which we use for the Lipkin and pairing models
+  \item If the same angle appears in several gates, the derivative is the sum of the contributions of the gates. Generators with more than two eigenvalues need more terms (week 7)
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: gradient descent with the parameter-shift rule}
+\begin{lstlisting}
+def energy(theta, terms, ansatz):
+    return expectation(ansatz(theta), terms)
+
+def gradient(theta, terms, ansatz):
+    """Parameter-shift rule: two energies for every angle."""
+    grad = np.zeros(len(theta))
+    for k in range(len(theta)):
+        shift = np.zeros(len(theta))
+        shift[k] = np.pi / 2
+        E_plus = energy(theta + shift, terms, ansatz)
+        E_minus = energy(theta - shift, terms, ansatz)
+        grad[k] = 0.5 * (E_plus - E_minus)
+    return grad
+
+def vqe(terms, ansatz, theta0, eta=0.1, maxiter=2000, tol=1e-8):
+    """Gradient descent from the angles theta0; returns energy, angles and iterations."""
+    theta = np.array(theta0, dtype=float)
+    for iteration in range(maxiter):
+        grad = gradient(theta, terms, ansatz)
+        if np.linalg.norm(grad) < tol:
+            break
+        theta = theta - eta * grad
+    return energy(theta, terms, ansatz), theta, iteration
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the lowest eigenvalue of the $2\times 2$ matrix}
+\begin{lstlisting}
+E1, theta1, iterations = vqe(terms2, ansatz1, [0.5], eta=0.3)
+print(E1, theta1, iterations)                     # 0.980196 [3.338988] 60
+assert np.isclose(E1, exact2[0])
+assert np.isclose(theta1[0], np.pi + np.arctan(0.2))
+
+step = 1e-6                                       # the gradient against a finite difference
+t = np.array([0.5])
+E_plus, E_minus = energy(t + step, terms2, ansatz1), energy(t - step, terms2, ansatz1)
+finite = (E_plus - E_minus) / (2 * step)
+assert np.isclose(gradient(t, terms2, ansatz1)[0], finite)
+
+psi1 = ansatz1(theta1)
+print(psi1.real, np.linalg.eigh(Ham2)[1][:, 0].real)   # equal up to a sign
+\end{lstlisting}
+Starting from $\theta=0.5$ the gradient descent finds the lowest eigenvalue $0.980196$ and the angle $\theta=3.3390$ in some sixty iterations with the learning rate $\eta=0.3$, each of them with two energies.
+\end{frame}
+
+%% ============================================================
+\section{The VQE for the two-qubit Hamiltonian}
+%% ============================================================
+
+\begin{frame}{The VQE for the two-qubit Hamiltonian}
+The ground state of the two-qubit Hamiltonian is entangled for $\lambda>0.4057$. Rotations on each qubit alone give product states, and the circuit needs an entangling gate. We use a rotation $R_y$ on each qubit, one CNOT gate and a second rotation on each qubit, four parameters,
+\begin{center}
+\begin{quantikz}
+\lstick{$\vert 0\rangle$} & \gate{R_y(\theta_0)} & \ctrl{1} & \gate{R_y(\theta_2)} & \qw \\
+\lstick{$\vert 0\rangle$} & \gate{R_y(\theta_1)} & \targ{} & \gate{R_y(\theta_3)} & \qw
+\end{quantikz}
+\end{center}
+that is
+\[
+\vert\psi(\bm{\theta})\rangle=\left[R_y(\theta_2)\otimes R_y(\theta_3)\right]\mathrm{CNOT}\left[R_y(\theta_0)\otimes R_y(\theta_1)\right]\vert 00\rangle.
+\]
+The energy is the sum of the five measured strings,
+\[
+E(\bm{\theta})=4-2.75\langle\bm{ZI}\rangle-0.75\langle\bm{IZ}\rangle+\left(3\lambda-0.5\right)\langle\bm{ZZ}\rangle+2\lambda\langle\bm{XX}\rangle,
+\]
+and its gradient follows from the parameter-shift rule, two energies for each of the four angles. Since landscapes with several angles can have more than one minimum, we start from several random sets of angles and keep the lowest energy.
+\end{frame}
+
+\begin{frame}{The circuits for the two-qubit Hamiltonian}
+\begin{block}{Setting $\bm{ZZ}$, both qubits measured: the strings $\bm{ZI}$, $\bm{IZ}$ and $\bm{ZZ}$}
+\begin{center}
+\begin{quantikz}
+\lstick{$\vert 0\rangle$} & \gate{R_y(\theta_0)} & \ctrl{1} & \gate{R_y(\theta_2)} & \meter{} \\
+\lstick{$\vert 0\rangle$} & \gate{R_y(\theta_1)} & \targ{} & \gate{R_y(\theta_3)} & \meter{}
+\end{quantikz}
+\end{center}
+\end{block}
+\begin{block}{Setting $\bm{XX}$, both qubits measured: the string $\bm{XX}$}
+\begin{center}
+\begin{quantikz}
+\lstick{$\vert 0\rangle$} & \gate{R_y(\theta_0)} & \ctrl{1} & \gate{R_y(\theta_2)} & \gate{H} & \meter{} \\
+\lstick{$\vert 0\rangle$} & \gate{R_y(\theta_1)} & \targ{} & \gate{R_y(\theta_3)} & \gate{H} & \meter{}
+\end{quantikz}
+\end{center}
+\end{block}
+One energy: two circuits. One gradient: four angles, two shifts and two settings, sixteen circuits.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the lowest eigenvalue of the $4\times 4$ matrix}
+\begin{lstlisting}
+def ansatz2(theta):
+    """R_y on both qubits, a CNOT gate and R_y on both qubits again, acting on |00>."""
+    psi = np.kron(ry(theta[0]), ry(theta[1])) @ ket00
+    return np.kron(ry(theta[2]), ry(theta[3])) @ (CNOT @ psi)
+
+starts = np.random.default_rng(4).uniform(-np.pi, np.pi, (4, 4))    # four random starts
+runs = [vqe(terms4, ansatz2, theta0) for theta0 in starts]
+for E, theta, iterations in runs:
+    print(round(E, 6), iterations)
+E4, theta4, _ = min(runs, key=lambda run: run[0])
+assert np.isclose(E4, exact4[0])                  # -1.328427
+
+psi4 = ansatz2(theta4)
+print(psi4.real.round(6) + 0.0)
+for label in terms4:                              # the expectation values of the strings
+    print(label, round(np.vdot(psi4, pauli_matrix(label) @ psi4).real, 6))
+print(round(entanglement_entropy(psi4), 4))       # 0.6009 bits
+\end{lstlisting}
+All four starts end at the lowest eigenvalue $-1.328427$, after some hundred iterations with eight energies each, two for every angle.
+\end{frame}
+
+\begin{frame}{The two-qubit ground state from the VQE}
+At $\lambda=1$ the VQE state is, up to a sign, $\cos{(\pi/8)}\vert 01\rangle-\sin{(\pi/8)}\vert 10\rangle$, with
+\[
+\langle\bm{ZI}\rangle=\frac{1}{\sqrt{2}},\qquad \langle\bm{IZ}\rangle=-\frac{1}{\sqrt{2}},\qquad \langle\bm{ZZ}\rangle=-1,\qquad \langle\bm{XX}\rangle=-\frac{1}{\sqrt{2}},
+\]
+and the energy
+\[
+E=4-\frac{2.75}{\sqrt{2}}+\frac{0.75}{\sqrt{2}}-2.5-\frac{2}{\sqrt{2}}=\frac{3}{2}-2\sqrt{2}=-1.328427.
+\]
+\begin{itemize}
+  \item $\langle\bm{ZZ}\rangle=-1$: the state belongs to the odd block, as it should for $\lambda>0.4057$
+  \item The entanglement entropy is $0.60$ bits: the state is entangled, with the Schmidt coefficients $\cos{(\pi/8)}$ and $\sin{(\pi/8)}$
+  \item Without the CNOT gate the lowest energy the circuit can reach at $\lambda=1$ is $-0.5$ (see the exercises)
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the two measurement settings with shots}
+\begin{lstlisting}
+def sample_setting(psi, setting, shots):
+    """Bits of all qubits for one setting such as 'ZZ' or 'XX': one row per shot."""
+    n = len(setting)
+    R = np.eye(1, dtype=complex)
+    for letter in setting:                        # the basis rotation of every qubit
+        R = np.kron(R, BASIS_CHANGE[letter])
+    prob = np.abs(R @ psi) ** 2
+    outcomes = rng.choice(2**n, size=shots, p=prob / prob.sum())
+    return (outcomes[:, None] >> (n - 1 - np.arange(n))) & 1
+
+bits = sample_setting(psi4, "ZZ", 1000)           # first circuit: both qubits, 1000 shots
+print(bits[:6].T)                                 # the first six shots, one row per qubit
+signs = 1 - 2 * bits
+ZI, IZ, ZZ = signs[:, 0].mean(), signs[:, 1].mean(), (signs[:, 0] * signs[:, 1]).mean()
+signs = 1 - 2 * sample_setting(psi4, "XX", 1000)  # second circuit, with the Hadamard gates
+XX = (signs[:, 0] * signs[:, 1]).mean()
+print(round(ZZ, 3), round(ZI * IZ, 3))            # shot by shot -1.0, product about -0.5
+print(round(4 - 2.75 * ZI - 0.75 * IZ + 2.5 * ZZ + 2 * XX, 3))        # close to -1.328
+\end{lstlisting}
+In every shot of the first circuit the two bits are opposite, hence $\langle\bm{ZZ}\rangle=-1$ exactly, while each qubit alone gives its two outcomes with the probabilities $0.85$ and $0.15$. With $1000$ shots per circuit the statistical error of the energy is about $0.06$.
+\end{frame}
+
+\begin{frame}[fragile]{Code: what single-qubit statistics would have given}
+\begin{lstlisting}
+def energy_marginal(psi, terms):
+    """The 'energy' with every string replaced by a product of single-qubit mean values."""
+    n = len(next(iter(terms)))
+    E = 0.0
+    for label, h in terms.items():
+        product = 1.0
+        for q, letter in enumerate(label):
+            if letter != "I":
+                product *= mean(psi, "I" * q + letter + "I" * (n - q - 1))
+        E += h * product
+    return E
+
+print(round(expectation(psi4, terms4), 6), round(energy_marginal(psi4, terms4), 6))
+
+def marginal_vqe(theta0, eta=0.1, maxiter=3000, step=1e-5):
+    """Gradient descent on the marginal objective, with finite differences."""
+    theta = np.array(theta0, dtype=float)
+    for _ in range(maxiter):
+        grad = np.array([(energy_marginal(ansatz2(theta + step * e), terms4)
+                          - energy_marginal(ansatz2(theta - step * e), terms4)) / (2 * step)
+                         for e in np.eye(len(theta))])
+        theta = theta - eta * grad
+    return energy_marginal(ansatz2(theta), terms4), expectation(ansatz2(theta), terms4)
+
+print([np.round(marginal_vqe(theta0), 4) for theta0 in starts[:2]])
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Joint outcomes against single-qubit statistics for our Hamiltonian}
+\begin{block}{At the VQE minimum, $\lambda=1$}
+The state has the energy $-1.328427$. From the single-qubit mean values we would have computed
+\[
+4-2.75\langle\bm{ZI}\rangle-0.75\langle\bm{IZ}\rangle+2.5\langle\bm{ZI}\rangle\langle\bm{IZ}\rangle+2\langle\bm{XI}\rangle\langle\bm{IX}\rangle
+=4-\frac{2}{\sqrt{2}}-\frac{2.5}{2}+0=1.335786,
+\]
+since $\langle\bm{ZI}\rangle\langle\bm{IZ}\rangle=-\frac{1}{2}$ instead of $\langle\bm{ZZ}\rangle=-1$, and $\langle\bm{XI}\rangle=\langle\bm{IX}\rangle=0$ instead of $\langle\bm{XX}\rangle=-1/\sqrt{2}$.
+\end{block}
+\begin{block}{A VQE calculation with the wrong objective}
+Minimizing the product of mean values instead of the energy, the calculation ends at $-0.5$, the energy of the product state $\vert 01\rangle$, and misses the entangled ground state by $0.83$. Without the exact result nothing in the calculation tells us that something is wrong.
+\end{block}
+The correlation energy, the difference between the entangled ground state and the best product state, is carried entirely by the joint outcomes of the two qubits.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the eigenvalues as functions of the interaction strength}
+\begin{lstlisting}
+lams = np.linspace(0, 1, 11)
+vqe2, vqe4, error2, error4 = [], [], 0.0, 0.0
+for lam in lams:
+    terms = pauli_decompose(hamiltonian_2x2(lam))
+    vqe2.append(vqe(terms, ansatz1, [0.5], eta=0.3)[0])
+    error2 = max(error2, abs(vqe2[-1] - np.linalg.eigvalsh(hamiltonian_2x2(lam))[0]))
+    terms = pauli_decompose(hamiltonian_4x4(lam))
+    vqe4.append(min(vqe(terms, ansatz2, theta0, maxiter=1000)[0] for theta0 in starts))
+    error4 = max(error4, abs(vqe4[-1] - np.linalg.eigvalsh(hamiltonian_4x4(lam))[0]))
+print(error2 < 1e-8, error4 < 1e-5)               # True True
+assert error2 < 1e-8 and error4 < 1e-5
+
+fine = np.linspace(0, 1, 201)
+spectrum2 = np.array([np.linalg.eigvalsh(hamiltonian_2x2(lam)) for lam in fine])
+spectrum4 = np.array([np.linalg.eigvalsh(hamiltonian_4x4(lam)) for lam in fine])
+\end{lstlisting}
+The loop takes some seconds. Close to the crossing of the two-qubit Hamiltonian, at $\lambda=0.4$, plain gradient descent needs many iterations, since the energy landscape is almost flat between two nearly degenerate states. Better optimizers follow in the coming weeks.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.2))
+panels = ((axes[0], spectrum2, vqe2, r"$2\times 2$ matrix"),
+          (axes[1], spectrum4, vqe4, r"$4\times 4$ matrix"))
+for ax, spectrum, points, title in panels:
+    ax.plot(fine, spectrum, color="tab:blue", lw=1)
+    ax.plot(lams, points, "o", color="tab:red", ms=4, label="VQE")
+    ax.set_xlabel(r"$\lambda$")
+    ax.set_title(title)
+axes[0].set_ylabel("Energy")
+axes[0].legend()
+fig.savefig("figures/smallvqe.png", dpi=150, bbox_inches="tight")
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The spectra and the VQE energies}
+\begin{center}
+\includegraphics[width=0.68\textwidth]{figures/smallvqe.png}
+\end{center}
+The eigenvalues of the two Hamiltonians as functions of $\lambda$ (lines) and the VQE energies (points). The one-qubit Hamiltonian has an avoided crossing near $\lambda=2/3$: the states mix and the ground state changes its character smoothly. The two-qubit Hamiltonian has a true crossing of the two parity blocks at $\lambda=0.4057$, where the ground state changes discontinuously. The VQE follows the lowest state through both.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+try:
+    import qiskit
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Operator, SparsePauliOp, Statevector
+
+    op = SparsePauliOp.from_operator(Operator(Ham4))      # Qiskit's Pauli decomposition
+    labels = op.paulis.to_labels()
+    qiskit_terms = {str(label): float(h.real) for label, h in zip(labels, op.coeffs)}
+    print(qiskit.__version__, qiskit_terms)
+    assert all(np.isclose(qiskit_terms[label], h) for label, h in terms4.items())
+
+    qc = QuantumCircuit(2)                        # the ansatz with our optimal angles
+    qc.ry(theta4[0], 0)
+    qc.ry(theta4[1], 1)
+    qc.cx(0, 1)
+    qc.ry(theta4[2], 0)
+    qc.ry(theta4[3], 1)
+    psi_qiskit = Statevector(qc).reverse_qargs()  # in our order of the qubits
+    assert np.allclose(psi_qiskit.data, psi4)
+    print(round(float(psi_qiskit.expectation_value(op).real), 6))    # -1.328427
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+A label like \texttt{ZI} is read as the tensor product $\bm{Z}\otimes\bm{I}$ by both codes. The qubits of the circuit are numbered in the opposite order, hence \texttt{reverse\_qargs}, as in the first week.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+    qsharp.init()
+    qsharp.eval("""
+        operation TwoQubitAnsatz(theta : Double[]) : Unit {
+            use qs = Qubit[2];
+            Ry(theta[0], qs[0]);
+            Ry(theta[1], qs[1]);
+            CNOT(qs[0], qs[1]);
+            Ry(theta[2], qs[0]);
+            Ry(theta[3], qs[1]);
+            Std.Diagnostics.DumpMachine();        // simulator only: write out the state
+            ResetAll(qs);
+        }""")
+    shot = qsharp.run(qdk.code.TwoQubitAnsatz, 1, list(theta4), save_events=True)[0]
+    psi_qdk = np.array(shot["dumps"][0].as_dense_state())
+    assert np.isclose(abs(np.vdot(psi_qdk, psi4)), 1.0)   # the same state up to a phase
+    print(round(np.vdot(psi_qdk, Ham4 @ psi_qdk).real, 6))        # -1.328427
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+Q\# orders the qubits as we do. Appendix A.5 of the lecture notes has the full VQE loop.
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary of the fifth week}
+\footnotesize
+\begin{block}{What we did}
+\begin{itemize}
+  \item The VQE minimizes $E(\bm{\theta})=\langle\psi(\bm{\theta})\vert\mathcal{H}\vert\psi(\bm{\theta})\rangle\ge E_0$ over the angles of a circuit; the quantum computer prepares and measures, the classical computer optimizes
+  \item The energy is the sum $\sum_{\bm{P}}h_{\bm{P}}\langle\bm{P}\rangle$. Every string is measured in the computational basis after single-qubit rotations (a Hadamard gate for $\bm{X}$, $\bm{S}^{\dagger}$ and a Hadamard gate for $\bm{Y}$)
+  \item We measure all qubits in every shot and multiply the outcomes shot by shot. Single-qubit mean values do not determine the energy of an entangled state
+  \item The gradient follows from the parameter-shift rule, two energies for every angle
+  \item One qubit: $R_y(\theta)\vert 0\rangle$, two circuits, $E=0.980196$. Two qubits: four rotations and a CNOT gate, two circuits, $E=-1.328427$; without the CNOT gate, or with single-qubit statistics, $-0.5$
+\end{itemize}
+\end{block}
+\begin{block}{Next week, February 25}
+\begin{enumerate}
+  \item The Lipkin model and its Hamiltonian in terms of Pauli strings
+  \item Circuits and measurements for two and four particles
+  \item The VQE and the adaptive VQE (ADAPT-VQE) for the Lipkin model
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the fifth week, exercise session February 18}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical: the variational principle and the one-qubit energy, the parameter-shift rule, and measurements on all qubits
+  \item Exercises 4--6 are computational: the VQE for the $2\times 2$ and the $4\times 4$ matrices in your own code, and the optimization with a finite number of shots
+\end{itemize}
+\end{block}
+The exercises are parts of the first project (deadline March 18 at midnight). The material of weeks 5, 6 and 7 enters the first midterm.
+\end{frame}
+
+\begin{frame}{Exercise 1: The variational principle and the one-qubit energy (theory)}
+\begin{enumerate}
+  \item Show that $\langle\psi\vert\mathcal{H}\vert\psi\rangle\ge E_0$ for every normalized state, and that the equality holds only if $\vert\psi\rangle$ is a ground state.
+  \item For $\mathcal{H}=h_I\bm{I}+h_Z\bm{Z}+h_X\bm{X}$ and $\vert\psi(\theta)\rangle=R_y(\theta)\vert 0\rangle$, show that $E(\theta)=h_I+h_Z\cos\theta+h_X\sin\theta$ and find the minimum and the optimal angle. Compare with the lowest eigenvalue.
+  \item Find the energy $E(\theta,\phi)$ for the ansatz $R_y(\phi)R_x(\theta)\vert 0\rangle$. For which Hamiltonians is the second angle needed?
+  \item Which circuits, and how many of them, are needed to measure the energy and its gradient for the one-qubit Hamiltonian?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: The parameter-shift rule (theory)}
+\begin{enumerate}
+  \item Show that $e^{\mp i\frac{\pi}{4}\bm{P}}=(\bm{I}\mp i\bm{P})/\sqrt{2}$ for $\bm{P}^2=\bm{I}$, and derive the identity
+\[
+e^{i\frac{\pi}{4}\bm{P}}\,\mathcal{O}\,e^{-i\frac{\pi}{4}\bm{P}}-e^{-i\frac{\pi}{4}\bm{P}}\,\mathcal{O}\,e^{i\frac{\pi}{4}\bm{P}}=i\left[\bm{P},\mathcal{O}\right].
+\]
+  \item Use it to derive the parameter-shift rule for an angle which enters through $e^{-i\theta\bm{P}/2}$.
+  \item Show that the energy as function of such an angle has the form $A+B\cos\theta+C\sin\theta$, and that the rule is exact for every function of this form.
+  \item Compare with the central finite difference $[E(\theta+h)-E(\theta-h)]/2h$. If each energy has the statistical error $\sigma$, what is the statistical error of the two estimates of the derivative?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: Measurements on all qubits (theory)}
+\begin{enumerate}
+  \item Show that $\bm{S}\bm{H}\bm{Z}\bm{H}\bm{S}^{\dagger}=\bm{Y}$, and explain why $\bm{S}^{\dagger}$ followed by a Hadamard gate before a measurement in the computational basis gives a measurement of $\bm{Y}$.
+  \item Compute the reduced density matrices of the Bell states $\vert\Phi^+\rangle$ and $\vert\Psi^+\rangle$, and the expectation values of $\bm{Z}\otimes\bm{Z}$ and $\bm{X}\otimes\bm{X}$. Which of these numbers can be obtained from measurements of the single qubits?
+  \item For $\vert\psi(\theta)\rangle=\cos\theta\vert 00\rangle+\sin\theta\vert 11\rangle$, compute $\langle\bm{Z}_0\bm{Z}_1\rangle$ and $\langle\bm{Z}_0\rangle\langle\bm{Z}_1\rangle$. For which $\theta$ do they agree?
+  \item Show that $\bm{Z}\otimes\bm{Z}=\mathrm{CNOT}_{10}(\bm{Z}\otimes\bm{I})\mathrm{CNOT}_{10}$ and find the corresponding transformation for $\bm{X}\otimes\bm{X}$. Draw the circuits which measure the five strings of the two-qubit Hamiltonian on the first qubit only, and compare the number of circuits and of two-qubit gates with the two circuits of the lecture.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: The VQE for the one-qubit Hamiltonian (computation)}
+Use the parameters of the lecture, $E_1=0$, $E_2=4$, $V_{11}=-V_{22}=3$ and $V_{12}=V_{21}=0.2$.
+\begin{enumerate}
+  \item Set up the ansatz $\vert\psi\rangle=R_y(\phi)R_x(\theta)\vert 0\rangle$ with your own rotation matrices. Compute the energy at $\lambda=1$ on a grid of angles $\theta$ and $\phi$ and compare the lowest value with the lowest eigenvalue from a diagonalization.
+  \item Compute the gradient with respect to both angles with the parameter-shift rule and compare with a finite-difference approximation. Write your own gradient descent and find the minimum. How does the number of iterations depend on the learning rate?
+  \item Find the lowest eigenvalue for $\lambda\in[0,1]$ and compare with the exact eigenvalues. Compute $\langle\bm{Z}\rangle$ in the optimal state as function of $\lambda$. What happens at $\lambda=2/3$?
+  \item Replace the exact expectation values $\langle\bm{Z}\rangle$ and $\langle\bm{X}\rangle$ at the optimal angles with estimates from $N$ simulated measurements, with a Hadamard gate before the measurement for $\bm{X}$. Study the spread of the energy as function of $N$.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: The VQE for the two-qubit Hamiltonian (computation)}
+\begin{enumerate}
+  \item Write your own code for the ansatz of the lecture, with $R_y$ rotations on both qubits, a CNOT gate and $R_y$ rotations on both qubits, and for the energy as the sum of the expectation values of the five strings.
+  \item Find the lowest eigenvalue for $\lambda\in[0,1]$ with gradient descent and the parameter-shift rule, from several random starting points, and compare with the exact eigenvalues. How many iterations are needed close to the crossing at $\lambda=0.4057$?
+  \item Compute the entanglement entropy of the optimal state as function of $\lambda$. What happens at the crossing?
+  \item Remove the CNOT gate from the ansatz. What is the lowest energy you can reach at $\lambda=1$, and why?
+  \item Simulate the two measurement circuits: sample bit strings of both qubits in the computational basis for $\bm{ZI}$, $\bm{IZ}$ and $\bm{ZZ}$, and after a Hadamard gate on each qubit for $\bm{XX}$. Compare $\langle\bm{ZZ}\rangle$ computed shot by shot with the product of the mean values of the two qubits, as function of $\lambda$.
+\end{enumerate}
+Qiskit's \texttt{SparsePauliOp} and \texttt{Statevector} (from \texttt{qiskit.quantum\_info}) or a Q\# operation with the same gates can be used to check your strings, your state and your energy.
+\end{frame}
+
+\begin{frame}{Exercise 6: The optimization with a finite number of shots (computation)}
+In the lecture the optimization used exact expectation values. Now the energies which enter the parameter-shift rule are estimated from $N$ shots for each circuit.
+\begin{enumerate}
+  \item For the one-qubit Hamiltonian at $\lambda=1$, run the gradient descent with $N=100$, $1000$ and $10000$ shots per circuit, with a fixed number of iterations. Plot the energy (computed exactly for the current angle) as function of the iteration.
+  \item Repeat each run several times with different seeds. How close to the lowest eigenvalue do the runs end, and how does this depend on $N$ and on the learning rate?
+  \item Count the total number of preparations of the state in each run.
+  \item Do the same for the two-qubit Hamiltonian, with the two measurement settings of the lecture.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\begin{itemize}
+  \item R. Hundt, \emph{Quantum Computing for Programmers} (Cambridge University Press, 2022), section 6.11
+  \item A. Peruzzo et al., A variational eigenvalue solver on a photonic quantum processor, Nature Communications \textbf{5}, 4213 (2014)
+  \item J. R. McClean et al., The theory of variational hybrid quantum-classical algorithms, New Journal of Physics \textbf{18}, 023023 (2016)
+  \item J. Tilly et al., The Variational Quantum Eigensolver: a review of methods and best practices, Physics Reports \textbf{986}, 1 (2022), \url{https://www.sciencedirect.com/science/article/pii/S0370157322003118}
+  \item M. Schuld et al., Evaluating analytic gradients on quantum hardware, Physical Review A \textbf{99}, 032331 (2019)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapters 3 and 6 and Appendix A
+\end{itemize}
+\end{frame}
+
+\end{document}
