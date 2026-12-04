@@ -49,16 +49,20 @@ The notebooks import the programs of the notes rather than repeating them,
 so they are meant to be run from a copy of the repository:
 
 ```bash
-git clone https://github.com/QuantumComputingQuantumMachineLearning/QuantumComputing.git
-cd QuantumComputing/doc/Book/BookFYS5419/Notebooks
+git clone https://github.com/CompPhysics/QuantumComputingMachineLearning.git
+cd QuantumComputingMachineLearning/doc/LectureMaterial/Notebooks
 pip install numpy matplotlib jupyterlab
 jupyter lab chapter2/chapter2.ipynb
 ```
 
-The first code cell of every notebook puts `BookPrograms/chapterN/` and
-`BookPrograms/common/` on the Python path. Each chapter ends with one cell
+The programs are in the folder
+[`LectureMaterial/BookPrograms/`](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/BookPrograms)
+of the repository, one folder per chapter and a `common/` folder for the
+shared modules. The first code cell of every notebook puts
+`LectureMaterial/BookPrograms/chapterN/` and
+`LectureMaterial/BookPrograms/common/` on the Python path. Each chapter ends with one cell
 per program of its *Programs for this chapter* list, which runs the program
-and shows the figures it wrote to `BookFigures/chapterN/`. The programs
+and shows the figures it wrote to `LectureMaterial/BookFigures/chapterN/`. The programs
 need only `numpy` and `matplotlib`: the qubit simulator, the mappings, the
 optimizers, the feature maps and the solvers are all written out in the
 notes' own classes, so that the mechanics stay visible. The optional

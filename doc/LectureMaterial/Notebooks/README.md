@@ -1,5 +1,7 @@
 # Notebooks and the Jupyter Book of the FYS5419/9419 lecture notes
 
+This folder is published as `doc/LectureMaterial/Notebooks` of the course repository, <https://github.com/CompPhysics/QuantumComputingMachineLearning> (branch `gh-pages`), beside the programs in [`doc/LectureMaterial/BookPrograms`](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/BookPrograms); the text of the notes, the notebooks, `intro.md` and `_config.yml` point there. The commands below that regenerate the notebooks are run in the source tree of the notes (`doc/Book/BookFYS5419`), which holds the LaTeX files.
+
 ## The notebooks
 
 One notebook per chapter, `chapterN/chapterN.ipynb`, **generated** from `../chapterN.tex` and `../BookPrograms/chapterN/` by
