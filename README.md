@@ -105,30 +105,38 @@ algorithm are also discussed. This is also a possibility during spring 2027.
   - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 3, sections 3.3.2, 3.6.3, 3.7 (with 3.7.2 and 3.7.4) and 3.8.3-3.8.5, chapter 6, sections 6.3.2, 6.4.1, 6.5.2-6.5.4, 6.7.1-6.7.2 and 6.8, and section A.6 of appendix A
 
 ## Week 8, Thursday March 11, 2027. Quantum Fourier Transforms
-  - Quantum Fourier transforms, from the discrete Fourier transform to the quantum Fourier transform
+  - Why Fourier transforms on a quantum computer and reminder on the discrete Fourier transform
+  - The quantum Fourier transform (QFT): definition, binary fractions and the product form
+  - The circuit of the QFT, its cost and its implementation gate by gate
+  - What the QFT does to a state (periods and phases) and the approximate QFT
   - Lab/exercise session: work on project 1
-  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week8](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week8)
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week8/week8.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week8/week8.ipynb)
   - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, sections 5.1 and 5.2
 
-## Week 9, Thursday March 18, 2027. Quantum Fourier Transforms and Quantum Phase Estimation
-  - Quantum Fourier Transforms, algorithm and implementation
-  - Quantum phase estimation (QPE) algorithm
-  - Setting up circuits for QFTs and the QPE and discussion of codes
+## Week 9, Thursday March 18, 2027. Quantum Phase Estimation with the Lipkin and Pairing Models
+  - The phase estimation problem and phase kickback
+  - The circuit of the quantum phase estimation (QPE) algorithm, its outcome distribution and its precision
+  - From phases to energies with the time evolution operator
+  - QPE for the Lipkin model and the pairing model, compared with the VQE and the ADAPT-VQE of weeks 6 and 7
   - Lab/exercise session: Discussion of project 1 and work on finalizing project 1
-  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week9](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week9)
-  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, sections 5.2 and 5.3
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week9/week9.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week9/week9.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, sections 5.3, 5.4 and 5.6
 
 ## Thursday March 25, 2027. Maundy Thursday (Easter break), public holiday in Norway, no classes
 
-## Week 10, Thursday April 1, 2027. Quantum Phase Estimation and the HHL Algorithm
-  - Finalizing the QPE discussions, with codes and formalism
-  - The HHL algorithm for solving linear algebra problems
-  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week10](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week10)
-  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, sections 5.3-5.6 (QPE) and 5.7 (HHL)
+## Week 10, Thursday April 1, 2027. Quantum Phase Estimation for Model Hamiltonians and the HHL Algorithm
+  - The controlled time evolution as a circuit: product formulas, Trotter error and gate counts for the Lipkin and pairing models
+  - Phase estimation with one control qubit
+  - QPE for the Ising and Heisenberg models and the choice of the input state
+  - Start of the HHL algorithm for solving linear algebra problems
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week10/week10.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week10/week10.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, sections 5.3.3, 5.4.2, 5.6, 5.7.1 and 5.7.3, and chapter 4, sections 4.3 and 4.6
 
-## Week 11, Thursday April 8, 2027. The HHL Algorithm
-  - The HHL algorithm, codes and algorithms
-  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week11](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week11)
+## Week 11, Thursday April 8, 2027. The HHL Algorithm and the Poisson Equation
+  - The circuit of the HHL algorithm, codes and algorithms
+  - The condition number, the cost and the limitations of the algorithm
+  - Application to the solution of the Poisson equation
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week11/week11.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week11/week11.ipynb)
   - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, section 5.7, and sections B.2 and B.3 of appendix B
 
 ## Week 12, Thursday April 15, 2027. The Quantum Approximate Optimization Algorithm (QAOA)
