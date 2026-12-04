@@ -1,0 +1,893 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 10, Thursday April 1, 2027
+%%  Phase estimation with circuits for the time evolution, spin models, and the start of the HHL algorithm
+%%  Sources: doc/src/week11/Latexfiles/week11.tex and doc/src/week12/Latexfiles/week12.tex (2026) of the
+%%  course repository, and chapters 4 and 5 (Sections 5.3, 5.4, 5.6 and 5.7) of the lecture notes.
+%%  The notebook week10.ipynb is generated from this file with ../beamer_to_notebook.py;
+%%  edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 10: Phase estimation and the HHL algorithm]{Quantum Phase Estimation for Model Hamiltonians and the HHL Algorithm}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{April 1, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last lecture}
+\begin{block}{On March 18 we}
+\begin{enumerate}
+  \item built the circuit of quantum phase estimation: Hadamard gates on $m$ phase qubits, controlled $U^{2^{m-l}}$, the inverse quantum Fourier transform, and a measurement which gives $m$ binary digits of the phase
+  \item turned phases into energies with $U=e^{-i\mathcal{H}t}$, $t=\pi s/\Lambda$ and $\Lambda=\sum_{\bm{P}\ne\bm{I}}\vert h_{\bm{P}}\vert$, on a grid $\Delta E=2\pi/(t2^m)$
+  \item found the ground states of the Lipkin model ($N=4$, $E_0=-4.212877$) and of the pairing model (two pairs, $E_0=0.635548$) with the probabilities $0.94$ and $0.87$ from the reference states, on a grid of $0.05$ and $0.07$ with eight phase qubits
+  \item saw that the input state decides what is found: its weights $\vert c_j\vert^2$ are the heights of the peaks, and its symmetry selects the sector
+\end{enumerate}
+\end{block}
+In all of this $U^{2^j}$ was a matrix. Today it becomes a circuit, we reduce the phase register to one qubit, and we apply the algorithm to two spin models. The last part of the lecture starts the HHL algorithm, in which phase estimation is a subroutine.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday April 1, 10.15--12}
+\begin{enumerate}
+  \item The controlled time evolution as a circuit: product formulas, controlled Pauli rotations, and the error and the gate budget for the Lipkin and pairing models
+  \item Phase estimation with one control qubit
+  \item The Ising and Heisenberg models with phase estimation, and the choice of the input state
+  \item The HHL algorithm for linear systems of equations: the problem, the spectral idea and a first example
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday April 1, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): three theoretical and two computational exercises
+  \item Run the notebook of the week, \texttt{week10.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{Next week}
+April 8: the HHL algorithm in full, with its circuit, its cost, and the Poisson equation as application.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Textbooks and articles}
+\begin{itemize}
+  \item Nielsen and Chuang, Quantum Computation and Quantum Information, sections 4.7 (simulation of quantum systems) and 5.2
+  \item Childs et al., Theory of Trotter error with commutator scaling, \href{https://journals.aps.org/prx/abstract/10.1103/PhysRevX.11.011020}{Physical Review X \textbf{11}, 011020 (2021)}
+  \item Dob\v{s}\'{\i}\v{c}ek et al., Arbitrary accuracy iterative quantum phase estimation algorithm using a single ancillary qubit, \href{https://journals.aps.org/pra/abstract/10.1103/PhysRevA.76.030306}{Physical Review A \textbf{76}, 030306 (2007)}
+  \item Harrow, Hassidim and Lloyd, Quantum algorithm for linear systems of equations, \href{https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.103.150502}{Physical Review Letters \textbf{103}, 150502 (2009)}
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 5: Sections 5.3.3 (phase estimation with one control qubit), 5.4.2 (building the controlled evolution), 5.6 (the model Hamiltonians on a quantum computer, with 5.6.2 on Trotterization and 5.6.3 on the state you start from), and 5.7.1 and 5.7.3 (the HHL algorithm: the problem and the spectral idea, a two-by-two example)
+  \item Chapter 4, Sections 4.3 (product formulas) and 4.6 (from formulas to circuits); Section 3.8.1 (the exponential of a Pauli string); Section 3.3 for the Heisenberg model
+  \item Programs: \texttt{phase\_estimation.py}, \texttt{qpe\_models.py} and \texttt{hhl.py} in \texttt{LectureMaterial/BookPrograms/chapter5}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{The controlled time evolution as a circuit}
+%% ============================================================
+
+\begin{frame}{The time evolution as a circuit}
+The Hamiltonian is a sum of Pauli strings, $\mathcal{H}=\sum_{\bm{P}}h_{\bm{P}}\bm{P}$. Each term alone is a circuit we know from week 6,
+\[
+e^{-ih_{\bm{P}}\bm{P}\tau}=e^{-i\theta\bm{P}/2},\qquad\theta=2h_{\bm{P}}\tau :
+\]
+a change of basis, CNOT gates, one rotation $R_z(\theta)$, and the way back.
+\begin{block}{The strings do not commute}
+The exponential of the sum is not the product of the exponentials. The first-order product formula (Trotter) with $r$ steps is
+\[
+e^{-i\mathcal{H}t}\approx\left(\prod_{\bm{P}}e^{-ih_{\bm{P}}\bm{P}t/r}\right)^{r},
+\]
+with an error of the operator of the order of $t^2/r$, set by the commutators of the terms.
+\end{block}
+\begin{itemize}
+  \item Phase estimation needs $U^{2^j}$: the circuit of $U$ repeated $2^j$ times
+  \item It needs the \emph{controlled} $U$: every gate of the circuit conditioned on a phase qubit
+\end{itemize}
+Chapter 4 of the lecture notes treats product formulas of higher order and their error bounds.
+\end{frame}
+
+\begin{frame}{A controlled Pauli rotation}
+\begin{center}
+\begin{quantikz}[column sep=0.3cm]
+\lstick{phase qubit} & \qw & \qw & \qw & \ctrl{2} & \qw & \ctrl{2} & \qw & \qw & \qw \\
+\lstick{$\bm{X}$} & \gate{H} & \ctrl{1} & \qw & \qw & \qw & \qw & \ctrl{1} & \gate{H} & \qw \\
+\lstick{$\bm{Y}$} & \gate{S^{\dagger}H} & \targ{} & \gate{R_z(\theta/2)} & \targ{} & \gate{R_z(-\theta/2)} & \targ{} & \targ{} & \gate{HS} & \qw
+\end{quantikz}
+\end{center}
+The circuit of the controlled $e^{-i\theta\bm{X}\bm{Y}/2}$. The gates $S^{\dagger}H$ and $HS$ stand for the change of basis of week 6 for $\bm{Y}$ and its inverse.
+\begin{itemize}
+  \item Only the rotation has to be controlled. Without it the changes of basis and the CNOT gates cancel
+  \item The controlled $R_z(\theta)$ is two CNOT gates and two rotations with half the angle
+  \item A string on $w$ qubits costs $2(w-1)+2=2w$ CNOT gates when controlled
+\end{itemize}
+\begin{block}{One Trotter step of the two models, controlled}
+Lipkin model with four particles: four strings $\bm{Z}_p$ and twelve strings on two qubits, $4\times 2+12\times 4=56$ CNOT gates. The pairing model with four levels has the same count.
+\end{block}
+\end{frame}
+
+\begin{frame}{The Trotter error in phase estimation}
+Phase estimation with the product formula returns the eigenphases of the product, an approximation of $e^{-i\mathcal{H}t}$. The ground-state energy it would give on an infinitely fine grid, with $t=0.9\pi/\Lambda$:
+\begin{center}
+\begin{tabular}{rrrrr}
+\hline
+ & \multicolumn{2}{c}{Lipkin, $N=4$, $E_0=-4.212877$} & \multicolumn{2}{c}{Pairing, two pairs, $E_0=0.635548$} \\
+$r$ & energy & error & energy & error \\
+\hline
+$1$ & $-4.150487$ & $6.2\times 10^{-2}$ & $0.668265$ & $3.3\times 10^{-2}$ \\
+$2$ & $-4.197514$ & $1.5\times 10^{-2}$ & $0.643427$ & $7.9\times 10^{-3}$ \\
+$4$ & $-4.209051$ & $3.8\times 10^{-3}$ & $0.637501$ & $2.0\times 10^{-3}$ \\
+$8$ & $-4.211921$ & $9.6\times 10^{-4}$ & $0.636035$ & $4.9\times 10^{-4}$ \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The error of the energy falls as $1/r^2$, faster than the error of the operator: the commutator term changes an eigenvalue in second order only
+  \item There are now two errors, the grid $\Delta E/2$ and the Trotter error. The second should be kept below the first: with eight phase qubits ($\Delta E=0.05$ and $0.07$) two to four steps are enough
+  \item More phase qubits require more Trotter steps per application of $U$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The gate budget of one run}
+\begin{center}
+\begin{tabular}{lrr}
+\hline
+ & Lipkin, $N=4$ & Pairing, $L=4$ \\
+\hline
+CNOT gates of one controlled Trotter step & $56$ & $56$ \\
+Trotter steps per $U$ & $4$ & $4$ \\
+Applications of $U$, $m=8$ & $255$ & $255$ \\
+CNOT gates of one run & $57\,120$ & $57\,120$ \\
+Probability of the ground-state grid point & $0.83$ & $0.82$ \\
+\hline
+ADAPT-VQE circuit of weeks 6 and 7 & $14$ CNOT & $20$ CNOT \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item A circuit with $6\times 10^4$ two-qubit gates needs error rates far below $10^{-5}$ per gate. The devices of today have $10^{-3}$ to $10^{-2}$: phase estimation is an algorithm for error-corrected quantum computers
+  \item The variational circuits are short enough for today's devices, and pay with many repetitions and an optimization
+  \item The scaling is the argument for phase estimation: the number of strings grows polynomially with the size of the system, and the precision costs $1/\epsilon$
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code from last week: Pauli strings and gates}
+\begin{lstlisting}
+import functools, itertools, os
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.set_printoptions(precision=6, suppress=True)
+os.makedirs("figures", exist_ok=True)
+rng = np.random.default_rng(2027)
+PAULI = {"I": np.eye(2, dtype=complex), "X": np.array([[0, 1], [1, 0]], dtype=complex),
+         "Y": np.array([[0, -1j], [1j, 0]]), "Z": np.diag([1.0 + 0j, -1.0])}
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)      # the Hadamard matrix
+SWAP = np.eye(4, dtype=complex)[[0, 2, 1, 3]]
+
+@functools.lru_cache(maxsize=None)
+def pauli_matrix(label):
+    P = np.eye(1, dtype=complex)
+    for letter in label:                   # the leftmost letter acts on qubit 0
+        P = np.kron(P, PAULI[letter])
+    return P
+
+def pauli_sum(terms):
+    return sum(c * pauli_matrix(P) for P, c in terms.items())
+
+def basis_state(x, n):
+    return np.eye(2**n, dtype=complex)[x]
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code from last week: gates on a state vector and the inverse QFT}
+\begin{lstlisting}
+def controlled(U):                         # the control qubit comes first
+    d = U.shape[0]
+    C = np.eye(2 * d, dtype=complex)
+    C[d:, d:] = U
+    return C
+
+def apply_gate(psi, U, qubits):            # qubit 0 is the leftmost one
+    n, k = int(np.log2(psi.size)), len(qubits)
+    psi = np.moveaxis(psi.reshape([2] * n), qubits, range(k))
+    shape = psi.shape
+    psi = (U @ psi.reshape(2**k, -1)).reshape(shape)
+    return np.moveaxis(psi, range(k), qubits).reshape(-1)
+
+def inverse_qft(psi, m):                   # on the first m qubits of psi, gate by gate
+    gates = []
+    for j in range(m):
+        gates.append((H, [j]))
+        for l in range(j + 1, m):
+            phase = np.exp(2j * np.pi / 2**(l - j + 1))
+            gates.append((controlled(np.diag([1.0, phase])), [l, j]))
+    gates += [(SWAP, [j, m - 1 - j]) for j in range(m // 2)]
+    for U, qubits in reversed(gates):
+        psi = apply_gate(psi, U.conj().T, qubits)
+    return psi
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code from last week: phase estimation and the two models}
+\begin{lstlisting}
+def qpe(U, psi, m):
+    """Phase estimation with m phase qubits: the probabilities of the 2^m outcomes."""
+    n = int(np.log2(psi.size))
+    state = np.kron(basis_state(0, m), psi)
+    for l in range(m):
+        state = apply_gate(state, H, [l])
+    power = U
+    for l in reversed(range(m)):                     # the last phase qubit controls U
+        state = apply_gate(state, controlled(power), [l] + list(range(m, m + n)))
+        power = power @ power
+    return (np.abs(inverse_qft(state, m).reshape(2**m, -1))**2).sum(axis=1)
+
+def string(n, **paulis):
+    label = ["I"] * n
+    for key, letter in paulis.items():
+        label[int(key[1:])] = letter
+    return "".join(label)
+
+def lipkin_terms(N, eps=2.0, V=-1 / 3, W=-1 / 4):
+    terms = {string(N, **{f"q{p}": "Z"}): -eps / 2 for p in range(N)}
+    for p, q in itertools.combinations(range(N), 2):
+        terms[string(N, **{f"q{p}": "X", f"q{q}": "X"})] = (V + W) / 2
+        terms[string(N, **{f"q{p}": "Y", f"q{q}": "Y"})] = (W - V) / 2
+    return terms
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: energies from phase estimation, now with a product formula}
+\begin{lstlisting}
+def pairing_terms(L, xi=1.0, g=1.0):
+    terms = {"I" * L: sum(xi * p - g / 4 for p in range(L))}
+    for p in range(L):
+        terms[string(L, **{f"q{p}": "Z"})] = -(xi * p - g / 4)
+    for p, q in itertools.combinations(range(L), 2):
+        terms[string(L, **{f"q{p}": "X", f"q{q}": "X"})] = -g / 4
+        terms[string(L, **{f"q{p}": "Y", f"q{q}": "Y"})] = -g / 4
+    return terms
+
+def time_step(terms, s=0.9):
+    return np.pi * s / sum(abs(c) for P, c in terms.items() if set(P) != {"I"})
+
+def evolution(terms, t, steps=None):
+    """exp(-i H t) without the identity term: exact, or a first-order product formula."""
+    rest = [(P, c) for P, c in terms.items() if set(P) != {"I"}]
+    if steps is None:
+        energies, states = np.linalg.eigh(pauli_sum(dict(rest)))
+        return (states * np.exp(-1j * energies * t)) @ states.conj().T
+    step = np.eye(2**len(rest[0][0]), dtype=complex)
+    for P, c in rest:                      # exp(-i c P t / steps) = cos - i sin P
+        angle = c * t / steps
+        gate = np.cos(angle) * np.eye(step.shape[0]) - 1j * np.sin(angle) * pauli_matrix(P)
+        step = gate @ step
+    return np.linalg.matrix_power(step, steps)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Trotter error and phase estimation with a product formula}
+\begin{lstlisting}
+def qpe_energies(terms, psi, m, steps=None):
+    """Energies of the grid and their probabilities for the input state psi."""
+    t = time_step(terms)
+    P = qpe(evolution(terms, t, steps), psi, m)
+    k = np.arange(2**m)
+    signed = np.where(k < 2**(m - 1), k, k - 2**m) / 2**m
+    return terms.get("I" * len(next(iter(terms))), 0.0) - 2 * np.pi * signed / t, P
+
+def trotter_energy(terms, psi, steps):
+    """Energy of the eigenstate of the product formula with the largest weight in psi."""
+    t = time_step(terms)
+    phases, states = np.linalg.eig(evolution(terms, t, steps))
+    k = np.argmax(np.abs(np.linalg.solve(states, psi)))
+    return terms.get("I" * len(next(iter(terms))), 0.0) - np.angle(phases[k]) / t
+
+cases = (("Lipkin", lipkin_terms(4), basis_state(0, 4), -4.212877),
+         ("pairing", pairing_terms(4), basis_state(0b1100, 4), 0.635548))
+for name, terms, reference, E0 in cases:
+    for steps in (1, 2, 4, 8):
+        E_trotter = trotter_energy(terms, reference, steps)
+        E, P = qpe_energies(terms, reference, 8, steps)
+        best = int(np.argmax(P))
+        print(f"{name:8s} r = {steps}  {E_trotter:.6f}  {abs(E_trotter - E0):.1e}"
+              f"   m = 8: {E[best]:.4f}  P = {P[best]:.4f}")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the controlled Pauli rotation gate by gate}
+\begin{lstlisting}
+CNOT = np.eye(4, dtype=complex)[[0, 1, 3, 2]]
+Sdg = np.diag([1.0, -1j])
+
+def rz(theta):
+    return np.diag([np.exp(-1j * theta / 2), np.exp(1j * theta / 2)])
+
+def controlled_rotation(label, theta):
+    """Gates of the controlled exp(-i theta P / 2): control qubit 0, string on 1, 2, ..."""
+    active = [q + 1 for q, letter in enumerate(label) if letter != "I"]
+    basis = []
+    for q in active:
+        basis += {"X": [(H, [q])], "Y": [(Sdg, [q]), (H, [q])], "Z": []}[label[q - 1]]
+    ladder = [(CNOT, [a, b]) for a, b in zip(active[:-1], active[1:])]
+    last = active[-1]
+    core = [(rz(theta / 2), [last]), (CNOT, [0, last]),
+            (rz(-theta / 2), [last]), (CNOT, [0, last])]
+    undo = [(U.conj().T, qubits) for U, qubits in reversed(basis)]
+    return basis + ladder + core + ladder[::-1] + undo
+\end{lstlisting}
+The list of gates follows the circuit of the slide: change of basis, a ladder of CNOT gates to the last qubit of the string, the controlled $R_z$ as two CNOT gates and two rotations, and the way back.
+\end{frame}
+
+\begin{frame}[fragile]{Code: checking the controlled rotation}
+\begin{lstlisting}
+for label in ("Z", "XY", "YXI", "ZIXY"):
+    gates, n, theta = controlled_rotation(label, 0.731), len(label) + 1, 0.731
+    columns = []
+    for x in range(2**n):
+        psi = basis_state(x, n)
+        for U, qubits in gates:
+            psi = apply_gate(psi, U, qubits)
+        columns.append(psi)
+    cosine, sine = np.cos(theta / 2), np.sin(theta / 2)
+    exact = cosine * np.eye(2**(n - 1)) - 1j * sine * pauli_matrix(label)
+    assert np.allclose(np.array(columns).T, controlled(exact))
+    print(label, sum(1 for U, qubits in gates if len(qubits) == 2), "CNOT gates")
+\end{lstlisting}
+The circuits reproduce the controlled matrices, with $2$, $4$, $4$ and $6$ CNOT gates: $2w$ for a string on $w$ qubits.
+\end{frame}
+
+%% ============================================================
+\section{Phase estimation with one control qubit}
+%% ============================================================
+
+\begin{frame}{Phase estimation with one control qubit}
+The $m$ phase qubits interact only through the inverse QFT, whose controlled phase gates can be replaced by classical feedback. One qubit, measured and reused $m$ times, is enough.
+\begin{center}
+\begin{quantikz}[column sep=0.45cm]
+\lstick{$\vert 0\rangle$} & \gate{H} & \ctrl{1} & \gate{R(-2\pi\omega_j)} & \gate{H} & \meter{} & \rstick{$\varphi_{j+1}$} \\
+\lstick{$\vert\psi\rangle$} & \qw & \gate{U^{2^{j}}} & \qw & \qw & \qw & \qw
+\end{quantikz}
+\end{center}
+\begin{enumerate}
+  \item Start with $j=m-1$. The controlled $U^{2^{m-1}}$ gives the phase $2\pi\,0.\varphi_m$, and the Hadamard gate turns it into the last digit $\varphi_m$, exactly
+  \item Round $j$: the controlled $U^{2^j}$ gives the phase $2\pi\,0.\varphi_{j+1}\varphi_{j+2}\cdots\varphi_m$. The digits after the first are known. The gate $R=\mathrm{diag}(1,e^{-2\pi i\omega_j})$ with $\omega_j=0.0\varphi_{j+2}\cdots\varphi_m$ removes them, and the measurement gives $\varphi_{j+1}$
+  \item After $m$ rounds all digits are known, the least significant first
+\end{enumerate}
+The outcome distribution is the same as with $m$ phase qubits, and so is the total evolution time. The saving is in qubits, $n+1$ instead of $n+m$, at the price of measurements in the middle of the circuit.
+\end{frame}
+
+\begin{frame}[fragile]{Code: iterative phase estimation}
+\begin{lstlisting}
+def iterative_qpe(U, psi, m, rng):
+    """One run with one control qubit: the outcome k and the system state after it."""
+    n = int(np.log2(psi.size))
+    powers = [U]
+    for _ in range(m - 1):
+        powers.append(powers[-1] @ powers[-1])
+    bits, omega = [], 0.0
+    for j in reversed(range(m)):                  # U^(2^j): least significant digit first
+        state = np.kron(basis_state(0, 1), psi)
+        state = apply_gate(state, H, [0])
+        state = apply_gate(state, controlled(powers[j]), list(range(n + 1)))
+        state = apply_gate(state, np.diag([1.0, np.exp(-2j * np.pi * omega)]), [0])
+        state = apply_gate(state, H, [0])
+        p_one = np.linalg.norm(state[2**n:])**2
+        bit = int(rng.random() < p_one)           # the measurement of the control qubit
+        psi = state.reshape(2, -1)[bit]
+        psi = psi / np.linalg.norm(psi)           # the system after the measurement
+        bits.append(bit)
+        omega = omega / 2 + bit / 4               # the known digits, shifted one place
+    return int("".join(str(b) for b in reversed(bits)), 2), psi
+
+U = np.diag([1.0, np.exp(2j * np.pi * 5 / 8)])
+print([iterative_qpe(U, basis_state(1, 1), 3, rng)[0] for _ in range(5)])     # 5 = 101
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: iterative phase estimation for the pairing model}
+\begin{lstlisting}
+terms = pairing_terms(4)
+reference = basis_state(0b1100, 4)
+U = evolution(terms, time_step(terms))
+E, P = qpe_energies(terms, reference, 6)
+
+counts = np.zeros(2**6)
+for _ in range(2000):
+    counts[iterative_qpe(U, reference, 6, rng)[0]] += 1
+print(int(np.argmax(counts)), int(np.argmax(P)), counts.max() / 2000, P.max().round(4))
+assert np.abs(counts / 2000 - P).max() < 0.03          # the same distribution
+
+k, after = iterative_qpe(U, reference, 6, rng)         # one run, and the state it leaves
+energies, states = np.linalg.eigh(pauli_sum(terms))
+overlap = np.abs(states.conj().T @ after)**2
+print(k, E[k].round(4), energies[np.argmax(overlap)].round(6), overlap.max().round(4))
+\end{lstlisting}
+\begin{itemize}
+  \item $2000$ runs with one control qubit reproduce the distribution of the circuit with six phase qubits: the most frequent outcome has the frequency $0.75$, against the probability $0.7465$
+  \item After a run which gave the grid point at the ground state, the system register is the ground state of two pairs, to four digits. Phase estimation also \emph{prepares} eigenstates
+\end{itemize}
+\end{frame}
+
+%% ============================================================
+\section{The Ising and Heisenberg models}
+%% ============================================================
+
+\begin{frame}{Two spin models}
+\small
+\begin{block}{The transverse-field Ising chain}
+\[
+\mathcal{H}=-J\sum_{i=0}^{n-2}\bm{Z}_i\bm{Z}_{i+1}-h\sum_{i=0}^{n-1}\bm{X}_i .
+\]
+For $h\ll J$ the spins align, $\vert 0\cdots 0\rangle$ or $\vert 1\cdots 1\rangle$; for $h\gg J$ they point along $x$, $\vert{+}\cdots{+}\rangle$. The infinite chain has a phase transition at $h=J$.
+\end{block}
+\begin{block}{The Heisenberg chain}
+\[
+\mathcal{H}=J\sum_{i=0}^{n-2}\bm{S}_i\cdot\bm{S}_{i+1}=\frac{J}{4}\sum_{i=0}^{n-2}\left(\bm{X}_i\bm{X}_{i+1}+\bm{Y}_i\bm{Y}_{i+1}+\bm{Z}_i\bm{Z}_{i+1}\right),\qquad J>0 ,
+\]
+an antiferromagnet. It conserves the total spin and its component $S_z$. The ground state of an even number of sites is a singlet, $S=0$.
+\end{block}
+\begin{itemize}
+  \item The qubits are the spins, $\vert 0\rangle=\vert{\uparrow}\rangle$: the Hamiltonians are sums of Pauli strings as they stand
+  \item Four sites: Ising with $J=h=1$ has $7$ strings, $\Lambda=7$ and $E_0=-4.758770$; Heisenberg with $J=1$ has $9$ strings, $\Lambda=2.25$ and $E_0=-1.616025$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Which state do we start from?}
+\small
+\begin{block}{The Ising chain: overlap of two product states with the ground state}
+\begin{center}
+\begin{tabular}{rrrrr}
+\hline
+ & \multicolumn{2}{c}{$n=4$} & \multicolumn{2}{c}{$n=8$} \\
+$h/J$ & $\vert 0\cdots 0\rangle$ & $\vert{+}\cdots{+}\rangle$ & $\vert 0\cdots 0\rangle$ & $\vert{+}\cdots{+}\rangle$ \\
+\hline
+$0.2$ & $0.487$ & $0.226$ & $0.483$ & $0.021$ \\
+$0.5$ & $0.402$ & $0.484$ & $0.390$ & $0.098$ \\
+$1.0$ & $0.230$ & $0.813$ & $0.116$ & $0.565$ \\
+$2.0$ & $0.128$ & $0.953$ & $0.022$ & $0.891$ \\
+$5.0$ & $0.084$ & $0.992$ & $0.008$ & $0.982$ \\
+\hline
+\end{tabular}
+\end{center}
+\end{block}
+\begin{itemize}
+  \item The good input state follows the physics: the paramagnetic product state for $h>J$, the aligned state for $h<J$
+  \item For small $h$ the aligned state has the overlap $1/2$ only: the ground state is the superposition $(\vert 0\cdots 0\rangle+\vert 1\cdots 1\rangle)/\sqrt{2}$, almost degenerate with the antisymmetric one. Phase estimation returns the two energies with equal probability, and the grid cannot tell them apart
+  \item Near the transition and for longer chains the overlaps of product states fall. In general the overlap of a simple state falls exponentially with the size of the system; this is the point where variational states are needed as input
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Ising and Heisenberg chains}
+\begin{lstlisting}
+def ising_terms(n, J=1.0, h=1.0):
+    terms = {string(n, **{f"q{i}": "Z", f"q{i + 1}": "Z"}): -J for i in range(n - 1)}
+    terms.update({string(n, **{f"q{i}": "X"}): -h for i in range(n)})
+    return terms
+
+def heisenberg_terms(n, J=1.0):
+    bonds = [(i, a) for i in range(n - 1) for a in "XYZ"]
+    return {string(n, **{f"q{i}": a, f"q{i + 1}": a}): J / 4 for i, a in bonds}
+
+def product_state(*factors):
+    return functools.reduce(np.kron, factors).astype(complex)
+
+def weights(terms, psi):
+    energies, states = np.linalg.eigh(pauli_sum(terms))
+    pairs = zip(energies, np.abs(states.conj().T @ psi)**2)
+    return [(round(float(E), 6), round(float(w), 4)) for E, w in pairs if w > 1e-8]
+
+plus = np.array([1.0, 1.0]) / np.sqrt(2)
+for n in (4, 8):
+    for h in (0.2, 0.5, 1.0, 2.0, 5.0):
+        ground = np.linalg.eigh(pauli_sum(ising_terms(n, 1.0, h)))[1][:, 0]
+        along_x = abs(np.vdot(product_state(*[plus] * n), ground))**2
+        print(n, h, round(abs(ground[0])**2, 3), round(along_x, 3))
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: phase estimation for the two spin models}
+\begin{lstlisting}
+inputs = (("aligned", basis_state(0, 4)), ("along x", product_state(*[plus] * 4)))
+for h in (0.5, 1.0, 2.0):                          # the Ising chain with four sites
+    terms = ising_terms(4, 1.0, h)
+    for name, psi in inputs:
+        E, P = qpe_energies(terms, psi, 8)
+        best = int(np.argmax(P))
+        print(h, name, E[best].round(4), P[best].round(4), weights(terms, psi)[:2])
+
+terms = heisenberg_terms(4)                        # the Heisenberg chain with four sites
+print(np.linalg.eigvalsh(pauli_sum(terms))[:5].round(6), round(time_step(terms), 4))
+neel = basis_state(0b0101, 4)                      # up, down, up, down
+singlet = (basis_state(0b01, 2) - basis_state(0b10, 2)) / np.sqrt(2)
+pairs = np.kron(singlet, singlet)                  # singlets on the sites (0,1) and (2,3)
+for name, psi in (("Neel", neel), ("singlet pairs", pairs)):
+    E, P = qpe_energies(terms, psi, 8)
+    best = int(np.argmax(P))
+    print(name, E[best].round(4), P[best].round(4), weights(terms, psi))
+\end{lstlisting}
+The N\'eel state has $S_z=0$ and is a mixture of the total spins $S=0,1,2$. The product of two singlets has $S=0$, as the ground state has.
+\end{frame}
+
+\begin{frame}{The spin models: results with eight phase qubits}
+\small
+\begin{center}
+\begin{tabular}{llrrrl}
+\hline
+Model & input & weight on $E_0$ & most likely $E$ & $P$ & $E_0$ \\
+\hline
+Ising, $h=0.5$ & aligned & $0.402$ & $-3.4288$ & $0.404$ & $-3.427034$ \\
+ & along $x$ & $0.484$ & $-3.4288$ & $0.481$ & \\
+Ising, $h=1$ & aligned & $0.230$ & $-4.0712$ & $0.364$ & $-4.758770$ \\
+ & along $x$ & $0.813$ & $-4.7396$ & $0.579$ & \\
+Ising, $h=2$ & aligned & $0.128$ & $-2.1962$ & $0.310$ & $-8.376799$ \\
+ & along $x$ & $0.953$ & $-8.4028$ & $0.742$ & \\
+Heisenberg & N\'eel & $0.311$ & $-0.9570$ & $0.427$ & $-1.616025$ \\
+ & singlet pairs & $0.933$ & $-1.6211$ & $0.744$ & \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item With a poor input the most likely outcome is an excited state: the aligned state at $h=1$ and $h=2$, and the N\'eel state, which has its largest weight, $0.426$, on a triplet at $-0.957107$
+  \item The ground state is still there, as a lower peak with the weight of the input: the lowest energy found in many runs is the estimate, and the number of runs grows as one over the weight
+  \item The singlet pairs have weight on two eigenstates only, the singlets: the symmetry of the input removes the triplets and quintets from the spectrum which phase estimation sees
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.4))
+fields = np.linspace(0.05, 3.0, 60)
+for n, style in ((4, "-"), (8, "--")):
+    aligned, along_x = [], []
+    for h in fields:
+        ground = np.linalg.eigh(pauli_sum(ising_terms(n, 1.0, h)))[1][:, 0]
+        aligned.append(abs(ground[0])**2)
+        along_x.append(abs(np.vdot(product_state(*[plus] * n), ground))**2)
+    axes[0].plot(fields, aligned, "tab:blue", ls=style, label=f"aligned, $n={n}$")
+    axes[0].plot(fields, along_x, "tab:red", ls=style, label=f"along $x$, $n={n}$")
+axes[0].set(xlabel="$h/J$", ylabel="overlap with the ground state")
+axes[0].set_title("Ising chain: two input states", fontsize=9)
+axes[0].legend(fontsize=7)
+terms = heisenberg_terms(4)
+for psi, color, name in ((neel, "tab:orange", "Neel"), (pairs, "tab:blue", "singlets")):
+    E, P = qpe_energies(terms, psi, 8)
+    axes[1].bar(E, P, width=0.02, color=color, alpha=0.8, label=name)
+axes[1].set(yscale="log", ylim=(1e-4, 2.0), xlabel="energy")
+axes[1].set_title("Heisenberg chain, four sites, $m=8$", fontsize=9)
+axes[1].legend(fontsize=8)
+fig.tight_layout()
+fig.savefig("figures/spins.png", dpi=150)
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The input state in two figures}
+\begin{center}
+\includegraphics[width=0.88\textwidth]{figures/spins.png}
+\end{center}
+\begin{itemize}
+  \item Left: the overlap of the aligned state (blue) and of the state along $x$ (red) with the ground state of the Ising chain, for four (full lines) and eight sites (dashed). The two inputs change roles near $h=J$, and both get worse with the length of the chain
+  \item Right: the Heisenberg chain as phase estimation sees it from the N\'eel state (orange) and from the product of two singlets (blue). The blue spectrum has two peaks, the singlets at $-1.616025$ and $0.116025$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Phase estimation: what we take with us}
+\begin{itemize}
+  \item \textbf{What it gives}: eigenvalues of $\mathcal{H}$, one per run, with the probabilities $\vert c_j\vert^2$ of the input state, and the corresponding eigenstate in the system register
+  \item \textbf{Precision}: a grid $\Delta E=2\pi/(t2^m)$; the total evolution time grows as $1/\epsilon$
+  \item \textbf{Three sources of error}: the grid, the product formula for $e^{-i\mathcal{H}t}$, and the overlap of the input state, which sets the number of runs
+  \item \textbf{Symmetries}: the evolution conserves what $\mathcal{H}$ conserves, and the input state selects the sector (number of pairs, total spin)
+  \item \textbf{Cost}: deep coherent circuits, $10^4$ to $10^5$ two-qubit gates already for four qubits and eight digits
+\end{itemize}
+\begin{block}{Phase estimation as a subroutine}
+The eigenvalues do not have to be measured. They can be written into a register, used by further gates, and erased again by the inverse circuit. The algorithm of Harrow, Hassidim and Lloyd (HHL) for linear systems of equations does this.
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{The HHL algorithm: the problem and the idea}
+%% ============================================================
+
+\begin{frame}{The HHL algorithm: the problem}
+\small
+\begin{block}{Linear systems of equations}
+Given an $N\times N$ matrix $\bm{A}$ and a vector $\bm{b}$, find $\bm{x}$ with
+\[
+\bm{A}\bm{x}=\bm{b}.
+\]
+Examples: discretized differential equations, least squares, Green's functions and linear response. Classically the cost is of the order of $N^3$ for a general matrix, and $Ns\sqrt{\kappa}$ with conjugate gradients for a sparse positive matrix with $s$ elements per row and the condition number $\kappa=\vert\lambda_{\max}\vert/\vert\lambda_{\min}\vert$.
+\end{block}
+\begin{block}{The quantum version}
+For a Hermitian matrix $\bm{A}$ and a normalized state $\vert b\rangle=\sum_ib_i\vert i\rangle$ on $n=\log_2N$ qubits, prepare the state
+\[
+\vert x\rangle=\frac{\bm{A}^{-1}\vert b\rangle}{\Vert\bm{A}^{-1}\vert b\rangle\Vert} .
+\]
+The result is a \emph{state}, with the solution in its amplitudes. As for the quantum Fourier transform, what can be learned from it is an expectation value $\langle x\vert\bm{M}\vert x\rangle$ or a few samples, and the numbers $x_i$ themselves are not read out.
+\end{block}
+\end{frame}
+
+\begin{frame}{The spectral idea}
+In the eigenbasis of $\bm{A}$ the inversion is a division,
+\[
+\bm{A}=\sum_j\lambda_j\vert u_j\rangle\langle u_j\vert,\qquad\vert b\rangle=\sum_j\beta_j\vert u_j\rangle
+\qquad\Longrightarrow\qquad
+\bm{A}^{-1}\vert b\rangle=\sum_j\frac{\beta_j}{\lambda_j}\vert u_j\rangle .
+\]
+\begin{enumerate}
+  \item \textbf{Phase estimation} with $U=e^{i\bm{A}t}$ writes the eigenvalues into a clock register, without measuring it,
+  \[
+  \vert 0\rangle\vert b\rangle\ \longrightarrow\ \sum_j\beta_j\vert\tilde{\lambda}_j\rangle\vert u_j\rangle
+  \]
+  \item \textbf{A rotation} of one more qubit, controlled by the clock register, puts $C/\tilde{\lambda}_j$ into an amplitude,
+  \[
+  \vert 0\rangle\ \longrightarrow\ \sqrt{1-\frac{C^2}{\tilde{\lambda}_j^2}}\,\vert 0\rangle+\frac{C}{\tilde{\lambda}_j}\vert 1\rangle
+  \]
+  \item \textbf{The inverse phase estimation} erases the clock register
+  \item \textbf{A measurement} of the extra qubit: the outcome $1$ leaves the system in $\sum_j(\beta_j/\lambda_j)\vert u_j\rangle$, normalized
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{A first example, by hand}
+\small
+\[
+\bm{A}=\begin{pmatrix}1.5 & 0.5\\ 0.5 & 1.5\end{pmatrix},\qquad\bm{b}=\begin{pmatrix}1\\ 0\end{pmatrix},\qquad
+\lambda_{1,2}=1,\ 2,\qquad\vert u_{1,2}\rangle=\frac{1}{\sqrt{2}}\begin{pmatrix}1\\ \mp 1\end{pmatrix},\qquad\bm{x}=\begin{pmatrix}0.75\\ -0.25\end{pmatrix}.
+\]
+\begin{itemize}
+  \item $\vert b\rangle=\vert 0\rangle=(\vert u_1\rangle+\vert u_2\rangle)/\sqrt{2}$, so that $\beta_1=\beta_2=1/\sqrt{2}$, and $\kappa=2$
+  \item With $t=\pi/4$ the phases of $e^{i\bm{A}t}$ are $\lambda t/2\pi=1/8$ and $1/4$: three clock qubits hold them exactly, as $\vert 001\rangle$ and $\vert 010\rangle$
+  \item After the phase estimation: $\frac{1}{\sqrt{2}}\left(\vert 001\rangle\vert u_1\rangle+\vert 010\rangle\vert u_2\rangle\right)$
+  \item The rotation with $C=1$ gives the amplitudes $1/\lambda_j$ on the outcome $1$ of the extra qubit: $1$ and $1/2$
+  \item After the inverse phase estimation and the outcome $1$: $\frac{1}{\sqrt{2}}\left(\vert u_1\rangle+\frac{1}{2}\vert u_2\rangle\right)\propto(3,-1)$, that is $\vert x\rangle=(3,-1)/\sqrt{10}$
+  \item The outcome $1$ has the probability $\frac{1}{2}\cdot 1+\frac{1}{2}\cdot\frac{1}{4}=0.625$. With it, the norm of $\bm{x}$ is recovered: $\Vert\bm{x}\Vert=\sqrt{0.625}/C=0.7906$
+\end{itemize}
+Next week: the circuit, what happens when the eigenvalues do not fit the clock register, the cost, and the Poisson equation.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the example in the eigenbasis}
+\begin{lstlisting}
+A = np.array([[1.5, 0.5], [0.5, 1.5]])
+b = np.array([1.0, 0.0])
+eigenvalues, u = np.linalg.eigh(A)
+beta = u.T @ b                                    # the components of |b> in the eigenbasis
+C, t, m = 1.0, np.pi / 4, 3
+print(eigenvalues, (eigenvalues * t / (2 * np.pi) * 2**m).round(6))   # clock values 1 and 2
+
+# phase estimation with U = exp(i A t): the clock register holds 001 and 010 exactly
+U = (u * np.exp(1j * eigenvalues * t)) @ u.T
+print(qpe(U, b.astype(complex), m).round(6))
+
+amplitudes = C * beta / eigenvalues               # on the outcome 1 of the extra qubit
+p_success = np.sum(amplitudes**2)
+x_state = u @ amplitudes / np.sqrt(p_success)     # the system register after the outcome 1
+x = np.linalg.solve(A, b)
+assert np.allclose(x_state, x / np.linalg.norm(x))
+assert np.isclose(np.sqrt(p_success) / C, np.linalg.norm(x))
+print(p_success, x_state.round(6), x)       # 0.625 [ 0.948683 -0.316228] [ 0.75 -0.25]
+\end{lstlisting}
+This is the algorithm with the phase estimation done by a diagonalization. Next week every step is a gate on a state vector.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Operator, SparsePauliOp
+
+    for terms in (ising_terms(4), heisenberg_terms(4)):
+        op = SparsePauliOp.from_list(list(terms.items()))
+        assert np.allclose(op.to_matrix(), pauli_sum(terms))
+
+    theta = 0.731                              # the controlled exp(-i theta X Y / 2)
+    qc = QuantumCircuit(3)                     # our qubits 0, 1, 2 are Qiskit's 2, 1, 0
+    qc.h(1); qc.sdg(0); qc.h(0); qc.cx(1, 0)              # change of basis, CNOT ladder
+    qc.rz(theta / 2, 0); qc.cx(2, 0); qc.rz(-theta / 2, 0); qc.cx(2, 0)   # controlled R_z
+    qc.cx(1, 0); qc.h(0); qc.s(0); qc.h(1)                # the way back
+    ours = np.cos(theta / 2) * np.eye(4) - 1j * np.sin(theta / 2) * pauli_matrix("XY")
+    assert np.allclose(Operator(qc).data, controlled(ours))
+    print("the Hamiltonians and the controlled rotation agree with Qiskit")
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+
+    qsharp.init()
+    qsharp.eval("""
+        operation ControlledRotation(theta : Double) : Unit {
+            use qs = Qubit[3];
+            H(qs[0]);                                     // the control qubit in |+>
+            Controlled Exp([qs[0]], ([PauliX, PauliY], -theta / 2.0, [qs[1], qs[2]]));
+            Std.Diagnostics.DumpMachine(); ResetAll(qs);
+        }""")
+    theta = 0.731
+    shot = qsharp.run(qdk.code.ControlledRotation, 1, theta, save_events=True)[0]
+    psi_qdk = np.array(shot["dumps"][0].as_dense_state())
+    psi = apply_gate(basis_state(0, 3), H, [0])
+    for U, qubits in controlled_rotation("XY", theta):
+        psi = apply_gate(psi, U, qubits)
+    assert np.isclose(abs(np.vdot(psi_qdk, psi)), 1.0)            # the same state
+    print("the controlled rotation agrees with the QDK")
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary}
+\small
+\begin{block}{Today}
+\begin{itemize}
+  \item The controlled $e^{-i\mathcal{H}t}$ is a product formula of controlled Pauli rotations, with $2w$ CNOT gates for a string on $w$ qubits. The Trotter error of the energy falls as $1/r^2$ and is kept below the grid
+  \item One run for four qubits and eight digits has almost $6\times 10^4$ CNOT gates: an algorithm for error-corrected devices
+  \item One control qubit, measured and reused, replaces the phase register
+  \item The Ising and Heisenberg models: the input state has to follow the physics and the symmetry of the state we want, and its overlap sets the number of runs
+  \item The HHL algorithm uses phase estimation as a subroutine to divide by the eigenvalues of a matrix
+\end{itemize}
+\end{block}
+\begin{block}{Next week, April 8}
+\begin{itemize}
+  \item The circuit of the HHL algorithm, gate by gate, and its success probability
+  \item The condition number, the cost, and the fine print
+  \item The Poisson equation as an application
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the tenth week, exercise session April 1}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical: product formulas and controlled rotations, phase estimation with one control qubit, and the HHL algorithm for a $2\times 2$ matrix
+  \item Exercises 4 and 5 are computational: phase estimation with a product formula, and the Ising and Heisenberg chains
+\end{itemize}
+\end{block}
+The deadline of the second project is June 1 at midnight.
+\end{frame}
+
+\begin{frame}{Exercise 1: Product formulas and controlled rotations (theory)}
+\begin{enumerate}
+  \item For $\mathcal{H}=\bm{A}+\bm{B}$, expand $e^{-i\bm{A}\tau}e^{-i\bm{B}\tau}$ to second order in $\tau$ and show that it differs from $e^{-i\mathcal{H}\tau}$ by $-\frac{\tau^2}{2}[\bm{A},\bm{B}]$. What is the error after $r$ steps with $\tau=t/r$?
+  \item Show that the product is $e^{-i\mathcal{H}_{\mathrm{eff}}\tau}$ with $\mathcal{H}_{\mathrm{eff}}=\mathcal{H}-\frac{i\tau}{2}[\bm{A},\bm{B}]+\dots$, and that the first-order change of an eigenvalue of $\mathcal{H}$ vanishes. Why does the energy error fall as $1/r^2$?
+  \item Verify the circuit of the controlled $e^{-i\theta\bm{X}\bm{Y}/2}$ of the lecture: show that it is the identity on the system when the control qubit is in $\vert 0\rangle$.
+  \item Count the CNOT gates of one controlled Trotter step for the Ising chain and for the Heisenberg chain with $n$ sites.
+  \item Which pairs of strings of the Ising chain commute? Group the terms so that one Trotter step is a product of two exponentials.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: Phase estimation with one control qubit (theory)}
+\begin{enumerate}
+  \item For an eigenstate with $\varphi=0.\varphi_1\varphi_2\varphi_3$, go through the three rounds of the iterative algorithm and show that each measurement gives its digit with certainty.
+  \item Show that the feedback gate $\mathrm{diag}(1,e^{-2\pi i\omega_j})$ plays the role of the controlled $R_k^{\dagger}$ gates of the inverse QFT.
+  \item Without the feedback gate, each round is a Hadamard test of $U^{2^j}$. How many shots would each digit need, and why is the feedback version better?
+  \item For an input which is a superposition of two eigenstates, describe how the state of the system changes from round to round.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: The HHL algorithm for a $2\times 2$ matrix (theory)}
+Take $\bm{A}=\begin{pmatrix}1 & -1/3\\ -1/3 & 1\end{pmatrix}$ and $\bm{b}=(1,0)^T$.
+\begin{enumerate}
+  \item Find the eigenvalues and eigenvectors of $\bm{A}$, the components $\beta_j$ of $\vert b\rangle$, the condition number, and the solution $\bm{x}$.
+  \item Choose $t$ so that two clock qubits hold the phases of $e^{i\bm{A}t}$ exactly. Which states of the clock register appear?
+  \item With $C$ equal to the smallest eigenvalue, compute the amplitudes after the rotation, the probability of the outcome $1$, and the state of the system after it. Compare with $\bm{x}/\Vert\bm{x}\Vert$.
+  \item Show in general that the probability of the outcome $1$ is $C^2\sum_j\vert\beta_j\vert^2/\lambda_j^2$, and that it is at least $1/\kappa^2$ when $C=\vert\lambda_{\min}\vert$.
+  \item Which observable $\bm{M}$ would you measure to learn the ratio $x_1/x_0$ of this example?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: Phase estimation with a product formula (computation)}
+\begin{enumerate}
+  \item Write the first-order product formula for a Hamiltonian given as a dictionary of Pauli strings, and reproduce the table of Trotter errors for the Lipkin and pairing models.
+  \item Add the second-order (symmetric) formula and compare the energy errors as function of $r$. Fit the power of $1/r$ in both cases.
+  \item Run phase estimation with $m=8$ and $m=10$ phase qubits and $r=1,2,4,8$ steps. For which $r$ is the most likely grid point the same as with the exact evolution?
+  \item Build the controlled Trotter step of the Lipkin model with two particles from gates (Hadamard, $\bm{S}$, CNOT, $R_z$), and verify that it equals the controlled matrix. Count the CNOT gates of a full run with $m=6$.
+  \item Implement the iterative algorithm and check with $1000$ runs that it gives the distribution of the circuit with $m$ phase qubits.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: The Ising and Heisenberg chains (computation)}
+\begin{enumerate}
+  \item Set up the Ising chain for $n=4$, $6$ and $8$ and plot the overlap of $\vert 0\cdots 0\rangle$ and $\vert{+}\cdots{+}\rangle$ with the ground state as function of $h/J$. Plot also the gap to the first excited state.
+  \item For $n=4$ and $h/J=0.5$, $1$ and $2$, run phase estimation with $m=8$ from both input states and list the energies and probabilities of the three highest peaks. Identify the eigenstates.
+  \item Rotate all spins of the input by the same angle, $R_y(\alpha)\vert 0\rangle$ on every site, and find the angle which maximizes the overlap for each $h/J$. This is a one-parameter VQE; compare its energy with the result of phase estimation.
+  \item For the Heisenberg chain with $n=4$ and $n=6$, compare the N\'eel state and the product of singlets as input states. Which total spins appear in the spectrum in the two cases?
+  \item Estimate the number of runs needed to see the ground state with probability $0.99$ for each input state of this exercise.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\begin{itemize}
+  \item S. Lloyd, Universal quantum simulators, Science \textbf{273}, 1073 (1996)
+  \item A. M. Childs, Y. Su, M. C. Tran, N. Wiebe and S. Zhu, Theory of Trotter error with commutator scaling, Physical Review X \textbf{11}, 011020 (2021)
+  \item A. Yu. Kitaev, Quantum measurements and the Abelian stabilizer problem, arXiv:quant-ph/9511026 (1995)
+  \item M. Dob\v{s}\'{\i}\v{c}ek, G. Johansson, V. Shumeiko and G. Wendin, Arbitrary accuracy iterative quantum phase estimation algorithm using a single ancillary qubit, Physical Review A \textbf{76}, 030306 (2007)
+  \item A. W. Harrow, A. Hassidim and S. Lloyd, Quantum algorithm for linear systems of equations, Physical Review Letters \textbf{103}, 150502 (2009)
+  \item M. A. Nielsen and I. L. Chuang, \emph{Quantum Computation and Quantum Information}, Cambridge University Press (2010)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapters 3, 4 and 5
+\end{itemize}
+\end{frame}
+
+\end{document}

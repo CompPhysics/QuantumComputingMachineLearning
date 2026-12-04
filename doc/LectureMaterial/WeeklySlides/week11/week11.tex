@@ -1,0 +1,770 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 11, Thursday April 8, 2027
+%%  The HHL algorithm and the Poisson equation
+%%  Sources: doc/src/week12/Latexfiles/week12.tex and doc/src/week11/Latexfiles (2026) of the course
+%%  repository, and chapter 5 (Section 5.7) of the lecture notes.
+%%  The notebook week11.ipynb is generated from this file with ../beamer_to_notebook.py;
+%%  edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 11: The HHL algorithm]{The HHL Algorithm and the Poisson Equation}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{April 8, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\small
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item wrote the controlled time evolution as a product formula of controlled Pauli rotations and counted its gates: almost $6\times 10^4$ CNOT gates for one run of phase estimation with four system qubits and eight phase qubits
+  \item reduced the phase register to one qubit, measured and reused
+  \item applied phase estimation to the Ising and Heisenberg chains, where the overlap and the symmetry of the input state decide what is found
+  \item met the HHL algorithm: for $\bm{A}\bm{x}=\bm{b}$, with $\bm{A}=\sum_j\lambda_j\vert u_j\rangle\langle u_j\vert$ and $\vert b\rangle=\sum_j\beta_j\vert u_j\rangle$, the solution is
+  \[
+  \vert x\rangle\propto\sum_j\frac{\beta_j}{\lambda_j}\vert u_j\rangle ,
+  \]
+  and phase estimation is used to divide by the eigenvalues. For the $2\times 2$ example the outcome $1$ of an extra qubit, with probability $0.625$, left the system in $\vert x\rangle=(3,-1)/\sqrt{10}$
+\end{enumerate}
+\end{block}
+Today: the circuit of the HHL algorithm gate by gate, what happens when the eigenvalues do not fit the clock register, the cost and the fine print, and the Poisson equation.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday April 8, 10.15--12}
+\begin{enumerate}
+  \item The circuit of the HHL algorithm: phase estimation, the rotation, the inverse phase estimation and the measurement
+  \item Our own implementation, tested on the $2\times 2$ example
+  \item Eigenvalues which do not fit the clock register, and a better clock state
+  \item The condition number, the cost, and what can be read out
+  \item The Poisson equation: discretization, solution with the HHL algorithm, and what it teaches
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday April 8, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): three theoretical and two computational exercises
+  \item Run the notebook of the week, \texttt{week11.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{Next week}
+April 15: the quantum approximate optimization algorithm (QAOA). The deadline of the second project is June 1 at midnight.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Articles}
+\begin{itemize}
+  \item Harrow, Hassidim and Lloyd, Quantum algorithm for linear systems of equations, \href{https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.103.150502}{Physical Review Letters \textbf{103}, 150502 (2009)}
+  \item Aaronson, Read the fine print, \href{https://www.nature.com/articles/nphys3272}{Nature Physics \textbf{11}, 291 (2015)}
+  \item Dervovic et al., Quantum linear systems algorithms: a primer, \href{https://arxiv.org/abs/1802.08227}{arXiv:1802.08227 (2018)}
+  \item Cao et al., Quantum algorithm and circuit design solving the Poisson equation, \href{https://iopscience.iop.org/article/10.1088/1367-2630/15/1/013021}{New Journal of Physics \textbf{15}, 013021 (2013)}
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 5, Section 5.7 (the linear-system algorithm of Harrow, Hassidim and Lloyd): 5.7.1 (the problem and the spectral idea), 5.7.2 (the circuit), 5.7.3 (a two-by-two example), 5.7.4 (a differential equation), 5.7.5 (resolvents, Green's functions and linear response) and 5.7.6 (the fine print)
+  \item Appendix B, Sections B.2 (norms, distances and conditioning) and B.3 (linear systems), for the condition number and the classical solvers
+  \item Program: \texttt{hhl.py} in \texttt{LectureMaterial/BookPrograms/chapter5}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{The circuit of the HHL algorithm}
+%% ============================================================
+
+\begin{frame}{The circuit}
+\begin{center}
+\begin{quantikz}[column sep=0.28cm]
+\lstick{ancilla $\vert 0\rangle$} & \qw & \qw & \qw & \gate{R_y(\theta_k)} & \qw & \qw & \qw & \meter{} & \rstick{$1$} \\
+\lstick{clock $\vert 0\rangle^{\otimes m}$} & \gate{W} & \ctrl{1} & \gate{\mathrm{QFT}^{\dagger}} & \ctrl{-1} & \gate{\mathrm{QFT}} & \ctrl{1} & \gate{W^{\dagger}} & \qw & \rstick{$\vert 0\rangle^{\otimes m}$} \\
+\lstick{system $\vert b\rangle$} & \qw & \gate{e^{i\bm{A}t2^j}} & \qw & \qw & \qw & \gate{e^{-i\bm{A}t2^j}} & \qw & \qw & \rstick{$\vert x\rangle$}
+\end{quantikz}
+\end{center}
+Three registers: one ancilla qubit, a clock register of $m$ qubits, and the system with $n=\log_2N$ qubits.
+\begin{enumerate}
+  \item Phase estimation with $U=e^{i\bm{A}t}$: the clock preparation $W$ (Hadamard gates), the controlled powers of $U$, and the inverse QFT. No measurement
+  \item A rotation of the ancilla by an angle which depends on the clock value $k$
+  \item The inverse of step 1, which returns the clock to $\vert 0\cdots 0\rangle$
+  \item A measurement of the ancilla. The outcome $1$ signals success
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Step 1: the eigenvalues in the clock register}
+With $\vert b\rangle=\sum_j\beta_j\vert u_j\rangle$, and if every phase $\lambda_jt/2\pi$ has $m$ binary digits,
+\[
+\vert 0\rangle\vert 0\cdots 0\rangle\vert b\rangle\ \longrightarrow\ \vert 0\rangle\sum_j\beta_j\vert k_j\rangle\vert u_j\rangle,\qquad k_j=\frac{\lambda_jt}{2\pi}2^m .
+\]
+\begin{itemize}
+  \item The clock is entangled with the system: each eigenvector carries a label with its own eigenvalue. Nobody has diagonalized $\bm{A}$; the linearity of phase estimation does it
+  \item A clock value $k$ stands for the eigenvalue
+  \[
+  \tilde{\lambda}_k=\frac{2\pi\tilde{k}}{t\,2^m},\qquad\tilde{k}=k\ \text{ for }k<2^{m-1},\qquad\tilde{k}=k-2^m\ \text{ otherwise},
+  \]
+  the signed reading of week 9, so that negative eigenvalues are allowed
+  \item The time: $\vert\lambda\vert t<\pi$ for all eigenvalues, $t=0.9\pi/\vert\lambda\vert_{\max}$. The clock resolves the eigenvalues on a grid $2\pi/(t2^m)$, which has to be fine compared with the \emph{smallest} eigenvalue
+  \item The matrix must be Hermitian. A general matrix is embedded as $\begin{pmatrix}0 & \bm{A}\\ \bm{A}^{\dagger} & 0\end{pmatrix}$, with one more qubit
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Step 2: the rotation}
+For the clock value $k$ the ancilla is rotated by $R_y(\theta_k)$ with
+\[
+\sin\frac{\theta_k}{2}=\frac{C}{\tilde{\lambda}_k},\qquad
+R_y(\theta_k)\vert 0\rangle=\sqrt{1-\frac{C^2}{\tilde{\lambda}_k^2}}\,\vert 0\rangle+\frac{C}{\tilde{\lambda}_k}\vert 1\rangle .
+\]
+The state becomes
+\[
+\sum_j\beta_j\left(\sqrt{1-\frac{C^2}{\lambda_j^2}}\,\vert 0\rangle+\frac{C}{\lambda_j}\vert 1\rangle\right)\vert k_j\rangle\vert u_j\rangle .
+\]
+\begin{itemize}
+  \item The constant $C$ must not exceed the smallest $\vert\lambda\vert$, since a sine cannot be larger than one. We use $C=0.9\vert\lambda\vert_{\min}$, and clock values with $\vert\tilde{\lambda}_k\vert<C$, among them $k=0$, are not rotated
+  \item This is the only place where the reciprocal is computed, and it is not a linear operation: $\lambda\rightarrow 1/\lambda$ is done on the \emph{labels}
+  \item In our simulation the rotation is one $R_y$ for every clock value. On a device it is a circuit which computes $\arcsin(C/\tilde{\lambda})$ in a further register, with a cost polynomial in $m$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Steps 3 and 4: uncompute and measure}
+\begin{block}{The inverse phase estimation}
+The clock labels have done their work and must be erased, otherwise the system stays entangled with the clock. Running step 1 backwards gives
+\[
+\sum_j\beta_j\left(\sqrt{1-\frac{C^2}{\lambda_j^2}}\,\vert 0\rangle+\frac{C}{\lambda_j}\vert 1\rangle\right)\vert 0\cdots 0\rangle\vert u_j\rangle .
+\]
+\end{block}
+\begin{block}{The measurement of the ancilla}
+The outcome $1$ leaves the system in
+\[
+\vert x\rangle=\frac{1}{\sqrt{p}}\,C\sum_j\frac{\beta_j}{\lambda_j}\vert u_j\rangle,\qquad
+p=C^2\sum_j\frac{\vert\beta_j\vert^2}{\lambda_j^2}=C^2\,\Vert\bm{A}^{-1}\vert b\rangle\Vert^2 .
+\]
+\end{block}
+\begin{itemize}
+  \item The outcome $0$ is a failure, and the circuit is run again
+  \item The success probability gives the norm of the solution: $\Vert\bm{x}\Vert=\Vert\bm{b}\Vert\sqrt{p}/C$. Together with $\vert x\rangle$ this is the classical solution vector
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: gates on a state vector}
+\begin{lstlisting}
+import functools, os
+import numpy as np
+import matplotlib.pyplot as plt
+
+os.makedirs("figures", exist_ok=True)
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)      # the Hadamard matrix
+SWAP = np.eye(4, dtype=complex)[[0, 2, 1, 3]]
+
+def controlled(U):                         # the control qubit comes first
+    d = U.shape[0]
+    return np.block([[np.eye(d), np.zeros((d, d))], [np.zeros((d, d)), U]])
+
+def apply_gate(psi, U, qubits):            # qubit 0 is the leftmost one
+    n, k = int(np.log2(psi.size)), len(qubits)
+    psi = np.moveaxis(psi.reshape([2] * n), qubits, range(k))
+    shape = psi.shape
+    psi = (U @ psi.reshape(2**k, -1)).reshape(shape)
+    return np.moveaxis(psi, range(k), qubits).reshape(-1)
+
+def run(psi, gates, backwards=False):      # a list of (matrix, qubits), or its inverse
+    if backwards:
+        gates = [(U.conj().T, qubits) for U, qubits in reversed(gates)]
+    for U, qubits in gates:
+        psi = apply_gate(psi, U, qubits)
+    return psi
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: phase estimation as a list of gates}
+\begin{lstlisting}
+def qft_gates(qubits):                         # the most significant qubit first
+    m, gates = len(qubits), []
+    for j in range(m):
+        gates.append((H, [qubits[j]]))
+        for l in range(j + 1, m):
+            phase = np.exp(2j * np.pi / 2**(l - j + 1))
+            gates.append((controlled(np.diag([1.0, phase])), [qubits[l], qubits[j]]))
+    return gates + [(SWAP, [qubits[j], qubits[m - 1 - j]]) for j in range(m // 2)]
+
+def clock_preparation(m, window):              # Hadamard gates, or the sine window
+    if window == "uniform":
+        return functools.reduce(np.kron, [H] * m)
+    k = np.arange(2**m)
+    v = -np.sqrt(2 / 2**m) * np.sin(np.pi * (k + 0.5) / 2**m)
+    v[0] += 1.0                                # |0> minus the window state
+    return np.eye(2**m) - 2 * np.outer(v, v) / (v @ v)
+
+def estimation_gates(U, m, n, window):         # ancilla 0, clock 1..m, system m+1..m+n
+    clock, system = list(range(1, m + 1)), list(range(m + 1, m + n + 1))
+    gates, power = [(clock_preparation(m, window), clock)], U
+    for qubit in reversed(clock):              # the last clock qubit controls U
+        gates.append((controlled(power), [qubit] + system))
+        power = power @ power
+    return gates + [(G.conj().T, qubits) for G, qubits in reversed(qft_gates(clock))]
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the HHL algorithm}
+\begin{lstlisting}
+def hhl(A, b, m, t=None, C=None, window="uniform"):
+    """Returns the solution from the branch ancilla 1 and clock 0, and its probabilities."""
+    N = len(b)
+    n = int(np.log2(N))
+    eigenvalues, u = np.linalg.eigh(A)             # used for exp(i A t) and the defaults
+    t = 0.9 * np.pi / np.abs(eigenvalues).max() if t is None else t
+    C = 0.9 * np.abs(eigenvalues).min() if C is None else C
+    U = (u * np.exp(1j * eigenvalues * t)) @ u.conj().T
+    state = np.zeros(2**(1 + m + n), dtype=complex)
+    state[:N] = b / np.linalg.norm(b)              # ancilla 0, clock 0, system |b>
+    gates = estimation_gates(U, m, n, window)
+    state = run(state, gates).reshape(2, 2**m, N)  # step 1
+    k = np.arange(2**m)
+    labels = 2 * np.pi * np.where(k < 2**(m - 1), k, k - 2**m) / (t * 2**m)
+    sine = np.zeros(2**m)
+    rotate = np.abs(labels) >= C * (1 - 1e-12)
+    sine[rotate] = C / labels[rotate]              # sin(theta_k / 2)
+    cosine = np.sqrt(1 - sine**2)
+    rotated = np.array([cosine[:, None] * state[0] - sine[:, None] * state[1],
+                        sine[:, None] * state[0] + cosine[:, None] * state[1]])   # step 2
+    state = run(rotated.reshape(-1), gates, backwards=True).reshape(2, 2**m, N)   # step 3
+    p_success = np.linalg.norm(state[1])**2        # step 4: the ancilla gives 1
+    p_clean = np.linalg.norm(state[1, 0])**2       # ... and the clock is back in 0
+    return state[1, 0] * np.linalg.norm(b) / C, p_success, p_clean
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the example of last week through the circuit}
+\begin{lstlisting}
+A = np.array([[1.5, 0.5], [0.5, 1.5]])
+b = np.array([1.0, 0.0])
+x, p_success, p_clean = hhl(A, b, m=3, t=np.pi / 4, C=1.0)
+print(x.real.round(6), round(p_success, 6), round(p_clean, 6))   # [ 0.75 -0.25] 0.625 0.625
+assert np.allclose(x, np.linalg.solve(A, b))
+
+# the clock register after step 1: the two eigenvalues, with the weights 1/2
+eigenvalues, u = np.linalg.eigh(A)
+U = (u * np.exp(1j * eigenvalues * np.pi / 4)) @ u.T
+state = run(np.kron(np.eye(16)[0], b).astype(complex), estimation_gates(U, 3, 1, "uniform"))
+print((np.abs(state.reshape(2, 8, 2))**2).sum(axis=(0, 2)).round(6))   # 0.5 on 001 and 010
+\end{lstlisting}
+\begin{itemize}
+  \item The circuit on five qubits returns $\bm{x}=(0.75,-0.25)$, with the success probability $0.625$
+  \item \texttt{p\_clean} equals \texttt{p\_success}: the clock has returned to $\vert 000\rangle$, since the eigenvalues $1$ and $2$ are exactly the clock values $1$ and $2$ for $t=\pi/4$
+  \item The scale of the solution comes from the amplitude of the successful branch divided by $C$
+\end{itemize}
+\end{frame}
+
+%% ============================================================
+\section{When the eigenvalues do not fit the clock}
+%% ============================================================
+
+\begin{frame}{When the eigenvalues do not fit the clock}
+In general the phases $\lambda_jt/2\pi$ are not multiples of $2^{-m}$. Phase estimation then spreads each eigenvalue over several clock values, with the distribution of weeks 8 and 9.
+\begin{itemize}
+  \item The reciprocal is taken of the label, $C/\tilde{\lambda}_k$, with an error which is largest for the small eigenvalues
+  \item The tails reach clock values far from the eigenvalue. Their weight falls only as $1/(2^m\delta)^2$
+  \item The inverse phase estimation no longer returns the clock to $\vert 0\cdots 0\rangle$ exactly: the system stays slightly entangled with the clock
+\end{itemize}
+\begin{block}{Two remedies}
+\begin{itemize}
+  \item More clock qubits: the error falls as $2^{-m}$
+  \item A better clock state. In place of the Hadamard gates, prepare the clock in the \emph{sine window}
+  \[
+  W\vert 0\cdots 0\rangle=\sqrt{\frac{2}{2^m}}\sum_{k=0}^{2^m-1}\sin\frac{\pi(k+\frac{1}{2})}{2^m}\vert k\rangle .
+  \]
+  It switches the controlled evolution on and off smoothly, and the tails of the distribution fall much faster. This is the clock state of the original article
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the same example with a generic time}
+\begin{lstlisting}
+exact = np.linalg.solve(A, b)
+for window in ("uniform", "sine"):
+    for m in (3, 5, 7, 9):                 # the defaults: t = 0.9 pi / 2 and C = 0.9
+        x, p_success, p_clean = hhl(A, b, m, window=window)
+        error = np.abs(x - exact).max()
+        print(f"{window:8s} m = {m}  p = {p_success:.4f}  error = {error:.1e}")
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{rrrrr}
+\hline
+ & \multicolumn{2}{c}{Hadamard gates} & \multicolumn{2}{c}{sine window} \\
+$m$ & $p$ & error & $p$ & error \\
+\hline
+$3$ & $0.408$ & $4.1\times 10^{-1}$ & $0.360$ & $4.2\times 10^{-1}$ \\
+$5$ & $0.505$ & $5.3\times 10^{-2}$ & $0.497$ & $1.3\times 10^{-2}$ \\
+$7$ & $0.497$ & $1.7\times 10^{-2}$ & $0.507$ & $4.7\times 10^{-5}$ \\
+$9$ & $0.506$ & $2.8\times 10^{-3}$ & $0.506$ & $6.5\times 10^{-6}$ \\
+\hline
+\end{tabular}
+\end{center}
+With $t=0.9\pi/2$ the phases are $0.225$ and $0.45$. The success probability approaches $C^2\times 0.625=0.506$. With the window, seven clock qubits give four digits; with Hadamard gates nine clock qubits give two.
+\end{frame}
+
+%% ============================================================
+\section{The condition number, the cost and the fine print}
+%% ============================================================
+
+\begin{frame}{The condition number and the cost}
+\small
+\begin{block}{The success probability}
+With $C$ of the order of $\vert\lambda\vert_{\min}$,
+\[
+p=C^2\sum_j\frac{\vert\beta_j\vert^2}{\lambda_j^2}\ \ge\ \frac{C^2}{\lambda_{\max}^2}\sim\frac{1}{\kappa^2},\qquad\kappa=\frac{\vert\lambda\vert_{\max}}{\vert\lambda\vert_{\min}} .
+\]
+In the worst case of the order of $\kappa^2$ repetitions are needed, or $\kappa$ rounds of amplitude amplification.
+\end{block}
+\begin{block}{The clock}
+The grid $2\pi/(t2^m)$ with $t\sim 1/\vert\lambda\vert_{\max}$ must resolve $\vert\lambda\vert_{\min}$ to a relative precision $\epsilon$: $2^m\sim\kappa/\epsilon$, and the evolution time of one run is of the order of $\kappa/\epsilon$ in units of $1/\vert\lambda\vert_{\max}$.
+\end{block}
+\begin{center}
+\begin{tabular}{ll}
+\hline
+Conjugate gradients, sparse positive matrix & $Ns\sqrt{\kappa}\log(1/\epsilon)$ \\
+HHL, matrix with $s$ elements per row & $\log(N)\,s^2\kappa^2/\epsilon$ \\
+\hline
+\end{tabular}
+\end{center}
+The dependence on the dimension is exponentially better, $\log N$ against $N$. The dependence on the condition number and on the precision is worse. Later algorithms improve these to $\kappa\log(1/\epsilon)$.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the success probability and the condition number}
+\begin{lstlisting}
+for kappa in (2, 4, 8):
+    A_k = np.diag([1.0, float(kappa)])             # eigenvalues 1 and kappa
+    for name, b_k in (("smallest", [1.0, 0.0]), ("largest", [0.0, 1.0])):
+        x, p_success, p_clean = hhl(A_k, np.array(b_k), m=6, t=np.pi / 16, C=1.0)
+        assert np.allclose(x, np.linalg.solve(A_k, b_k))
+        print(kappa, name, round(p_success, 6), 1 / kappa**2)
+\end{lstlisting}
+\begin{itemize}
+  \item A right-hand side along the eigenvector with the smallest eigenvalue succeeds with probability one: it is the component which the inversion amplifies
+  \item A right-hand side along the largest eigenvalue succeeds with the probability $1/\kappa^2$: $0.25$, $0.0625$ and $0.015625$
+  \item The solution is correct in both cases. The condition number enters the number of repetitions, and through the clock the length of the circuit
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The fine print}
+The exponential advantage holds only if four conditions are met (Aaronson 2015).
+\begin{enumerate}
+  \item \textbf{The state $\vert b\rangle$} must be prepared efficiently. Loading a general vector of $N$ numbers costs of the order of $N$ gates
+  \item \textbf{The evolution $e^{i\bm{A}t}$} must have an efficient circuit: a sparse matrix whose elements can be computed, or a sum of few Pauli strings. A general dense matrix does not qualify
+  \item \textbf{The condition number} must grow slowly with $N$, at most as a power of $\log N$
+  \item \textbf{The output} is the state $\vert x\rangle$. Reading all $N$ amplitudes costs of the order of $N$ repetitions. What is available at a low cost is an expectation value $\langle x\vert\bm{M}\vert x\rangle$, an overlap with another state, or samples
+\end{enumerate}
+\begin{block}{Where it may pay off}
+Problems where the input comes from a circuit and one number is wanted: a matrix element of a resolvent $(z-\mathcal{H})^{-1}$, that is a Green's function or a response function of a many-body system (Section 5.7.5 of the lecture notes), or as a subroutine of other quantum algorithms, among them algorithms for machine learning.
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{The Poisson equation}
+%% ============================================================
+
+\begin{frame}{The Poisson equation}
+\small
+\[
+-\frac{d^2u}{dx^2}=f(x),\qquad x\in(0,1),\qquad u(0)=u(1)=0 .
+\]
+On $N$ interior points $x_i=ih$, $h=1/(N+1)$, with $u''(x_i)\approx(u_{i+1}-2u_i+u_{i-1})/h^2$, the equation becomes $\bm{A}\bm{u}=\bm{b}$ with
+\[
+\bm{A}=\frac{1}{h^2}\begin{pmatrix}2 & -1 & & \\ -1 & 2 & \ddots & \\ & \ddots & \ddots & -1\\ & & -1 & 2\end{pmatrix},\qquad b_i=f(x_i) .
+\]
+\begin{itemize}
+  \item Symmetric, positive definite, and sparse with three elements per row
+  \item Eigenvalues and eigenvectors are known,
+  \[
+  \lambda_k=\frac{4}{h^2}\sin^2\frac{k\pi}{2(N+1)},\qquad(u_k)_i\propto\sin(k\pi x_i),\qquad k=1,\dots,N
+  \]
+  \item The condition number grows with the resolution, $\kappa\approx 4(N+1)^2/\pi^2$
+  \item Classically the system is solved by elimination in $N$ operations: a test with a known answer
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Four grid points, two qubits}
+For $N=4$ the system register has two qubits, $h=0.2$, and
+\[
+\lambda_k=9.549,\ 34.549,\ 65.451,\ 90.451,\qquad\kappa=9.47,\qquad t=\frac{0.9\pi}{\lambda_{\max}}=0.0313,\qquad C=0.9\lambda_{\min}=8.594 .
+\]
+\begin{block}{Two right-hand sides}
+\begin{itemize}
+  \item $f(x)=\sin(\pi x)$, with the solution $u=\sin(\pi x)/\pi^2$. The vector $b_i=\sin(\pi x_i)$ is exactly the lowest eigenvector of $\bm{A}$: the inversion changes its norm only. A check of the scale, and a weak test of a solver
+  \item $f(x)=1$, with the solution $u=x(1-x)/2$. The vector $\bm{b}=(1,1,1,1)$ has the weights $0.947$ and $0.053$ on the eigenvectors $k=1$ and $k=3$: both have to be divided by their own eigenvalue
+\end{itemize}
+\end{block}
+\begin{block}{Two errors}
+The finite-difference solution differs from $u(x)$ by the discretization error, $3.2\times 10^{-3}$ for the first case and zero for the second, where the second difference of a parabola is exact. The HHL circuit adds the error of the clock.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Poisson equation with the HHL algorithm}
+\begin{lstlisting}
+def poisson_matrix(N):
+    h = 1.0 / (N + 1)
+    return (2 * np.eye(N) - np.eye(N, k=1) - np.eye(N, k=-1)) / h**2
+
+N = 4
+A = poisson_matrix(N)
+grid = np.arange(1, N + 1) / (N + 1)
+k = np.arange(1, N + 1)
+formula = 4 * (N + 1)**2 * np.sin(k * np.pi / (2 * (N + 1)))**2
+assert np.allclose(np.linalg.eigvalsh(A), formula)
+cases = (("sin(pi x)", np.sin(np.pi * grid), np.sin(np.pi * grid) / np.pi**2),
+         ("1", np.ones(N), grid * (1 - grid) / 2))
+results = {}
+for name, b, u_exact in cases:
+    u_fd = np.linalg.solve(A, b)                   # the finite-difference solution
+    print(name, "discretization error", f"{np.abs(u_fd - u_exact).max():.1e}")
+    for m in (4, 6, 8, 10):
+        u_hhl, p_success, p_clean = hhl(A, b, m, window="sine")
+        results[name, m], error = u_hhl.real, np.abs(u_hhl - u_fd).max()
+        print(f"   m = {m:2d}  p = {p_success:.3f}  error = {error:.1e}")
+
+A8 = poisson_matrix(8)                             # eight points: three system qubits
+u_hhl, p_success, p_clean = hhl(A8, np.ones(8), 10, window="sine")
+print(np.linalg.cond(A8).round(2), round(p_success, 3),
+      f"{np.abs(u_hhl - np.linalg.solve(A8, np.ones(8))).max():.1e}")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The Poisson equation: results}
+\begin{center}
+\begin{tabular}{rrrrr}
+\hline
+ & \multicolumn{2}{c}{$f(x)=\sin(\pi x)$} & \multicolumn{2}{c}{$f(x)=1$} \\
+$m$ & $p$ & $\max\vert u_{\mathrm{HHL}}-u_{\mathrm{FD}}\vert$ & $p$ & $\max\vert u_{\mathrm{HHL}}-u_{\mathrm{FD}}\vert$ \\
+\hline
+$4$ & $0.345$ & $4.4\times 10^{-2}$ & $0.327$ & $5.4\times 10^{-2}$ \\
+$6$ & $0.726$ & $9.3\times 10^{-3}$ & $0.688$ & $1.2\times 10^{-2}$ \\
+$8$ & $0.810$ & $1.8\times 10^{-4}$ & $0.769$ & $2.2\times 10^{-4}$ \\
+$10$ & $0.810$ & $7.6\times 10^{-6}$ & $0.768$ & $9.4\times 10^{-6}$ \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The solutions are of the size $0.1$: four clock qubits give the wrong answer, six give ten per cent, eight give three digits
+  \item The success probability approaches $C^2\sum_j\vert\beta_j\vert^2/\lambda_j^2$: $0.81$ for the eigenvector, and $0.81\times(0.947+0.053\times 0.021)=0.768$ for the constant
+  \item For $f=\sin(\pi x)$ and $m\ge 8$ the error of the circuit is below the discretization error $3.2\times 10^{-3}$: more clock qubits do not give a better solution of the differential equation, a finer grid does
+  \item With eight grid points $\kappa=32.2$, and ten clock qubits give $4\times 10^{-5}$ for $f=1$: about two clock qubits more than with four points for the same precision, as $2^m\sim\kappa/\epsilon$ says
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.4))
+fine = np.linspace(0, 1, 201)
+for name, style, exact in (("sin(pi x)", "-", np.sin(np.pi * fine) / np.pi**2),
+                           ("1", "--", fine * (1 - fine) / 2)):
+    axes[0].plot(fine, exact, "k", ls=style, lw=1.0, label=f"exact, $f={name}$")
+    for m, marker in ((4, "v"), (6, "s"), (10, "o")):
+        axes[0].plot(grid, results[name, m], marker, ms=5, mfc="none", label=f"$m={m}$")
+axes[0].set(xlabel="$x$", ylabel="$u(x)$")
+axes[0].legend(fontsize=6, ncol=2)
+clocks = range(4, 11)
+for name, b, u_exact in cases:
+    u_fd = np.linalg.solve(A, b)
+    errors = [np.abs(hhl(A, b, m, window="sine")[0] - u_fd).max() for m in clocks]
+    axes[1].semilogy(clocks, errors, "o-", label=f"$f={name}$")
+axes[1].axhline(3.2e-3, color="gray", ls=":", label="discretization error, $f=\\sin$")
+axes[1].set(xlabel="clock qubits $m$", ylabel="error of the HHL solution")
+axes[1].legend(fontsize=7)
+fig.tight_layout()
+fig.savefig("figures/poisson.png", dpi=150)
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The Poisson equation in a figure}
+\begin{center}
+\includegraphics[width=0.88\textwidth]{figures/poisson.png}
+\end{center}
+\begin{itemize}
+  \item Left: the exact solutions for $f=\sin(\pi x)$ (full line) and $f=1$ (dashed), and the HHL solutions on the four grid points for four, six and ten clock qubits
+  \item Right: the error of the HHL solution against the finite-difference solution as function of the number of clock qubits. It does not fall monotonically for small $m$, where the clock grid is as coarse as the smallest eigenvalue
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: what can be read out}
+\begin{lstlisting}
+b = np.ones(N)
+u_hhl, p_success, p_clean = hhl(A, b, 10, window="sine")
+x_state = u_hhl / np.linalg.norm(u_hhl)            # the normalized state |x>
+norm = np.linalg.norm(b) * np.sqrt(p_clean) / (0.9 * np.linalg.eigvalsh(A)[0])
+u_fd = np.linalg.solve(A, b)
+print(round(norm, 6), round(np.linalg.norm(u_fd), 6))        # the norm, from a probability
+
+M = np.diag(grid)                                  # an observable: the position
+position = np.vdot(x_state, M @ x_state).real
+print(round(position, 6), (u_fd**2 @ grid / (u_fd @ u_fd)).round(6))
+
+uniform = np.ones(N) / np.sqrt(N)                  # an overlap gives a linear functional:
+mean_u = norm * abs(np.vdot(uniform, x_state)) / np.sqrt(N)     # the mean value of u
+print(round(mean_u, 6), round(u_fd.mean(), 6))
+\end{lstlisting}
+\begin{itemize}
+  \item The norm of the solution follows from the success probability, which is estimated by counting
+  \item An expectation value $\langle x\vert\bm{M}\vert x\rangle$ is measured as in the VQE, string by string
+  \item A linear functional of the solution, here its mean value, is an overlap with a state which is easy to prepare, measured with a Hadamard test or a swap test
+\end{itemize}
+Each of these is one number, with the shot noise $1/\sqrt{S}$. The full vector is not available.
+\end{frame}
+
+\begin{frame}{What the Poisson equation teaches}
+\begin{itemize}
+  \item The circuit works: with enough clock qubits the solution of the linear system is reproduced to any precision, and the scale of the solution comes from the success probability
+  \item The condition number grows as $N^2$ with the number of grid points. The cost of HHL grows with it, while the classical elimination costs $N$. In one dimension there is no advantage
+  \item In $d$ dimensions the number of unknowns is $N^d$, held by $d\log_2N$ qubits, while the condition number stays of the order of $N^2$. This is where the logarithm in the dimension starts to count, provided the right-hand side can be prepared and one number is wanted
+  \item The precision of the answer is limited by the discretization, not only by the clock: the two errors have to be balanced, as the grid and the Trotter error in phase estimation
+\end{itemize}
+\begin{block}{The pattern of the last four weeks}
+Fourier transform $\rightarrow$ phase estimation $\rightarrow$ eigenvalues of Hamiltonians $\rightarrow$ functions of eigenvalues, here $1/\lambda$. All of them need long coherent circuits, and all of them come with conditions on the input state and on what is read out. The variational algorithms of weeks 5--7, and of next week, trade these for short circuits and a classical optimization.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.circuit.library import QFTGate, RYGate, UnitaryGate
+    from qiskit.quantum_info import Statevector
+
+    A = np.array([[1.5, 0.5], [0.5, 1.5]])
+    eigenvalues, u = np.linalg.eigh(A)
+    U = (u * np.exp(1j * eigenvalues * np.pi / 4)) @ u.T
+    estimate = QuantumCircuit(5)       # 0: system; 1-3: clock, 1 lowest bit; 4: ancilla
+    estimate.h([1, 2, 3])
+    for j in range(3):                 # clock qubit 1 + j controls U^(2^j)
+        estimate.append(UnitaryGate(np.linalg.matrix_power(U, 2**j)).control(1), [1 + j, 0])
+    estimate.append(QFTGate(3).inverse(), [1, 2, 3])
+    qc = QuantumCircuit(5)
+    qc.compose(estimate, inplace=True)
+    for k in (1, 2):                   # the clock value k is the eigenvalue k; C = 1
+        qc.append(RYGate(2 * np.arcsin(1.0 / k)).control(3, ctrl_state=k), [1, 2, 3, 4])
+    qc.compose(estimate.inverse(), inplace=True)
+    psi = Statevector(qc).data         # ancilla 1 and clock 0: the amplitudes 16 and 17
+    assert np.isclose(np.sum(np.abs(psi[16:])**2), 0.625)
+    x_qiskit = psi[16:18] / np.linalg.norm(psi[16:18])
+    assert np.allclose(x_qiskit, np.array([3, -1]) / np.sqrt(10))
+    print("success probability 0.625 and the state (3, -1)/sqrt(10) with Qiskit")
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK: the Q\# operations}
+\begin{lstlisting}
+QSHARP_HHL = """
+    import Std.Math.*; import Std.Convert.*;
+    operation Estimate(clock : Qubit[], system : Qubit) : Unit is Adj {
+        ApplyToEachA(H, clock);
+        for l in 0..2 {                    // clock[l] controls U^(2^(2-l)), U = exp(i A t)
+            let time = PI() / 4.0 * IntAsDouble(2^(2 - l));
+            Controlled Exp([clock[l]], ([PauliX], 0.5 * time, [system]));
+            R1(1.5 * time, clock[l]);      // the term 1.5 I of A = 1.5 I + 0.5 X
+        }
+        SWAP(clock[0], clock[2]); H(clock[2]);                 // the inverse QFT
+        Controlled R1Frac([clock[2]], (-2, 2, clock[1])); H(clock[1]);
+        Controlled R1Frac([clock[2]], (-2, 3, clock[0]));
+        Controlled R1Frac([clock[1]], (-2, 2, clock[0])); H(clock[0]);
+    }
+    operation Solve() : Unit {
+        use (ancilla, clock, system) = (Qubit(), Qubit[3], Qubit());
+        Estimate(clock, system);
+        let rotate = ApplyControlledOnBitString(_, _, clock, ancilla);
+        rotate([false, false, true], Ry(2.0 * ArcSin(1.0), _));    // the clock value 1
+        rotate([false, true, false], Ry(2.0 * ArcSin(0.5), _));    // the clock value 2
+        Adjoint Estimate(clock, system);
+        Std.Diagnostics.DumpMachine(); ResetAll([ancilla] + clock + [system]);
+    }"""
+\end{lstlisting}
+The example in Q\#, kept in a Python string. The inverse phase estimation is the adjoint of \texttt{Estimate}.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK: the run}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+
+    qsharp.init()
+    qsharp.eval(QSHARP_HHL)
+    shot = qsharp.run(qdk.code.Solve, 1, save_events=True)[0]
+    psi = np.array(shot["dumps"][0].as_dense_state())      # ancilla, clock, system
+    assert np.isclose(np.sum(np.abs(psi[16:])**2), 0.625)  # the ancilla gives 1
+    x_qdk = psi[16:18] / np.linalg.norm(psi[16:18])        # ... with the clock in 000
+    print(x_qdk.real.round(6))                             # (3, -1)/sqrt(10)
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+\begin{itemize}
+  \item Our own code, Qiskit and the QDK give the success probability $0.625$ and the state $(3,-1)/\sqrt{10}$ for the example
+  \item Appendix A of the lecture notes shows how such circuits are sent to a simulator with noise or to a device
+\end{itemize}
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary}
+\small
+\begin{block}{Today}
+\begin{itemize}
+  \item The HHL circuit: phase estimation with $e^{i\bm{A}t}$ writes the eigenvalues into a clock register, a rotation of an ancilla puts $C/\lambda$ into an amplitude, the inverse phase estimation erases the clock, and the outcome $1$ of the ancilla leaves $\vert x\rangle\propto\bm{A}^{-1}\vert b\rangle$
+  \item The success probability $C^2\Vert\bm{A}^{-1}\vert b\rangle\Vert^2$ gives the norm of the solution and is at least of the order of $1/\kappa^2$
+  \item Eigenvalues which do not fit the clock give an error which falls with the number of clock qubits, faster with the sine window
+  \item The cost is logarithmic in the dimension, and polynomial in the condition number and in $1/\epsilon$. The advantage depends on the preparation of $\vert b\rangle$, on the circuit for $e^{i\bm{A}t}$, on $\kappa$, and on reading out one number only
+  \item The Poisson equation: three digits with eight clock qubits, and a condition number which grows with the resolution
+\end{itemize}
+\end{block}
+\begin{block}{Next week, April 15}
+The quantum approximate optimization algorithm (QAOA): from a cost function to a Hamiltonian, and a variational circuit built from that Hamiltonian.
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the eleventh week, exercise session April 8}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical: the steps of the HHL algorithm, the condition number, and the discretized Poisson equation
+  \item Exercises 4 and 5 are computational: your own HHL algorithm, and the Poisson equation
+\end{itemize}
+\end{block}
+The deadline of the second project is June 1 at midnight.
+\end{frame}
+
+\begin{frame}{Exercise 1: The steps of the HHL algorithm (theory)}
+\begin{enumerate}
+  \item Write down the state of the three registers after each of the four steps, for a matrix whose eigenvalues fit the clock exactly.
+  \item Show that $R_y(\theta)\vert 0\rangle=\cos(\theta/2)\vert 0\rangle+\sin(\theta/2)\vert 1\rangle$ and that the choice $\sin(\theta_k/2)=C/\tilde{\lambda}_k$ requires $C\le\vert\lambda\vert_{\min}$.
+  \item Why must the clock register be uncomputed before the ancilla is used? Compute the reduced density matrix of the system after the outcome $1$ if step 3 is left out, for the $2\times 2$ example of the lecture.
+  \item Show that the success probability is $p=C^2\Vert\bm{A}^{-1}\vert b\rangle\Vert^2$ and that the norm of the solution is $\Vert\bm{b}\Vert\sqrt{p}/C$.
+  \item A matrix which is not Hermitian is embedded in $\begin{pmatrix}0 & \bm{A}\\ \bm{A}^{\dagger} & 0\end{pmatrix}$. Show that the solution of the embedded system with the right-hand side $(\bm{b},0)$ contains $\bm{x}$, and find the eigenvalues of the embedding in terms of the singular values of $\bm{A}$.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: The condition number (theory)}
+\begin{enumerate}
+  \item Show that $p\ge C^2/\lambda_{\max}^2$, and that the bound is reached when $\vert b\rangle$ is the eigenvector of the largest eigenvalue.
+  \item For $\bm{A}=\mathrm{diag}(1,\kappa)$ and $\vert b\rangle=(\vert 0\rangle+\vert 1\rangle)/\sqrt{2}$, compute $p$ and the state $\vert x\rangle$ as functions of $\kappa$. Which component dominates the solution?
+  \item A relative error $\delta$ of an eigenvalue gives a relative error $\delta$ of its reciprocal. Use this to argue that the clock needs of the order of $\log_2(\kappa/\epsilon)$ qubits.
+  \item Compare $Ns\sqrt{\kappa}\log(1/\epsilon)$ with $\log(N)s^2\kappa^2/\epsilon$ for $s=3$, $\epsilon=10^{-3}$ and $\kappa=10$, $100$ and $N^{2}$. For which $N$ is the second smaller?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: The discretized Poisson equation (theory)}
+\begin{enumerate}
+  \item Derive the second difference $(u_{i+1}-2u_i+u_{i-1})/h^2=u''(x_i)+\frac{h^2}{12}u''''(x_i)+\dots$ and explain why the finite-difference solution is exact for $f=1$.
+  \item Show that the vectors $(u_k)_i=\sin(k\pi x_i)$ are eigenvectors of the matrix $\bm{A}$ of the lecture, with the eigenvalues $\frac{4}{h^2}\sin^2\frac{k\pi}{2(N+1)}$.
+  \item Show that $\kappa\approx 4(N+1)^2/\pi^2$ for large $N$.
+  \item Write the matrix for $N=4$ as a sum of Pauli strings on two qubits. How many strings are there?
+  \item For the two-dimensional equation on $N\times N$ points the matrix is $\bm{A}\otimes\bm{I}+\bm{I}\otimes\bm{A}$. What are its eigenvalues and its condition number?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: Your own HHL algorithm (computation)}
+\begin{enumerate}
+  \item Write the HHL algorithm on a state vector, with your phase estimation of weeks 9 and 10, and reproduce the $2\times 2$ example of the lecture: the clock distribution after step 1, the success probability $0.625$, and the solution $(0.75,-0.25)$.
+  \item Solve the system of exercise 3 of last week, $\bm{A}=\begin{pmatrix}1 & -1/3\\ -1/3 & 1\end{pmatrix}$ and $\bm{b}=(1,0)^T$, with two clock qubits.
+  \item Take a random real symmetric $4\times 4$ matrix with eigenvalues between $1$ and $4$ and a random right-hand side. Plot the error of the solution against the number of clock qubits, with Hadamard gates and with the sine window.
+  \item Make one eigenvalue negative. What has to be changed in the reading of the clock and in the choice of $t$?
+  \item Verify the dependence of the success probability on the condition number for $\bm{A}=\mathrm{diag}(1,\kappa)$ and three right-hand sides.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: The Poisson equation (computation)}
+\begin{enumerate}
+  \item Reproduce the table of the lecture for $N=4$ and the two right-hand sides.
+  \item Take $f(x)=x$, with the exact solution $u=x(1-x^2)/6$. Find the weights of $\bm{b}$ on the eigenvectors and the error of the HHL solution for $m=6$, $8$ and $10$.
+  \item Go to $N=8$ grid points. How many clock qubits are needed for an error below $10^{-3}$? Compare the total number of applications of $e^{i\bm{A}t}$ with $N=4$.
+  \item Estimate the mean value of $u$ and the expectation value of the position from $1000$ shots each, and give the statistical errors.
+  \item Decompose the matrix for $N=4$ into Pauli strings and replace $e^{i\bm{A}t}$ by a first-order product formula with $r$ steps. How does the solution depend on $r$?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\begin{itemize}
+  \item A. W. Harrow, A. Hassidim and S. Lloyd, Quantum algorithm for linear systems of equations, Physical Review Letters \textbf{103}, 150502 (2009)
+  \item S. Aaronson, Read the fine print, Nature Physics \textbf{11}, 291 (2015)
+  \item A. M. Childs, R. Kothari and R. D. Somma, Quantum algorithm for systems of linear equations with exponentially improved dependence on precision, SIAM Journal on Computing \textbf{46}, 1920 (2017)
+  \item D. Dervovic et al., Quantum linear systems algorithms: a primer, arXiv:1802.08227 (2018)
+  \item Y. Cao, A. Papageorgiou, I. Petras, J. Traub and S. Kais, Quantum algorithm and circuit design solving the Poisson equation, New Journal of Physics \textbf{15}, 013021 (2013)
+  \item A. Ambainis, Variable time amplitude amplification and a faster quantum algorithm for solving systems of linear equations, arXiv:1010.4458 (2010)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapter 5 and Appendix B
+\end{itemize}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,851 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 8, Thursday March 11, 2027
+%%  Quantum Fourier transforms
+%%  Sources: doc/src/week9/week9.do.txt and doc/src/week10/week10.do.txt (2026) of the course
+%%  repository, and chapter 5 (Section 5.2) of the lecture notes.
+%%  The notebook week8.ipynb is generated from this file with ../beamer_to_notebook.py;
+%%  edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 8: Quantum Fourier transforms]{Quantum Fourier Transforms}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{March 11, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from the last three weeks}
+\begin{block}{Weeks 5, 6 and 7: the variational quantum eigensolver and its family of methods}
+\begin{enumerate}
+  \item A Hamiltonian is a sum of Pauli strings, $\mathcal{H}=\sum_{\bm{P}}h_{\bm{P}}\bm{P}$, and its energy in a state prepared by a circuit is estimated string by string, with all qubits measured in every shot
+  \item The VQE minimizes that energy over the angles of the circuit, with gradients from the parameter-shift rule
+  \item The ADAPT-VQE grows the circuit from a pool of operators, and gave the exact ground states of the Lipkin model (four particles, $E_0=-4.212877$) and of the pairing model (four levels and two pairs, $E_0=0.635548$)
+  \item The price: many repetitions of short circuits, an optimization with noisy energies, and an answer which is an upper bound whose quality depends on the circuit
+\end{enumerate}
+\end{block}
+The next four weeks take the other road to an eigenvalue: \emph{read it out as a phase}. This needs longer circuits but no optimization. The tool that turns a phase into bits is the quantum Fourier transform, which is the topic of today.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday March 11, 10.15--12}
+\begin{enumerate}
+  \item Why Fourier transforms on a quantum computer
+  \item Reminder on the discrete Fourier transform
+  \item The quantum Fourier transform (QFT): definition, product form and binary fractions
+  \item The circuit of the QFT, its cost, and our own implementation gate by gate
+  \item What the QFT does to a state: periods and phases
+  \item The approximate QFT and what the QFT does not do
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday March 11, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): three theoretical and two computational exercises
+  \item Work on the first project, with deadline March 18 at midnight
+\end{itemize}
+\end{block}
+\begin{block}{The coming weeks}
+Week 9: quantum phase estimation (QPE) with the Lipkin and pairing models. Week 10: QPE for more models and the start of the HHL algorithm. Week 11: the HHL algorithm and the Poisson equation.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Textbooks}
+\begin{itemize}
+  \item Nielsen and Chuang, Quantum Computation and Quantum Information, section 5.1 (the quantum Fourier transform)
+  \item Hundt, Quantum Computing for Programmers, chapter 6 (the section on the quantum Fourier transform), for the programming part
+  \item Scherer, Mathematics of Quantum Computing, chapter 5 (the section on the quantum Fourier transform)
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 5, Section 5.1 (introduction) and Section 5.2 (from the discrete Fourier transform to the quantum one): the product form, the circuit, a worked example, and cost, approximation and conventions
+  \item Section 2.7 (gates), for the Hadamard gate and the controlled phase gates
+  \item Programs: \texttt{qft.py} in the folder \texttt{LectureMaterial/BookPrograms/chapter5} of the course repository, and the notebook \texttt{chapter5.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{Article}
+D. Coppersmith, An approximate Fourier transform useful in quantum factoring, IBM Research Report RC19642 (1994), arXiv:quant-ph/0201067
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Why Fourier transforms on a quantum computer}
+%% ============================================================
+
+\begin{frame}{Why Fourier transforms on a quantum computer?}
+\begin{itemize}
+  \item The quantum Fourier transform is the discrete Fourier transform applied to the $N=2^n$ \emph{amplitudes} of a state of $n$ qubits
+  \item It is a change of basis, from the computational basis to a basis of states with a definite phase from one basis state to the next
+  \item It needs of the order of $n^2$ gates: Hadamard gates and controlled phase gates only
+\end{itemize}
+\begin{block}{Where it is used}
+\begin{itemize}
+  \item \textbf{Quantum phase estimation}: the eigenvalues of a unitary operator, and with $U=e^{-i\mathcal{H}t}$ the eigenvalues of a Hamiltonian (weeks 9 and 10)
+  \item \textbf{The HHL algorithm} for linear systems of equations, which contains phase estimation (weeks 10 and 11)
+  \item \textbf{Period finding}, the quantum part of Shor's algorithm for factoring
+  \item Arithmetic with phases, and simulations where the kinetic energy is diagonal in the momentum basis
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{A speed-up, read with care}
+\begin{center}
+\begin{tabular}{lll}
+\hline
+ & Operations & Returns \\
+\hline
+Matrix times vector & $N^2=4^n$ & all $N$ numbers $y_k$ \\
+Fast Fourier transform & $N\log_2 N=n2^n$ & all $N$ numbers $y_k$ \\
+Quantum Fourier transform & $\sim n^2/2$ gates & a state with amplitudes $y_k$ \\
+\hline
+\end{tabular}
+\end{center}
+\begin{block}{These are different tasks}
+\begin{itemize}
+  \item A measurement in the computational basis gives one value $k$, with probability $\vert y_k\vert^2$. It does not give the complex vector $y$
+  \item The input has to be a state which can be prepared efficiently. Loading $N$ arbitrary numbers into amplitudes costs of the order of $N$ gates
+\end{itemize}
+\end{block}
+The QFT is therefore not a replacement of the fast Fourier transform. It is useful when the input is prepared by a circuit and the interference concentrates the probability on a few outcomes which carry the answer, as in phase estimation.
+\end{frame}
+
+%% ============================================================
+\section{Reminder: the discrete Fourier transform}
+%% ============================================================
+
+\begin{frame}{The discrete Fourier transform}
+A function with period $L$ is a sum of harmonics, $f(x)=\sum_k c_k e^{2\pi i kx/L}$. Sampled in $N$ points $x_j=jL/N$ only $N$ harmonics can be told apart, and the series becomes a finite sum. The discrete Fourier transform (DFT) of a vector $x=(x_0,\dots,x_{N-1})$ is
+\[
+y_k=\frac{1}{\sqrt{N}}\sum_{j=0}^{N-1}x_j\,e^{2\pi i jk/N},\qquad k=0,\dots,N-1 .
+\]
+It is the multiplication with the matrix
+\[
+\bm{F}_N=\frac{1}{\sqrt{N}}
+\begin{pmatrix}
+1 & 1 & 1 & \cdots & 1\\
+1 & \omega & \omega^2 & \cdots & \omega^{N-1}\\
+1 & \omega^2 & \omega^4 & \cdots & \omega^{2(N-1)}\\
+\vdots & \vdots & \vdots & \ddots & \vdots\\
+1 & \omega^{N-1} & \omega^{2(N-1)} & \cdots & \omega^{(N-1)^2}
+\end{pmatrix},
+\qquad \omega=e^{2\pi i/N}.
+\]
+The sign of the exponent and the factor $1/\sqrt{N}$ are conventions. With these the matrix is unitary, and it is the transform used in the quantum algorithms.
+\end{frame}
+
+\begin{frame}{The Fourier matrix is unitary}
+The powers of $\omega$ sum to zero unless the exponent is a multiple of $N$,
+\[
+\sum_{j=0}^{N-1}\omega^{j(k-k')}=N\delta_{kk'},\qquad\text{so that}\qquad \bm{F}_N^{\dagger}\bm{F}_N=\bm{I}.
+\]
+The inverse transform is $\bm{F}_N^{\dagger}$, with $\omega\rightarrow\omega^{*}$. A unitary matrix preserves the norm, which is the condition for a matrix to be a quantum gate.
+\begin{block}{The two smallest cases}
+\[
+\bm{F}_2=\frac{1}{\sqrt{2}}\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix}=\bm{H},\qquad
+\bm{F}_4=\frac{1}{2}\begin{pmatrix}1 & 1 & 1 & 1\\ 1 & i & -1 & -i\\ 1 & -1 & 1 & -1\\ 1 & -i & -1 & i\end{pmatrix}.
+\]
+\end{block}
+The Fourier transform of one qubit is the Hadamard gate. For two qubits the matrix has the entries $\pm 1$ and $\pm i$, and one more gate than the Hadamard gate is needed.
+\end{frame}
+
+\begin{frame}{Two properties we will use}
+\begin{block}{A period becomes a set of peaks}
+If $x_j$ is nonzero only for $j=0,r,2r,\dots$, with $r$ a divisor of $N$, then $y_k$ is nonzero only for the multiples of $N/r$,
+\[
+x_j=\sqrt{\tfrac{r}{N}}\sum_{m}\delta_{j,mr}\qquad\Longrightarrow\qquad y_k=\frac{1}{\sqrt{r}}\sum_{m}\delta_{k,mN/r}.
+\]
+\end{block}
+\begin{block}{A shift becomes a phase}
+If $x'_j=x_{j-s}$ (indices modulo $N$), then
+\[
+y'_k=e^{2\pi i sk/N}\,y_k ,\qquad \vert y'_k\vert^2=\vert y_k\vert^2 .
+\]
+\end{block}
+The second property says that the columns of $\bm{F}_N$ are the eigenvectors of the cyclic shift. A shift by one site is a translation on a lattice, and its eigenvalues $e^{-2\pi i k/N}$ define the lattice momentum: the Fourier transform is the change of basis from positions to momenta.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Fourier matrix}
+\begin{lstlisting}
+import os
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.set_printoptions(precision=4, suppress=True)
+os.makedirs("figures", exist_ok=True)
+rng = np.random.default_rng(2027)
+
+def fourier_matrix(N):
+    """The unitary matrix F_N with the elements exp(2 pi i j k / N) / sqrt(N)."""
+    j, k = np.meshgrid(np.arange(N), np.arange(N), indexing="ij")
+    return np.exp(2j * np.pi * j * k / N) / np.sqrt(N)
+
+F4 = fourier_matrix(4)
+assert np.allclose(F4.conj().T @ F4, np.eye(4))                 # unitary
+assert np.allclose(fourier_matrix(2), np.array([[1, 1], [1, -1]]) / np.sqrt(2))
+print(np.round(2 * F4 + 0.0))                                   # entries 1, i, -1, -i
+
+x = rng.normal(size=8)                  # our sign is the one of the inverse FFT of NumPy
+assert np.allclose(fourier_matrix(8) @ x, np.fft.ifft(x, norm="ortho"))
+\end{lstlisting}
+The matrix has $N^2$ elements. We use it as the reference for the circuits below; it is not how a Fourier transform is computed for large $N$.
+\end{frame}
+
+\begin{frame}[fragile]{Code: a period and a shift}
+\begin{lstlisting}
+N, r = 32, 8
+signal = np.zeros(N)
+signal[::r] = 1.0                                   # nonzero for j = 0, 8, 16, 24
+signal /= np.linalg.norm(signal)
+spectrum = np.abs(fourier_matrix(N) @ signal)**2
+print(np.nonzero(spectrum > 1e-12)[0])              # [ 0  4  8 12 16 20 24 28]
+print(spectrum[::N // r].round(4))                  # 1/8 each
+
+shifted = np.roll(signal, 3)                        # the same signal, moved three sites
+assert np.allclose(np.abs(fourier_matrix(N) @ shifted)**2, spectrum)
+
+T = np.roll(np.eye(8), 1, axis=0)                   # the cyclic shift, T|x> = |x+1 mod 8>
+D = fourier_matrix(8).conj().T @ T @ fourier_matrix(8)
+assert np.allclose(D, np.diag(np.diag(D)))          # diagonal in the Fourier basis
+print(np.round(np.angle(np.diag(D)) * 8 / (2 * np.pi)))    # -k, modulo 8
+\end{lstlisting}
+A signal with period $8$ on $32$ points has a transform on the multiples of $32/8=4$. The shift changes the phases of the $y_k$ and leaves $\vert y_k\vert^2$ unchanged.
+\end{frame}
+
+%% ============================================================
+\section{The quantum Fourier transform}
+%% ============================================================
+
+\begin{frame}{The quantum Fourier transform}
+\small
+For $n$ qubits and $N=2^n$ the quantum Fourier transform is the unitary operator which acts on the computational basis as
+\[
+\mathrm{QFT}\vert x\rangle=\frac{1}{\sqrt{N}}\sum_{k=0}^{N-1}e^{2\pi i xk/N}\vert k\rangle,\qquad x=0,1,\dots,N-1 .
+\]
+By linearity, a state $\vert\psi\rangle=\sum_x c_x\vert x\rangle$ is mapped to
+\[
+\mathrm{QFT}\vert\psi\rangle=\sum_{k}\tilde{c}_k\vert k\rangle,\qquad \tilde{c}_k=\frac{1}{\sqrt{N}}\sum_{x}c_x\,e^{2\pi i xk/N}:
+\]
+the amplitudes are transformed with the matrix $\bm{F}_N$.
+\begin{block}{Integers and bits}
+The integer $x$ and the bit string $x_1x_2\cdots x_n$ of the register are the same object,
+\[
+x=\sum_{j=1}^{n}x_j2^{n-j},\qquad x_j\in\{0,1\},
+\]
+with the most significant bit $x_1$ on our qubit $0$, the leftmost one. Example: $\vert 5\rangle=\vert 101\rangle$.
+\end{block}
+\end{frame}
+
+\begin{frame}{Binary fractions}
+The phases of the QFT are fractions with a power of two in the denominator. We write them as binary fractions,
+\[
+0.x_1x_2\cdots x_m=\frac{x_1}{2}+\frac{x_2}{4}+\cdots+\frac{x_m}{2^m}.
+\]
+\begin{block}{Dividing an integer by a power of two}
+\[
+\frac{x}{2^l}=\underbrace{x_1x_2\cdots x_{n-l}}_{\text{an integer}}\,.\,x_{n-l+1}\cdots x_n ,
+\qquad\text{and therefore}\qquad
+e^{2\pi i x/2^l}=e^{2\pi i\,0.x_{n-l+1}\cdots x_n}.
+\]
+\end{block}
+The integer part drops out since $e^{2\pi i m}=1$. Only the last $l$ bits of $x$ enter the phase $e^{2\pi i x/2^l}$.
+\begin{block}{Example}
+For $x=5=101$: $x/2=10.1$, $x/4=1.01$, $x/8=0.101$, with the fractions
+\[
+0.1=\tfrac{1}{2},\qquad 0.01=\tfrac{1}{4},\qquad 0.101=\tfrac{1}{2}+\tfrac{1}{8}=\tfrac{5}{8}.
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}{The product form: derivation}
+Write the summation index in bits, $k=\sum_{l=1}^{n}k_l2^{n-l}$, so that $k/N=\sum_l k_l2^{-l}$. The exponential then factorizes,
+\[
+e^{2\pi i xk/N}=\prod_{l=1}^{n}e^{2\pi i xk_l/2^l},
+\]
+and the sum over $k$ is a sum over all bits $k_1,\dots,k_n$,
+\begin{align*}
+\mathrm{QFT}\vert x\rangle
+&=\frac{1}{\sqrt{2^n}}\sum_{k_1=0}^{1}\cdots\sum_{k_n=0}^{1}\ \bigotimes_{l=1}^{n}e^{2\pi i xk_l/2^l}\vert k_l\rangle\\
+&=\bigotimes_{l=1}^{n}\frac{1}{\sqrt{2}}\sum_{k_l=0}^{1}e^{2\pi i xk_l/2^l}\vert k_l\rangle
+ =\bigotimes_{l=1}^{n}\frac{\vert 0\rangle+e^{2\pi i x/2^l}\vert 1\rangle}{\sqrt{2}} .
+\end{align*}
+The sum over $2^n$ basis states is a product of $n$ one-qubit states.
+\end{frame}
+
+\begin{frame}{The product form}
+With the binary fractions of the phases,
+\[
+\mathrm{QFT}\vert x_1x_2\cdots x_n\rangle=
+\frac{\vert 0\rangle+e^{2\pi i\,0.x_n}\vert 1\rangle}{\sqrt{2}}\otimes
+\frac{\vert 0\rangle+e^{2\pi i\,0.x_{n-1}x_n}\vert 1\rangle}{\sqrt{2}}\otimes\cdots\otimes
+\frac{\vert 0\rangle+e^{2\pi i\,0.x_1x_2\cdots x_n}\vert 1\rangle}{\sqrt{2}} .
+\]
+\begin{itemize}
+  \item The transform of a basis state is a product state: no entanglement, and every qubit is on the equator of its Bloch sphere
+  \item The information about $x$ sits in the relative phases. The first qubit knows the last bit of $x$ only, the last qubit knows all bits
+  \item Each qubit gives the outcomes $0$ and $1$ with probability $1/2$: a measurement in the computational basis says nothing about $x$
+\end{itemize}
+\begin{block}{Example, three qubits and $x=5=101$}
+\[
+\mathrm{QFT}\vert 101\rangle=\frac{\vert 0\rangle+e^{2\pi i/2}\vert 1\rangle}{\sqrt{2}}\otimes\frac{\vert 0\rangle+e^{2\pi i/4}\vert 1\rangle}{\sqrt{2}}\otimes\frac{\vert 0\rangle+e^{2\pi i\,5/8}\vert 1\rangle}{\sqrt{2}}
+=\vert -\rangle\otimes\frac{\vert 0\rangle+i\vert 1\rangle}{\sqrt{2}}\otimes\frac{\vert 0\rangle+e^{5\pi i/4}\vert 1\rangle}{\sqrt{2}} .
+\]
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{The circuit}
+%% ============================================================
+
+\begin{frame}{The gates we need}
+\small
+\begin{block}{The Hadamard gate with a phase}
+For a bit $x_j$,
+\[
+\bm{H}\vert x_j\rangle=\frac{\vert 0\rangle+(-1)^{x_j}\vert 1\rangle}{\sqrt{2}}=\frac{\vert 0\rangle+e^{2\pi i\,0.x_j}\vert 1\rangle}{\sqrt{2}} .
+\]
+The Hadamard gate writes the first binary digit of the phase.
+\end{block}
+\begin{block}{The phase gates}
+\[
+R_k=\begin{pmatrix}1 & 0\\ 0 & e^{2\pi i/2^k}\end{pmatrix},\qquad R_1=\bm{Z},\quad R_2=\bm{S},\quad R_3=\bm{T}.
+\]
+The controlled gate multiplies $\vert 1\rangle\vert 1\rangle$ with $e^{2\pi i/2^k}$ and does nothing else. It is diagonal and symmetric in the two qubits. With the control qubit in $\vert x_m\rangle$,
+\[
+\frac{\vert 0\rangle+e^{2\pi i\varphi}\vert 1\rangle}{\sqrt{2}}\ \longrightarrow\ \frac{\vert 0\rangle+e^{2\pi i(\varphi+x_m/2^k)}\vert 1\rangle}{\sqrt{2}} :
+\]
+the controlled $R_k$ adds the digit $x_m$ in position $k$ of the binary fraction.
+\end{block}
+\end{frame}
+
+\begin{frame}{Deriving the circuit}
+Start from $\vert x_1x_2\cdots x_n\rangle$.
+\begin{enumerate}
+  \item A Hadamard gate on the first qubit gives $(\vert 0\rangle+e^{2\pi i\,0.x_1}\vert 1\rangle)/\sqrt{2}$
+  \item $R_2$ controlled by the second qubit adds the next digit: $0.x_1x_2$. $R_3$ controlled by the third qubit gives $0.x_1x_2x_3$, and so on to $R_n$ controlled by the last qubit,
+  \[
+  \frac{\vert 0\rangle+e^{2\pi i\,0.x_1x_2\cdots x_n}\vert 1\rangle}{\sqrt{2}}\otimes\vert x_2\cdots x_n\rangle .
+  \]
+  \item The same on the second qubit, with a Hadamard gate and the gates $R_2,\dots,R_{n-1}$ controlled by the qubits after it, gives the phase $0.x_2\cdots x_n$
+  \item Continue to the last qubit, which gets a Hadamard gate only and the phase $0.x_n$
+\end{enumerate}
+The result is the product form with the qubits in the opposite order: the first qubit carries the phase which belongs on the last one.
+\begin{enumerate}
+  \setcounter{enumi}{4}
+  \item Reverse the order of the qubits with $\lfloor n/2\rfloor$ SWAP gates
+\end{enumerate}
+The control qubits are used before their own Hadamard gate, while they still hold the bits $x_m$.
+\end{frame}
+
+\begin{frame}{The circuit for three qubits}
+\begin{center}
+\begin{quantikz}[column sep=0.35cm]
+\lstick{$\vert x_1\rangle$} & \gate{H} & \gate{R_2} & \gate{R_3} & \qw & \qw & \qw & \swap{2} & \qw \rstick{$\vert 0\rangle+e^{2\pi i\,0.x_3}\vert 1\rangle$} \\
+\lstick{$\vert x_2\rangle$} & \qw & \ctrl{-1} & \qw & \gate{H} & \gate{R_2} & \qw & \qw & \qw \rstick{$\vert 0\rangle+e^{2\pi i\,0.x_2x_3}\vert 1\rangle$} \\
+\lstick{$\vert x_3\rangle$} & \qw & \qw & \ctrl{-2} & \qw & \ctrl{-1} & \gate{H} & \targX{} & \qw \rstick{$\vert 0\rangle+e^{2\pi i\,0.x_1x_2x_3}\vert 1\rangle$}
+\end{quantikz}
+\end{center}
+\begin{itemize}
+  \item Three Hadamard gates, three controlled phase gates ($R_2=\bm{S}$ twice, $R_3=\bm{T}$ once) and one SWAP gate
+  \item In general: $n$ Hadamard gates, $n(n-1)/2$ controlled phase gates and $\lfloor n/2\rfloor$ SWAP gates
+  \item The inverse transform is the same circuit read backwards, with $R_k\rightarrow R_k^{\dagger}$. It is the one used in phase estimation
+  \item The SWAP gates can be left out if the qubits are relabelled in what follows
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The cost}
+\begin{center}
+\begin{tabular}{rrrrl}
+\hline
+$n$ & $\bm{H}$ & controlled $R_k$ & SWAP & $N^2=4^n$ \\
+\hline
+$3$ & $3$ & $3$ & $1$ & $6.4\times 10^{1}$ \\
+$6$ & $6$ & $15$ & $3$ & $4.1\times 10^{3}$ \\
+$10$ & $10$ & $45$ & $5$ & $1.0\times 10^{6}$ \\
+$100$ & $100$ & $4950$ & $50$ & $1.6\times 10^{60}$ \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The number of gates grows as $n^2$, while the dimension grows as $2^n$
+  \item The count is for ideal gates. On a device, the controlled phase gates between distant qubits need routing, and small rotations have to be synthesized from a discrete gate set
+  \item The rotations become very small: $R_{20}$ has the angle $2\pi/2^{20}\approx 6\times 10^{-6}$. This motivates the approximate QFT at the end of the lecture
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: gates on a state vector}
+\begin{lstlisting}
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)      # the Hadamard matrix
+SWAP = np.eye(4, dtype=complex)[[0, 2, 1, 3]]
+
+def R(k):
+    """The phase gate diag(1, exp(2 pi i / 2^k))."""
+    return np.diag([1.0, np.exp(2j * np.pi / 2**k)])
+
+def controlled(U):
+    """The controlled gate; the first of its two qubits is the control qubit."""
+    C = np.eye(4, dtype=complex)
+    C[2:, 2:] = U
+    return C
+
+def apply_gate(psi, U, qubits):
+    """Apply the matrix U to the listed qubits of psi; qubit 0 is the leftmost one."""
+    n, k = int(np.log2(psi.size)), len(qubits)
+    psi = np.moveaxis(psi.reshape([2] * n), qubits, range(k))
+    shape = psi.shape
+    psi = (U @ psi.reshape(2**k, -1)).reshape(shape)
+    return np.moveaxis(psi, range(k), qubits).reshape(-1)
+
+def basis_state(x, n):
+    psi = np.zeros(2**n, dtype=complex)
+    psi[x] = 1.0
+    return psi
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the QFT gate by gate}
+\begin{lstlisting}
+def qft_gates(n, cutoff=None, swaps=True):
+    """The circuit of the QFT as a list of (matrix, qubits)."""
+    gates = []
+    for j in range(n):
+        gates.append((H, [j]))
+        for l in range(j + 1, n):
+            k = l - j + 1
+            if cutoff is None or k <= cutoff:          # the cutoff: approximate QFT
+                gates.append((controlled(R(k)), [l, j]))
+    if swaps:
+        gates += [(SWAP, [j, n - 1 - j]) for j in range(n // 2)]
+    return gates
+
+def inverse(gates):
+    return [(U.conj().T, qubits) for U, qubits in reversed(gates)]
+
+def run(psi, gates):
+    for U, qubits in gates:
+        psi = apply_gate(psi, U, qubits)
+    return psi
+
+def matrix_of(gates, n):
+    return np.array([run(basis_state(x, n), gates) for x in range(2**n)]).T
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the circuit is the Fourier matrix}
+\begin{lstlisting}
+for n in range(1, 7):
+    assert np.allclose(matrix_of(qft_gates(n), n), fourier_matrix(2**n))
+    assert np.allclose(matrix_of(inverse(qft_gates(n)), n), fourier_matrix(2**n).conj().T)
+print([len(qft_gates(n)) for n in (3, 6, 10)])           # [7, 24, 60] gates
+
+# without the SWAP gates the output comes with the bits in reversed order
+without = matrix_of(qft_gates(3, swaps=False), 3)
+reverse = [int(format(k, "03b")[::-1], 2) for k in range(8)]
+assert np.allclose(without[reverse, :], fourier_matrix(8))
+
+def product_form(x, n):
+    """The QFT of |x> as a product of n one-qubit states."""
+    psi = np.ones(1, dtype=complex)
+    for l in range(1, n + 1):
+        psi = np.kron(psi, np.array([1.0, np.exp(2j * np.pi * x / 2**l)]) / np.sqrt(2))
+    return psi
+
+for x in range(8):
+    assert np.allclose(product_form(x, 3), run(basis_state(x, 3), qft_gates(3)))
+print([(5 / 2**l) % 1 for l in (1, 2, 3)])               # [0.5, 0.25, 0.625] for x = 5
+\end{lstlisting}
+The circuit with $7$, $24$ and $60$ gates reproduces matrices with $64$, $4096$ and about $10^6$ elements.
+\end{frame}
+
+%% ============================================================
+\section{What the QFT does to a state}
+%% ============================================================
+
+\begin{frame}{What the QFT does to a state: periods}
+A state whose amplitudes repeat with period $r$,
+\[
+\vert\psi\rangle=\sqrt{\frac{r}{N}}\sum_{m=0}^{N/r-1}\vert mr+s\rangle,
+\]
+is transformed to a superposition of the multiples of $N/r$ only,
+\[
+\mathrm{QFT}\vert\psi\rangle=\frac{1}{\sqrt{r}}\sum_{m=0}^{r-1}e^{2\pi i sm/r}\,\vert mN/r\rangle .
+\]
+\begin{itemize}
+  \item The offset $s$ ends up in the phases and does not influence the measurement
+  \item A measurement gives a multiple of $N/r$, each with probability $1/r$. A few repetitions determine $r$
+  \item This is how the QFT is used in period finding and in Shor's algorithm: a circuit prepares a state with an unknown period, and the transform turns the period into outcomes which can be read
+\end{itemize}
+The lesson for the coming weeks: the QFT is used at the \emph{end} of an algorithm, to make a property of the phases measurable.
+\end{frame}
+
+\begin{frame}{What the QFT does to a state: phases}
+\small
+Consider the product state in which qubit $l$ carries the phase $2\pi\varphi\,2^{n-l}$,
+\[
+\vert\varphi\rangle_n=\bigotimes_{l=1}^{n}\frac{\vert 0\rangle+e^{2\pi i\varphi 2^{n-l}}\vert 1\rangle}{\sqrt{2}}=\frac{1}{\sqrt{N}}\sum_{k=0}^{N-1}e^{2\pi i\varphi k}\vert k\rangle,\qquad 0\le\varphi<1 .
+\]
+\begin{block}{If $\varphi$ has $n$ binary digits}
+With $\varphi=x/2^n=0.x_1x_2\cdots x_n$ this state is $\mathrm{QFT}\vert x\rangle$, and the inverse transform returns the bits, $\mathrm{QFT}^{\dagger}\vert\varphi\rangle_n=\vert x_1x_2\cdots x_n\rangle$. A measurement gives the $n$ digits of $\varphi$ with certainty.
+\end{block}
+\vspace{-1mm}
+\begin{block}{If it does not}
+The outcome $m$ has the probability
+\[
+P(m)=\frac{\sin^2(\pi N\delta_m)}{N^2\sin^2(\pi\delta_m)},\qquad \delta_m=\varphi-\frac{m}{N},
+\]
+peaked at the integers next to $N\varphi$. The best $n$-digit approximation has a probability of at least $4/\pi^2\approx 0.405$.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: reading a phase with the inverse QFT}
+\begin{lstlisting}
+def phase_state(phi, n):
+    """The product state with the phases 2 pi phi 2^(n-l) on the qubits l = 1, ..., n."""
+    return np.exp(2j * np.pi * phi * np.arange(2**n)) / np.sqrt(2**n)
+
+def readout(phi, n):
+    """Probabilities of the outcomes after the inverse QFT."""
+    return np.abs(run(phase_state(phi, n), inverse(qft_gates(n))))**2
+
+print(readout(5 / 8, 3).round(6))                 # the outcome 5 = 101 with probability 1
+
+P = readout(0.3, 5)                               # 0.3 is not a multiple of 1/32
+best = np.argsort(P)[::-1][:3]
+print(best, P[best].round(4), 0.3 * 32)           # [10 9 11] [0.5731 0.2549 0.0471] 9.6
+
+def kernel(phi, n):
+    """The formula for P(m)."""
+    N = 2**n
+    delta = phi - np.arange(N) / N
+    return np.sin(np.pi * N * delta)**2 / (N * np.sin(np.pi * delta))**2
+
+assert np.allclose(kernel(0.3, 5), P)
+worst = min(readout((m + 0.5) / 32, 5).max() for m in range(4))
+print(round(worst, 4), round(4 / np.pi**2, 4))    # 0.4056 0.4053
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 3, figsize=(11.0, 3.2))
+n, r, s = 5, 8, 3
+periodic = np.zeros(2**n, dtype=complex)
+periodic[s::r] = 1.0                              # the states |8m + 3>
+periodic /= np.linalg.norm(periodic)
+axes[0].bar(range(2**n), np.abs(periodic)**2, color="tab:gray", label="before")
+axes[0].bar(range(2**n), -np.abs(run(periodic, qft_gates(n)))**2, color="tab:blue",
+            label="after the QFT")
+axes[0].set_xlabel("basis state")
+axes[0].set_ylabel("probability (after: downwards)")
+axes[0].set_title("period 8 on 32 states")
+axes[0].legend(fontsize=7)
+for ax, phi, n in ((axes[1], 5 / 8, 3), (axes[2], 0.3, 5)):
+    ax.bar(range(2**n), readout(phi, n), color="tab:blue")
+    ax.axvline(phi * 2**n, color="tab:red", lw=1.0, ls="--")
+    ax.set_xlabel("outcome $m$")
+    ax.set_title(f"phase {phi:.3f}, {n} qubits")
+axes[1].set_ylabel("probability")
+fig.tight_layout()
+fig.savefig("figures/qft.png", dpi=150)
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Periods and phases in a figure}
+\begin{center}
+\includegraphics[width=0.9\textwidth]{figures/qft.png}
+\end{center}
+\begin{itemize}
+  \item Left: a state on $\vert 3\rangle,\vert 11\rangle,\vert 19\rangle,\vert 27\rangle$ is transformed to the multiples of $4$, with probability $1/8$ each
+  \item Middle: the phase $\varphi=5/8=0.101$ is read with certainty with three qubits
+  \item Right: $\varphi=0.3$ with five qubits. The outcome $10$, that is $10/32=0.3125$, has the probability $0.573$, and $9$ ($0.28125$) has $0.255$. The dashed line is at $32\varphi=9.6$
+\end{itemize}
+Next week the phase state is produced by a circuit: the phases $2\pi\varphi 2^{n-l}$ are kicked back from an eigenstate of a unitary operator $U$ by controlled $U^{2^{n-l}}$ gates. This is quantum phase estimation.
+\end{frame}
+
+%% ============================================================
+\section{The approximate QFT and what the QFT does not do}
+%% ============================================================
+
+\begin{frame}{The approximate QFT}
+The gate $R_k$ changes a phase by $2\pi/2^k$. For large $k$ this is below the precision with which a rotation can be made, and the gate can be left out. Keeping the controlled $R_k$ with $k\le d$ only, the number of controlled phase gates is
+\[
+(d-1)n-\frac{d(d-1)}{2}\quad\text{instead of}\quad\frac{n(n-1)}{2},
+\]
+which is linear in $n$ for a fixed $d$.
+\begin{block}{The error, as the norm of the difference of the two matrices}
+\begin{center}
+\begin{tabular}{rrrr}
+\hline
+$n$ & $d$ & controlled $R_k$ & $\Vert\mathrm{QFT}-\mathrm{QFT}_d\Vert$ \\
+\hline
+$6$ & $4$ & $12$ of $15$ & $0.486$ \\
+$6$ & $5$ & $14$ of $15$ & $0.098$ \\
+$10$ & $5$ & $30$ of $45$ & $0.771$ \\
+$10$ & $7$ & $39$ of $45$ & $0.104$ \\
+\hline
+\end{tabular}
+\end{center}
+\end{block}
+The norm is the error for the worst input state. Each left-out gate contributes at most $2\pi/2^k$, so that $d$ of the order of $\log_2 n$ plus a few digits is enough. For phase estimation the consequence is a small loss in the probability of the correct outcome.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the approximate QFT}
+\begin{lstlisting}
+for n, cutoffs in ((6, (3, 4, 5, 6)), (10, (5, 7))):
+    exact = fourier_matrix(2**n)
+    for d in cutoffs:
+        gates = qft_gates(n, cutoff=d)
+        rotations = sum(1 for U, qubits in gates if len(qubits) == 2) - n // 2
+        assert rotations == (d - 1) * n - d * (d - 1) // 2
+        error = np.linalg.norm(matrix_of(gates, n) - exact, 2)   # largest singular value
+        print(n, d, rotations, round(error, 3))
+
+# the effect on the reading of a phase: five qubits, phi = 0.3
+P_exact = readout(0.3, 5)
+P_approx = np.abs(run(phase_state(0.3, 5), inverse(qft_gates(5, cutoff=3))))**2
+print(P_exact.max().round(4), P_approx.max().round(4), int(np.argmax(P_approx)))  # 0.5731 0.5599 10
+\end{lstlisting}
+With $d=3$ and five qubits, seven of the ten controlled phase gates are kept. The probability of the best outcome, $m=10$, falls from $0.573$ to $0.560$.
+\end{frame}
+
+\begin{frame}{What the QFT does not do}
+\begin{itemize}
+  \item It does not return the Fourier coefficients. One run gives one outcome $k$ with probability $\vert\tilde{c}_k\vert^2$, and the phases of the $\tilde{c}_k$ are not accessible in the computational basis
+  \item It does not load data. A general vector of $N$ numbers needs of the order of $N$ gates to become a state, which removes the advantage
+  \item It is therefore not a faster version of the fast Fourier transform for signals and images
+\end{itemize}
+\begin{block}{What it does}
+\begin{itemize}
+  \item It changes the basis of a register, with $n^2/2$ gates, from bits to phases and back
+  \item Used backwards, it turns a phase which a circuit has written on the qubits into bits which can be measured
+  \item The physics problem enters through the circuit before it: the controlled time evolution $e^{-i\mathcal{H}t}$ for the eigenvalues of a Hamiltonian
+\end{itemize}
+\end{block}
+The cost of the algorithms of the next weeks is therefore not in the Fourier transform. It is in the controlled time evolution and in the state the algorithm starts from.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.circuit.library import QFTGate
+    from qiskit.quantum_info import Operator, Statevector
+
+    # the matrix is defined by integers, and is the same in both orders of the qubits
+    assert np.allclose(Operator(QFTGate(3)).data, fourier_matrix(8))
+
+    qc = QuantumCircuit(3)                 # our circuit; Qiskit's qubit 2 is our qubit 0
+    ours = {0: 2, 1: 1, 2: 0}
+    for U, qubits in qft_gates(3):
+        if len(qubits) == 1:
+            qc.h(ours[qubits[0]])
+        elif np.allclose(U, SWAP):
+            qc.swap(ours[qubits[0]], ours[qubits[1]])
+        else:
+            qc.cp(np.angle(U[3, 3]), ours[qubits[0]], ours[qubits[1]])
+    assert np.allclose(Operator(qc).data, fourier_matrix(8))
+    psi_qiskit = Statevector.from_int(5, 8).evolve(qc)
+    assert np.allclose(psi_qiskit.data, product_form(5, 3))
+    print(qc.count_ops())
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+
+    qsharp.init()
+    qsharp.eval("""
+        operation FourierOfFive() : Unit {
+            use qs = Qubit[3];
+            X(qs[0]); X(qs[2]);                           // the state |101>
+            H(qs[0]);
+            Controlled R1Frac([qs[1]], (2, 2, qs[0]));    // R_2: the phase 2 pi / 4
+            Controlled R1Frac([qs[2]], (2, 3, qs[0]));    // R_3: the phase 2 pi / 8
+            H(qs[1]);
+            Controlled R1Frac([qs[2]], (2, 2, qs[1]));
+            H(qs[2]);
+            SWAP(qs[0], qs[2]);
+            Std.Diagnostics.DumpMachine(); ResetAll(qs);
+        }""")
+    shot = qsharp.run(qdk.code.FourierOfFive, 1, save_events=True)[0]
+    psi_qdk = np.array(shot["dumps"][0].as_dense_state())
+    assert np.isclose(abs(np.vdot(psi_qdk, product_form(5, 3))), 1.0)      # the same state
+    print(np.round(psi_qdk * np.sqrt(8), 3))
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary}
+\small
+\begin{block}{Today}
+\begin{itemize}
+  \item The quantum Fourier transform is the unitary Fourier matrix $\bm{F}_N$ applied to the amplitudes of $n$ qubits, $N=2^n$
+  \item On a basis state it gives a product state, with the bits of $x$ in the relative phases as binary fractions
+  \item The circuit has $n$ Hadamard gates, $n(n-1)/2$ controlled phase gates $R_k$ and $\lfloor n/2\rfloor$ SWAP gates; the approximate transform keeps the gates with $k\le d$
+  \item The inverse transform turns the phase $\varphi=0.x_1\cdots x_n$ on a register into the bits $x_1\cdots x_n$, and gives the nearest $n$ digits with probability above $0.405$ for a general phase
+  \item It is not a replacement of the classical fast Fourier transform
+\end{itemize}
+\end{block}
+\begin{block}{Next week, March 18}
+\begin{itemize}
+  \item Quantum phase estimation: phase kickback, the circuit, and its precision
+  \item From phases to energies with $U=e^{-i\mathcal{H}t}$
+  \item The Lipkin model and the pairing model of weeks 6 and 7 with phase estimation, compared with the VQE and the ADAPT-VQE
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the eighth week, exercise session March 11}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical: the Fourier matrix, the product form and the circuit, and the reading of a phase
+  \item Exercises 4 and 5 are computational: your own QFT, and periods and phases
+\end{itemize}
+\end{block}
+The session is also used for work on the first project. Its deadline is March 18 at midnight.
+\end{frame}
+
+\begin{frame}{Exercise 1: The Fourier matrix (theory)}
+\begin{enumerate}
+  \item Prove the orthogonality relation $\sum_{j=0}^{N-1}\omega^{j(k-k')}=N\delta_{kk'}$ with $\omega=e^{2\pi i/N}$, and show that $\bm{F}_N$ is unitary.
+  \item Write out $\bm{F}_4$ and compute $\bm{F}_4^2$ and $\bm{F}_4^4$. Which values can the eigenvalues of $\bm{F}_N$ take?
+  \item Show that a cyclic shift of the input, $x'_j=x_{j-s}$, multiplies $y_k$ with $e^{2\pi i sk/N}$.
+  \item Show that the transform of a vector with period $r$, with $r$ a divisor of $N$, is nonzero only for the multiples of $N/r$.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: The product form and the circuit (theory)}
+\begin{enumerate}
+  \item Derive the product form of $\mathrm{QFT}\vert x_1x_2\rangle$ for two qubits and compare with the columns of $\bm{F}_4$.
+  \item Draw the circuit for two qubits and multiply its gates to the matrix $\bm{F}_4$. Show what happens if the SWAP gate is left out.
+  \item Write $\mathrm{QFT}\vert 110\rangle$ for three qubits as a product state and give the three phases as fractions.
+  \item Draw the circuit of the inverse transform for three qubits, with all gates.
+  \item Show that the controlled $R_k$ gate is symmetric in its two qubits. Why is this convenient on a device where only some pairs of qubits are connected?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: Reading a phase (theory)}
+\begin{enumerate}
+  \item Show that $\mathrm{QFT}^{\dagger}\vert\varphi\rangle_n=\vert x\rangle$ when $\varphi=x/2^n$, with $\vert\varphi\rangle_n$ the phase state of the lecture.
+  \item For a general $\varphi$, derive the amplitude of the outcome $m$ as a geometric sum and from it the probability $P(m)$ of the lecture.
+  \item Let $m_0$ be the integer closest to $2^n\varphi$. Show that $P(m_0)\ge 4/\pi^2$. Hint: $\vert\sin x\vert\le\vert x\vert$ and $\vert\sin x\vert\ge 2\vert x\vert/\pi$ for $\vert x\vert\le\pi/2$.
+  \item For $\varphi=1/3$ and $n=2,3,4$ qubits, compute the probability of the best outcome and the value of the phase it stands for.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: Your own quantum Fourier transform (computation)}
+\begin{enumerate}
+  \item Write a function which applies a one-qubit gate and a controlled one-qubit gate to a state vector of $n$ qubits, without building matrices of dimension $2^n\times 2^n$.
+  \item Build the QFT from Hadamard gates, controlled $R_k$ gates and SWAP gates, and verify for $n=1,\dots,8$ that it equals the Fourier matrix. Verify that the inverse circuit is the Hermitian conjugate.
+  \item Count the gates as function of $n$ and compare with $n(n+1)/2+\lfloor n/2\rfloor$.
+  \item Apply the transform to all basis states of three qubits and verify the product form by computing the reduced density matrix of each qubit. Which points on the Bloch sphere do you find?
+  \item Check your matrices with Qiskit (\texttt{QFTGate}) or with the QDK.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: Periods and phases (computation)}
+\begin{enumerate}
+  \item Prepare on six qubits the state with equal amplitudes on $\vert s+mr\rangle$ for $r=4,8,16$ and several offsets $s$. Plot the probabilities after the QFT and explain the positions and the heights of the peaks.
+  \item Take $r=5$, which is not a divisor of $64$. What changes?
+  \item For the phases $\varphi=0.3$ and $\varphi=1/3$, compute the distribution after the inverse QFT for $n=3,\dots,10$ qubits. Plot the probability that the outcome is within $\pm 1$ of $2^n\varphi$.
+  \item Sample $100$ shots from the distribution for $\varphi=0.3$ and $n=6$, and estimate $\varphi$ from the most frequent outcome. How often is the estimate within $1/64$?
+  \item Repeat the last point with the approximate QFT with $d=2$ and $d=3$.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\begin{itemize}
+  \item M. A. Nielsen and I. L. Chuang, \emph{Quantum Computation and Quantum Information}, Cambridge University Press (2010), chapter 5
+  \item D. Coppersmith, An approximate Fourier transform useful in quantum factoring, IBM Research Report RC19642 (1994), arXiv:quant-ph/0201067
+  \item P. W. Shor, Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer, SIAM Journal on Computing \textbf{26}, 1484 (1997)
+  \item R. Cleve, A. Ekert, C. Macchiavello and M. Mosca, Quantum algorithms revisited, Proceedings of the Royal Society A \textbf{454}, 339 (1998)
+  \item R. Hundt, \emph{Quantum Computing for Programmers}, Cambridge University Press (2022)
+  \item W. Scherer, \emph{Mathematics of Quantum Computing}, Springer (2019)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapter 5
+\end{itemize}
+\end{frame}
+
+\end{document}

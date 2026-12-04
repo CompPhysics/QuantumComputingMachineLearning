@@ -1,0 +1,846 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 9, Thursday March 18, 2027
+%%  Quantum phase estimation with the Lipkin and pairing models
+%%  Sources: doc/src/week11/Latexfiles/week11.tex and doc/src/week9/Latexfiles/qpe.tex (2026) of the
+%%  course repository, and chapter 5 (Sections 5.3, 5.4 and 5.6) of the lecture notes.
+%%  The notebook week9.ipynb is generated from this file with ../beamer_to_notebook.py;
+%%  edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 9: Quantum phase estimation]{Quantum Phase Estimation with the Lipkin and Pairing Models}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{March 18, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item defined the quantum Fourier transform, $\mathrm{QFT}\vert x\rangle=\frac{1}{\sqrt{N}}\sum_k e^{2\pi i xk/N}\vert k\rangle$ with $N=2^n$, and wrote it as a product of one-qubit states with the bits of $x$ in the phases
+  \item built its circuit from $n$ Hadamard gates, $n(n-1)/2$ controlled phase gates $R_k$ and $\lfloor n/2\rfloor$ SWAP gates
+  \item saw that the inverse transform turns the phase state
+  \[
+  \vert\varphi\rangle_m=\frac{1}{\sqrt{2^m}}\sum_{k=0}^{2^m-1}e^{2\pi i\varphi k}\vert k\rangle
+  \]
+  into the bits of $\varphi$: with certainty if $\varphi$ has $m$ binary digits, and with a probability of at least $4/\pi^2$ for the nearest $m$ digits otherwise
+\end{enumerate}
+\end{block}
+Today a circuit writes that phase state for us, with $\varphi$ given by an eigenvalue of a unitary operator. With $U=e^{-i\mathcal{H}t}$ this gives the eigenvalues of the Lipkin and pairing Hamiltonians of weeks 6 and 7, without an optimization.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday March 18, 10.15--12}
+\begin{enumerate}
+  \item The phase estimation problem and phase kickback
+  \item The circuit of quantum phase estimation (QPE), its outcome distribution and its precision
+  \item From phases to energies: $U=e^{-i\mathcal{H}t}$, the time step, and the reading of the register
+  \item The Lipkin model with phase estimation, compared with the VQE and the ADAPT-VQE
+  \item The pairing model with phase estimation, and the role of the state we start from
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday March 18, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): three theoretical and two computational exercises
+  \item Discussion of the first project and work on finalizing it. The deadline is today at midnight
+\end{itemize}
+\end{block}
+\begin{block}{After this week}
+March 25 is Maundy Thursday, with no lecture. Week 10, April 1: phase estimation with circuits for the time evolution, the Ising and Heisenberg models, and the start of the HHL algorithm.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Textbooks and articles}
+\begin{itemize}
+  \item Nielsen and Chuang, Quantum Computation and Quantum Information, section 5.2 (phase estimation)
+  \item Hundt, Quantum Computing for Programmers, chapter 6 (the sections on the phase kick and on phase estimation)
+  \item Abrams and Lloyd, Quantum algorithm providing exponential speed increase for finding eigenvalues and eigenvectors, \href{https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.83.5162}{Physical Review Letters \textbf{83}, 5162 (1999)}
+  \item Aspuru-Guzik et al., Simulated quantum computation of molecular energies, \href{https://www.science.org/doi/10.1126/science.1113479}{Science \textbf{309}, 1704 (2005)}
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 5, Section 5.3 (quantum phase estimation: the bits one at a time, the exact and the inexact case, phase estimation with one control qubit)
+  \item Section 5.4 (from phases to energies: the time step and the reading of the phase)
+  \item Section 5.6 (the model Hamiltonians on a quantum computer), in particular 5.6.1 (phase estimation on the models) and 5.6.3 (the state you start from)
+  \item Sections 3.3.1, 3.3.2 and 3.7.4 for the Lipkin and pairing models and their form on qubits, and Section 6.7.3 (phase estimation and the VQE weighed against each other)
+  \item Programs: \texttt{phase\_estimation.py} and \texttt{qpe\_models.py} in \texttt{LectureMaterial/BookPrograms/chapter5}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{The phase estimation problem}
+%% ============================================================
+
+\begin{frame}{The phase estimation problem}
+A unitary operator has eigenvalues on the unit circle,
+\[
+U\vert u\rangle=e^{2\pi i\varphi}\vert u\rangle,\qquad 0\le\varphi<1 .
+\]
+\begin{block}{The task}
+Given a circuit for $U$ (and for its controlled version) and the state $\vert u\rangle$, find $\varphi$ to $m$ binary digits.
+\end{block}
+\begin{itemize}
+  \item A measurement on $\vert u\rangle$ alone cannot give $\varphi$: $U\vert u\rangle$ and $\vert u\rangle$ differ by a global phase
+  \item The phase becomes observable when $U$ is applied \emph{conditionally} on the state of another qubit, in superposition
+\end{itemize}
+\begin{block}{Why we care}
+For a Hamiltonian with $\mathcal{H}\vert E\rangle=E\vert E\rangle$, the time evolution $U=e^{-i\mathcal{H}t}$ has the same eigenstates and the eigenvalues $e^{-iEt}$. Estimating the phase is measuring the energy. This is the algorithm behind the expected advantage of quantum computers for the many-body problem.
+\end{block}
+\end{frame}
+
+\begin{frame}{Phase kickback with one control qubit}
+\begin{center}
+\begin{quantikz}[column sep=0.5cm]
+\lstick{$\vert 0\rangle$} & \gate{H} & \ctrl{1} & \gate{H} & \meter{} \\
+\lstick{$\vert u\rangle$} & \qw & \gate{U} & \qw & \qw
+\end{quantikz}
+\end{center}
+After the Hadamard gate and the controlled $U$,
+\[
+\frac{1}{\sqrt{2}}\left(\vert 0\rangle\vert u\rangle+\vert 1\rangle U\vert u\rangle\right)
+=\frac{\vert 0\rangle+e^{2\pi i\varphi}\vert 1\rangle}{\sqrt{2}}\otimes\vert u\rangle .
+\]
+\begin{itemize}
+  \item The eigenstate is unchanged. The eigenvalue has become a relative phase of the control qubit: it is \emph{kicked back}
+  \item The second Hadamard gate turns the phase into probabilities, $P(0)=\cos^2(\pi\varphi)$ and $P(1)=\sin^2(\pi\varphi)$
+\end{itemize}
+This is the Hadamard test. With $S$ shots it gives $\cos^2(\pi\varphi)$ with an error $1/\sqrt{S}$: one digit of precision costs a factor $100$ in shots, as for the energies of the VQE. Phase estimation gets one binary digit per added qubit.
+\end{frame}
+
+\begin{frame}{Powers of $U$ shift the binary digits}
+Since $U^{2^j}\vert u\rangle=e^{2\pi i\varphi 2^j}\vert u\rangle$, a control qubit which controls $U^{2^j}$ gets the phase $2\pi\varphi 2^j$. With $\varphi=0.\varphi_1\varphi_2\varphi_3\cdots$,
+\[
+2^j\varphi=\underbrace{\varphi_1\cdots\varphi_j}_{\text{integer}}\,.\,\varphi_{j+1}\varphi_{j+2}\cdots
+\qquad\Longrightarrow\qquad
+e^{2\pi i\varphi 2^j}=e^{2\pi i\,0.\varphi_{j+1}\varphi_{j+2}\cdots} .
+\]
+\begin{block}{A register of $m$ control qubits}
+Let qubit $l=1,\dots,m$ of the register control $U^{2^{m-l}}$. After Hadamard gates on all of them the register is in the state
+\[
+\bigotimes_{l=1}^{m}\frac{\vert 0\rangle+e^{2\pi i\varphi 2^{m-l}}\vert 1\rangle}{\sqrt{2}}
+=\frac{1}{\sqrt{2^m}}\sum_{k=0}^{2^m-1}e^{2\pi i\varphi k}\vert k\rangle=\vert\varphi\rangle_m ,
+\]
+the phase state of last week.
+\end{block}
+The last qubit, which controls $U$ itself, carries all digits $0.\varphi_1\varphi_2\cdots$; the first qubit, which controls $U^{2^{m-1}}$, carries $0.\varphi_m\cdots$ only. This is the product form of the QFT, and the inverse QFT reads the digits.
+\end{frame}
+
+%% ============================================================
+\section{The circuit of quantum phase estimation}
+%% ============================================================
+
+\begin{frame}{The circuit of quantum phase estimation}
+\begin{center}
+\begin{quantikz}[column sep=0.4cm]
+\lstick{$\vert 0\rangle$} & \gate{H} & \ctrl{3} & \qw & \qw & \gate[3]{\mathrm{QFT}^{\dagger}} & \meter{} & \rstick{$\varphi_1$} \\
+\lstick{$\vert 0\rangle$} & \gate{H} & \qw & \ctrl{2} & \qw & & \meter{} & \rstick{$\varphi_2$} \\
+\lstick{$\vert 0\rangle$} & \gate{H} & \qw & \qw & \ctrl{1} & & \meter{} & \rstick{$\varphi_3$} \\
+\lstick{$\vert u\rangle$} & \qw & \gate{U^{4}} & \gate{U^{2}} & \gate{U} & \qw & \qw & \rstick{$\vert u\rangle$}
+\end{quantikz}
+\end{center}
+\begin{enumerate}
+  \item Hadamard gates on the $m$ qubits of the phase register (here $m=3$)
+  \item Controlled $U^{2^{m-l}}$ from qubit $l$: the register is in the state $\vert\varphi\rangle_m$
+  \item The inverse quantum Fourier transform on the register
+  \item A measurement of the register gives an integer $k$, and the estimate $\varphi\approx k/2^m$
+\end{enumerate}
+The system register is never measured. The operator $U$ is applied $1+2+\cdots+2^{m-1}=2^m-1$ times in total.
+\end{frame}
+
+\begin{frame}{The outcome distribution}
+\small
+\begin{block}{An eigenstate}
+The outcome $k$ has the probability of last week,
+\[
+P(k\vert\varphi)=\frac{\sin^2(\pi 2^m\delta_k)}{4^m\sin^2(\pi\delta_k)},\qquad\delta_k=\varphi-\frac{k}{2^m} .
+\]
+If $\varphi$ has $m$ binary digits the result is exact. Otherwise the nearest $m$-digit number is found with a probability of at least $4/\pi^2\approx 0.405$, and one of the two neighbours of $2^m\varphi$ with at least $8/\pi^2\approx 0.81$.
+\end{block}
+\begin{block}{More digits with a given confidence}
+To get $\varphi$ to $n$ digits with a probability of at least $1-\epsilon$, use $m=n+\lceil\log_2(2+\frac{1}{2\epsilon})\rceil$ qubits in the phase register. For $\epsilon=0.1$ this is three extra qubits.
+\end{block}
+\end{frame}
+
+\begin{frame}{A superposition of eigenstates as input}
+\begin{block}{The circuit is linear}
+ For an input state $\vert\psi\rangle=\sum_j c_j\vert u_j\rangle$ with the phases $\varphi_j$, the state before the measurement is
+\[
+\sum_j c_j\Big(\sum_k a_k(\varphi_j)\vert k\rangle\Big)\otimes\vert u_j\rangle,\qquad \vert a_k(\varphi)\vert^2=P(k\vert\varphi),
+\]
+and since the eigenstates are orthogonal there are no interference terms,
+\[
+P(k)=\sum_j\vert c_j\vert^2P(k\vert\varphi_j) .
+\]
+\end{block}
+\begin{itemize}
+  \item Each run gives an estimate of \emph{one} of the eigenvalues, the one of $\vert u_j\rangle$ with the probability $\vert c_j\vert^2$
+  \item After the outcome $k$ the system register is left in $\sum_jc_ja_k(\varphi_j)\vert u_j\rangle$, normalized: close to the eigenstate whose phase is next to $k/2^m$
+  \item The distribution is the spectrum of $U$ as seen from the input state, with a resolution of $2^{-m}$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Phase estimation is a measurement}
+\begin{itemize}
+  \item Phase estimation is the circuit version of the measurement postulate of weeks 1 and 2: it measures the observable whose eigenvalues are the phases, with outcome probabilities $\vert c_j\vert^2$ and a collapse of the state
+  \item We do not need an eigenstate as input. We need a state with a sizeable overlap $\vert c_0\vert^2=\vert\langle u_0\vert\psi\rangle\vert^2$ with the eigenstate we are after: the ground state is found in a fraction $\vert c_0\vert^2$ of the runs
+  \item The lowest of the measured values is the estimate of the ground-state energy. With overlap $\vert c_0\vert^2$, of the order of $1/\vert c_0\vert^2$ runs are needed
+\end{itemize}
+\begin{block}{The link to weeks 5, 6 and 7}
+\begin{itemize}
+  \item A reference state, a mean-field state, or the state of a VQE or ADAPT-VQE circuit can all be the input
+  \item The variational methods give a state with a large overlap at a low cost in circuit depth. Phase estimation turns that state into an energy with a precision which is set by the number of phase qubits and does not depend on how good the circuit was
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: Pauli strings and basis states}
+\begin{lstlisting}
+import functools, itertools, os
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.set_printoptions(precision=6, suppress=True)
+os.makedirs("figures", exist_ok=True)
+rng = np.random.default_rng(2027)
+PAULI = {"I": np.eye(2, dtype=complex), "X": np.array([[0, 1], [1, 0]], dtype=complex),
+         "Y": np.array([[0, -1j], [1j, 0]]), "Z": np.diag([1.0 + 0j, -1.0])}
+
+@functools.lru_cache(maxsize=None)
+def pauli_matrix(label):
+    P = np.eye(1, dtype=complex)
+    for letter in label:                   # the leftmost letter acts on qubit 0
+        P = np.kron(P, PAULI[letter])
+    return P
+
+def pauli_sum(terms):
+    return sum(c * pauli_matrix(P) for P, c in terms.items())
+
+def basis_state(x, n):
+    psi = np.zeros(2**n, dtype=complex)
+    psi[x] = 1.0
+    return psi
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: gates on a state vector}
+\begin{lstlisting}
+H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)      # the Hadamard matrix
+SWAP = np.eye(4, dtype=complex)[[0, 2, 1, 3]]
+
+def R(k):
+    return np.diag([1.0, np.exp(2j * np.pi / 2**k)])
+
+def controlled(U):
+    """The controlled version of a gate on any number of qubits; the control comes first."""
+    d = U.shape[0]
+    C = np.eye(2 * d, dtype=complex)
+    C[d:, d:] = U
+    return C
+
+def apply_gate(psi, U, qubits):
+    """Apply the matrix U to the listed qubits of psi; qubit 0 is the leftmost one."""
+    n, k = int(np.log2(psi.size)), len(qubits)
+    psi = np.moveaxis(psi.reshape([2] * n), qubits, range(k))
+    shape = psi.shape
+    psi = (U @ psi.reshape(2**k, -1)).reshape(shape)
+    return np.moveaxis(psi, range(k), qubits).reshape(-1)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the inverse QFT of last week}
+\begin{lstlisting}
+def inverse_qft(psi, m):
+    """The inverse QFT on the first m qubits of psi, gate by gate."""
+    gates = []
+    for j in range(m):
+        gates.append((H, [j]))
+        gates += [(controlled(R(l - j + 1)), [l, j]) for l in range(j + 1, m)]
+    gates += [(SWAP, [j, m - 1 - j]) for j in range(m // 2)]
+    for U, qubits in reversed(gates):
+        psi = apply_gate(psi, U.conj().T, qubits)
+    return psi
+
+phase_state = np.exp(2j * np.pi * (5 / 8) * np.arange(8)) / np.sqrt(8)     # the phase 0.101
+print(np.abs(inverse_qft(phase_state, 3)).round(6))            # the basis state |101>
+\end{lstlisting}
+The function acts on the first $m$ qubits of a larger register. This is how it is used in phase estimation, where the system qubits follow after the phase register.
+\end{frame}
+
+\begin{frame}[fragile]{Code: quantum phase estimation}
+\begin{lstlisting}
+def qpe(U, psi, m):
+    """Phase estimation with m phase qubits: the probabilities of the 2^m outcomes."""
+    n = int(np.log2(psi.size))
+    state = np.kron(basis_state(0, m), psi)          # phase register first, then the system
+    for l in range(m):
+        state = apply_gate(state, H, [l])
+    system = list(range(m, m + n))
+    power = U
+    for l in reversed(range(m)):                     # the last phase qubit controls U,
+        state = apply_gate(state, controlled(power), [l] + system)
+        power = power @ power                        # the one before it U^2, then U^4, ...
+    state = inverse_qft(state, m)
+    return (np.abs(state.reshape(2**m, -1))**2).sum(axis=1)   # the system is not measured
+
+def kernel(phi, m):
+    """The outcome distribution for an eigenstate with the phase phi."""
+    N = 2**m
+    delta = phi - np.arange(N) / N
+    sine = np.sin(np.pi * delta)
+    exact = np.isclose(sine, 0.0)
+    sine = np.where(exact, 1.0, sine)
+    return np.where(exact, 1.0, np.sin(np.pi * N * delta)**2 / (N * sine)**2)
+\end{lstlisting}
+The state vector has $m+n$ qubits. The controlled powers of $U$ are applied as matrices here; how they become circuits is the topic of next week.
+\end{frame}
+
+\begin{frame}[fragile]{Code: three tests with one system qubit}
+\begin{lstlisting}
+def phase_gate(phi):
+    return np.diag([1.0, np.exp(2j * np.pi * phi)])      # U|1> = exp(2 pi i phi)|1>
+
+# the Hadamard test: one phase qubit gives P(0) = cos^2(pi phi)
+P = qpe(phase_gate(0.3), basis_state(1, 1), 1)
+assert np.isclose(P[0], np.cos(np.pi * 0.3)**2)
+
+print(qpe(phase_gate(5 / 8), basis_state(1, 1), 3).round(6))   # the outcome 5 = 101, exact
+
+P = qpe(phase_gate(0.3), basis_state(1, 1), 5)
+assert np.allclose(P, kernel(0.3, 5))
+print(int(np.argmax(P)), P.max().round(4))               # 10 0.5731, as last week
+
+plus = np.array([1.0, 1.0]) / np.sqrt(2)                 # a superposition of |0> and |1>,
+P = qpe(phase_gate(0.3), plus, 5)                        # with the phases 0 and 0.3
+assert np.allclose(P, 0.5 * kernel(0.0, 5) + 0.5 * kernel(0.3, 5))
+print(P[[0, 9, 10]].round(4))                            # [0.5007 0.1274 0.2865]
+\end{lstlisting}
+The superposition gives the outcome $0$ in half of the runs and an estimate of $0.3$ in the other half: each run answers for one eigenstate.
+\end{frame}
+
+%% ============================================================
+\section{From phases to energies}
+%% ============================================================
+
+\begin{frame}{From phases to energies}
+\small
+With $U=e^{-i\mathcal{H}t}$ and $\mathcal{H}\vert E\rangle=E\vert E\rangle$ we have $U\vert E\rangle=e^{-iEt}\vert E\rangle$, that is $\varphi=-Et/2\pi\bmod 1$.
+\begin{block}{The time step}
+Phases are defined modulo one: energies which differ by $2\pi/t$ cannot be told apart, and all eigenvalues must fulfil $\vert E\vert t<\pi$. A bound which needs no diagonalization is the sum of the coefficients of the Pauli strings,
+\[
+\Lambda=\sum_{\bm{P}\ne\bm{I}}\vert h_{\bm{P}}\vert\ \ge\ \Vert\mathcal{H}-h_{\bm{I}}\bm{I}\Vert,\qquad t=\frac{\pi s}{\Lambda},\quad s=0.9 .
+\]
+The identity term is taken out of the evolution and added to the energy afterwards.
+\end{block}
+\begin{block}{Reading the register}
+The outcome $k$ is read as a signed fraction, and the energies lie on a grid,
+\[
+\tilde{\varphi}=\begin{cases}k/2^m, & k<2^{m-1}\\ k/2^m-1, & k\ge 2^{m-1}\end{cases},\qquad
+E=h_{\bm{I}}-\frac{2\pi\tilde{\varphi}}{t},\qquad \Delta E=\frac{2\pi}{t\,2^m}=\frac{2\Lambda}{s\,2^m} .
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}{The cost of a digit}
+\begin{itemize}
+  \item Each added phase qubit halves the grid $\Delta E$ and doubles the longest evolution, $U^{2^{m-1}}=e^{-i\mathcal{H}t2^{m-1}}$
+  \item The total evolution time of one run is $T=t(2^m-1)\approx 2\pi/\Delta E$
+\end{itemize}
+\begin{center}
+\begin{tabular}{lll}
+\hline
+ & VQE & Phase estimation \\
+\hline
+Precision $\epsilon$ of the energy & $\sim 1/\epsilon^2$ shots & evolution time $\sim 1/\epsilon$ \\
+Circuits & many, short & few, long and coherent \\
+Result & upper bound, depends on the circuit & eigenvalue, precision set by $m$ \\
+Input state & the circuit itself & overlap $\vert c_0\vert^2$ with the target \\
+Optimization & yes, with noisy energies & none \\
+\hline
+\end{tabular}
+\end{center}
+The scaling $1/\epsilon$ in the total time is the best possible, the Heisenberg limit. The price is coherence over the whole time $T$, which is why phase estimation is an algorithm for error-corrected devices, while the VQE was designed for the devices of today.
+\end{frame}
+
+\begin{frame}[fragile]{Code: phase estimation for a Hamiltonian}
+\begin{lstlisting}
+def time_step(terms, s=0.9):
+    """t = pi s / Lambda, with Lambda the sum of |h_P| without the identity term."""
+    return np.pi * s / sum(abs(c) for P, c in terms.items() if set(P) != {"I"})
+
+def evolution(Ham, t):
+    """exp(-i Ham t), exactly, from the eigenvalues and eigenvectors."""
+    energies, states = np.linalg.eigh(Ham)
+    return (states * np.exp(-1j * energies * t)) @ states.conj().T
+
+def qpe_energies(terms, psi, m):
+    """Energies of the grid and their probabilities for the input state psi."""
+    identity = "I" * len(next(iter(terms)))
+    rest = {P: c for P, c in terms.items() if P != identity}
+    t = time_step(terms)
+    P = qpe(evolution(pauli_sum(rest), t), psi, m)
+    k = np.arange(2**m)
+    signed = np.where(k < 2**(m - 1), k, k - 2**m) / 2**m
+    return terms.get(identity, 0.0) - 2 * np.pi * signed / t, P
+
+def weights(terms, psi):
+    """The exact eigenvalues and the weights |c_j|^2 of psi, for comparison."""
+    energies, states = np.linalg.eigh(pauli_sum(terms))
+    pairs = zip(energies, np.abs(states.conj().T @ psi)**2)
+    return [(round(float(E), 6), round(float(w), 4)) for E, w in pairs if w > 1e-8]
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{The Lipkin model with phase estimation}
+%% ============================================================
+
+\begin{frame}{The Lipkin model, week 6}
+With one qubit per particle and $\vert 0\rangle$ the lower level,
+\[
+\mathcal{H}=-\frac{\varepsilon}{2}\sum_p\bm{Z}_p+\frac{V+W}{2}\sum_{p<q}\bm{X}_p\bm{X}_q+\frac{W-V}{2}\sum_{p<q}\bm{Y}_p\bm{Y}_q,
+\qquad \varepsilon=2,\ V=-\tfrac{1}{3},\ W=-\tfrac{1}{4} .
+\]
+\begin{center}
+\begin{tabular}{lrrrrl}
+\hline
+ & strings & $\Lambda$ & $t$ & $E_0$ & weeks 6 \\
+\hline
+$N=2$ & $4$ & $2.3333$ & $1.2118$ & $-2.027588$ & one gate, exact \\
+$N=4$ & $16$ & $6.0000$ & $0.4712$ & $-4.212877$ & ADAPT-VQE: seven gates, exact \\
+\hline
+\end{tabular}
+\end{center}
+\begin{block}{The input state}
+We start from the reference state of the VQE, $\vert 00\cdots 0\rangle$, all particles in the lower level. It is the mean-field state, with the energy $-N\varepsilon/2$.
+\begin{itemize}
+  \item $N=2$: $\vert 00\rangle$ has the weight $0.9932$ on the ground state and $0.0068$ on the state at $+2.027588$
+  \item $N=4$: $\vert 0000\rangle$ has the weights $0.9358$ on $E_0$, $0.0640$ on $-0.919136$ and $0.0003$ on $4.132012$
+\end{itemize}
+\end{block}
+The Hamiltonian changes the number of excited particles by two only, and the reference state has no weight on the other eigenstates.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the two models}
+\begin{lstlisting}
+def string(n, **paulis):
+    """string(4, q0='X', q2='Y') gives 'XIYI'."""
+    label = ["I"] * n
+    for key, letter in paulis.items():
+        label[int(key[1:])] = letter
+    return "".join(label)
+
+def lipkin_terms(N, eps=2.0, V=-1 / 3, W=-1 / 4):
+    terms = {string(N, **{f"q{p}": "Z"}): -eps / 2 for p in range(N)}
+    for p, q in itertools.combinations(range(N), 2):
+        terms[string(N, **{f"q{p}": "X", f"q{q}": "X"})] = (V + W) / 2
+        terms[string(N, **{f"q{p}": "Y", f"q{q}": "Y"})] = (W - V) / 2
+    return terms
+
+def pairing_terms(L, xi=1.0, g=1.0):
+    terms = {"I" * L: sum(xi * p - g / 4 for p in range(L))}
+    for p in range(L):
+        terms[string(L, **{f"q{p}": "Z"})] = -(xi * p - g / 4)
+    for p, q in itertools.combinations(range(L), 2):
+        terms[string(L, **{f"q{p}": "X", f"q{q}": "X"})] = -g / 4
+        terms[string(L, **{f"q{p}": "Y", f"q{q}": "Y"})] = -g / 4
+    return terms
+
+assert np.isclose(np.linalg.eigvalsh(pauli_sum(lipkin_terms(4)))[0], -4.212877)
+assert np.isclose(np.linalg.eigvalsh(pauli_sum(pairing_terms(4)))[0], -0.779164)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Lipkin model with phase estimation}
+\begin{lstlisting}
+for N in (2, 4):
+    terms = lipkin_terms(N)
+    reference = basis_state(0, N)                  # all particles in the lower level
+    print(N, len(terms), round(time_step(terms), 4), weights(terms, reference))
+    for m in (4, 6, 8, 10):
+        E, P = qpe_energies(terms, reference, m)
+        best = int(np.argmax(P))
+        print(f"  m = {m:2d}  grid {E[0] - E[1]:.5f}  E = {E[best]:.6f}  P = {P[best]:.4f}")
+
+# the exact ground state as input, in place of the state of the ADAPT-VQE of week 6
+terms = lipkin_terms(4)
+ground = np.linalg.eigh(pauli_sum(terms))[1][:, 0]
+E, P = qpe_energies(terms, ground, 8)
+best = np.argsort(P)[::-1][:2]
+print(E[best].round(6), P[best].round(4), P[best].sum().round(4))
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The Lipkin model: results}
+\begin{center}
+\begin{tabular}{rrrrrr}
+\hline
+ & & \multicolumn{2}{c}{$N=2$, $E_0=-2.027588$} & \multicolumn{2}{c}{$N=4$, $E_0=-4.212877$} \\
+$m$ & $2^m-1$ & most likely $E$ & $P$ & most likely $E$ & $P$ \\
+\hline
+$4$ & $15$ & $-1.944444$ & $0.797$ & $-4.166667$ & $0.926$ \\
+$6$ & $63$ & $-2.025463$ & $0.991$ & $-4.166667$ & $0.794$ \\
+$8$ & $255$ & $-2.025463$ & $0.958$ & $-4.218750$ & $0.897$ \\
+$10$ & $1023$ & $-2.025463$ & $0.536$ & $-4.218750$ & $0.455$ \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The grid is $\Delta E=0.0203$ ($N=2$) and $0.0521$ ($N=4$) for $m=8$. The most likely outcome is the grid point next to $E_0$, within $\Delta E/2$
+  \item The probability of the best grid point jumps around: it is close to one when $E_0$ happens to be near a grid point and near $0.4$ times the weight when it is in the middle between two
+  \item With the exact ground state as input, $N=4$ and $m=8$, the grid point $-4.2188$ has the probability $0.959$. The reference state gives $0.959\times 0.936=0.897$: the overlap is the only thing the input state changes
+\end{itemize}
+A grid of $0.05$ after $255$ applications of $U$: the VQE of week 6 gave six digits. We return to this comparison after the pairing model.
+\end{frame}
+
+%% ============================================================
+\section{The pairing model with phase estimation}
+%% ============================================================
+
+\begin{frame}{The pairing model, week 7}
+\small
+With one qubit per level, $\vert 1\rangle$ a level occupied by a pair, $\xi=1$ and $g=1$,
+\[
+\mathcal{H}=\sum_{p=1}^{L}\left[\xi(p-1)-\frac{g}{4}\right](\bm{I}-\bm{Z}_p)-\frac{g}{4}\sum_{p<q}(\bm{X}_p\bm{X}_q+\bm{Y}_p\bm{Y}_q) .
+\]
+\begin{itemize}
+  \item Four levels: $17$ strings, identity term $h_{\bm{I}}=5$, $\Lambda=8.5$ and $t=0.3326$
+  \item The Hamiltonian conserves the number of pairs. Two pairs: $E_0=0.635548$. The lowest eigenvalue of the register is $-0.779164$, with one pair
+\end{itemize}
+\begin{block}{What we saw in week 7}
+\begin{itemize}
+  \item Circuits which conserve the number of pairs (pair-transfer gates) found $0.635548$
+  \item A hardware-efficient circuit, which does not, fell to $-0.779164$ in the wrong sector
+\end{itemize}
+\end{block}
+\begin{block}{Phase estimation}
+The evolution $e^{-i\mathcal{H}t}$ conserves the number of pairs as well. Started from the reference state $\vert 1100\rangle$ with two pairs, phase estimation can only return eigenvalues with two pairs. The symmetry enters through the input state, and nothing else has to be done.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the pairing model with phase estimation}
+\begin{lstlisting}
+terms = pairing_terms(4)
+reference = basis_state(0b1100, 4)                 # the two lowest levels occupied
+print(len(terms), round(time_step(terms), 4), weights(terms, reference))
+for m in (4, 6, 8, 10):
+    E, P = qpe_energies(terms, reference, m)
+    best = int(np.argmax(P))
+    print(f"  m = {m:2d}  grid {E[0] - E[1]:.5f}  E = {E[best]:.6f}  P = {P[best]:.4f}")
+
+# shots: every run returns one grid energy; ten runs with eight phase qubits
+E, P = qpe_energies(terms, reference, 8)
+runs = rng.choice(E, size=10, p=P / P.sum())
+print(np.sort(runs).round(4))
+print("estimate of the ground-state energy:", runs.min().round(4))
+
+# a state with one pair as input: a different sector, a different lowest eigenvalue
+one_pair = basis_state(0b1000, 4)
+E1, P1 = qpe_energies(terms, one_pair, 8)
+print(E1[np.argmax(P1)].round(4), P1.max().round(4), weights(terms, one_pair)[0])
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The pairing model: results}
+\begin{block}{The reference state $\vert 1100\rangle$}
+Its weights on the six eigenstates with two pairs are $0.8676$ on $E_0=0.635548$, $0.1063$ on $2.935381$, $0.0238$ on the two degenerate states at $5.0$, $0.0016$ on $7.208940$ and $0.0007$ on $9.220130$.
+\end{block}
+\begin{center}
+\begin{tabular}{rrrr}
+\hline
+$m$ & $\Delta E$ & most likely $E$ & $P$ \\
+\hline
+$4$ & $1.1806$ & $0.277778$ & $0.637$ \\
+$6$ & $0.2951$ & $0.572917$ & $0.747$ \\
+$8$ & $0.0738$ & $0.646701$ & $0.804$ \\
+$10$ & $0.0184$ & $0.628255$ & $0.504$ \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item About $87\,\%$ of the runs give a grid point at the ground state of two pairs, $11\,\%$ the first excited state: excited states come for free, with the weights of the input state
+  \item No run gives an energy near $-0.78$: that state has one pair and no overlap with the input
+  \item The state $\vert 1000\rangle$ with one pair as input gives the lowest eigenvalue of that sector
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.4))
+cases = (("Lipkin model, four particles, from |0000>", lipkin_terms(4), basis_state(0, 4)),
+         ("Pairing model, four levels, from |1100>", pairing_terms(4), reference))
+for ax, (title, terms, psi) in zip(axes, cases):
+    for m, color, width in ((6, "tab:orange", 0.12), (8, "tab:blue", 0.04)):
+        E, P = qpe_energies(terms, psi, m)
+        ax.bar(E, P, width=width, color=color, alpha=0.8, label=f"$m={m}$")
+    for energy, weight in weights(terms, psi):
+        ax.plot([energy], [weight], "kx", ms=7)          # exact eigenvalue and weight
+    ax.set_yscale("log")
+    ax.set_ylim(1e-4, 2.0)
+    ax.set_xlabel("energy")
+    ax.set_title(title, fontsize=9)
+    ax.legend(fontsize=8)
+axes[0].set_ylabel("probability")
+fig.tight_layout()
+fig.savefig("figures/qpe.png", dpi=150)
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The two spectra as phase estimation sees them}
+\begin{center}
+\includegraphics[width=0.88\textwidth]{figures/qpe.png}
+\end{center}
+\begin{itemize}
+  \item Outcome probabilities on a logarithmic scale for six (orange) and eight (blue) phase qubits. The crosses are the exact eigenvalues with the weights of the input state
+  \item Every eigenstate in the input state gives a peak of height close to its weight and a width of a few grid points, with tails which fall as $1/(2^m\delta)^2$
+  \item Two more phase qubits narrow the peaks by a factor four, at four times the evolution time
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Phase estimation and the VQE for the two models}
+\small
+\begin{center}
+\begin{tabular}{lll}
+\hline
+ & VQE and ADAPT-VQE (weeks 6, 7) & Phase estimation, $m=8$ \\
+\hline
+Lipkin, $N=4$ & $-4.212877$, seven gates & $-4.2188\pm 0.026$, probability $0.90$ \\
+Pairing, two pairs & $0.635548$, five gates & $0.6467\pm 0.037$, probability $0.80$ \\
+Qubits & $4$ & $4+8$ \\
+Applications of $U$ & none & $255$ per run \\
+Excited states & not directly & the peaks of the input state \\
+\hline
+\end{tabular}
+\end{center}
+\begin{block}{How to read this}
+\begin{itemize}
+  \item The six digits of the VQE are those of a simulation without shot noise. With shots, a precision $\epsilon$ costs of the order of $1/\epsilon^2$ repetitions per string; phase estimation reaches a grid of $10^{-6}$ with $m=23$ or $24$ phase qubits
+  \item For four qubits the VQE circuits contain the exact state. For larger systems the VQE energy is an upper bound of unknown quality, while phase estimation gives the eigenvalue if the overlap is not too small
+  \item The two are used together: a variational state as input, phase estimation for the energy
+\end{itemize}
+\end{block}
+What is missing is the cost of $U=e^{-i\mathcal{H}t}$ as a circuit. It is the topic of the first part of next week.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.circuit.library import QFTGate
+    from qiskit.quantum_info import Statevector
+
+    m, phi = 5, 0.3
+    qc = QuantumCircuit(m + 1)                  # qubit 0: the system; 1..m: phase register,
+    qc.x(0)                                     # with the least significant bit on qubit 1
+    qc.h(range(1, m + 1))
+    for j in range(m):                          # qubit 1 + j controls U^(2^j)
+        qc.cp(2 * np.pi * phi * 2**j, 1 + j, 0)
+    qc.append(QFTGate(m).inverse(), range(1, m + 1))
+    P_qiskit = Statevector(qc).probabilities(range(1, m + 1))
+    assert np.allclose(P_qiskit, qpe(phase_gate(phi), basis_state(1, 1), m))
+    print(int(np.argmax(P_qiskit)), P_qiskit.max().round(4))        # 10 0.5731
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+Qiskit numbers the qubits from the right. The integer value of the phase register is the same in both conventions when its least significant bit is placed on the qubit which controls $U$.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+
+    qsharp.init()
+    qsharp.eval("""
+        operation PhaseBits() : Result[] {
+            use (phase, system) = (Qubit[3], Qubit());
+            X(system); ApplyToEach(H, phase);            // the eigenstate |1>
+            for l in 0..2 {                   // U^(2^(2-l)), U = diag(1, e^(2 pi i 5/8))
+                Controlled R1Frac([phase[l]], (5 * 2^(2 - l), 2, system));
+            }
+            SWAP(phase[0], phase[2]); H(phase[2]);       // the inverse QFT, gate by gate
+            Controlled R1Frac([phase[2]], (-2, 2, phase[1]));
+            H(phase[1]);
+            Controlled R1Frac([phase[2]], (-2, 3, phase[0]));
+            Controlled R1Frac([phase[1]], (-2, 2, phase[0]));
+            H(phase[0]);
+            Reset(system); return MResetEachZ(phase);
+        }""")
+    print(qsharp.run(qdk.code.PhaseBits, 5))             # [One, Zero, One] in every shot
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary}
+\small
+\begin{block}{Today}
+\begin{itemize}
+  \item Controlled $U$ kicks the eigenvalue $e^{2\pi i\varphi}$ back as a relative phase of the control qubit; controlled $U^{2^{m-l}}$ on $m$ qubits writes the phase state $\vert\varphi\rangle_m$, and the inverse QFT reads $m$ digits of $\varphi$
+  \item For a superposition of eigenstates each run returns one eigenvalue, with the probability $\vert c_j\vert^2$: phase estimation is a measurement, and the input state decides what can be found
+  \item With $U=e^{-i\mathcal{H}t}$ and $t=\pi s/\Lambda$ the outcomes are energies on a grid $\Delta E=2\pi/(t2^m)$; one more digit costs twice the evolution time
+  \item The Lipkin and pairing models: ground states with probabilities $0.94$ and $0.87$ from the reference states, excited states in addition, and the conserved number of pairs respected through the input state
+\end{itemize}
+\end{block}
+\begin{block}{Next lecture, April 1 (no lecture on March 25)}
+\begin{itemize}
+  \item The controlled time evolution as a circuit: product formulas and their error for the Lipkin and pairing models, and phase estimation with one control qubit
+  \item Phase estimation for the Ising and Heisenberg models
+  \item The start of the HHL algorithm for linear systems of equations
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the ninth week, exercise session March 18}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical: phase kickback, the outcome distribution, and energies from phases
+  \item Exercises 4 and 5 are computational: your own phase estimation, and the Lipkin and pairing models
+\end{itemize}
+\end{block}
+The session is also used for the discussion of the first project and for finalizing it. The deadline is today, March 18, at midnight.
+\end{frame}
+
+\begin{frame}{Exercise 1: Phase kickback (theory)}
+\begin{enumerate}
+  \item Derive the state after the controlled $U$ in the circuit with one control qubit, and the probabilities $P(0)=\cos^2(\pi\varphi)$ and $P(1)=\sin^2(\pi\varphi)$.
+  \item The probabilities do not distinguish $\varphi$ from $1-\varphi$. Show that a gate $\bm{S}^{\dagger}$ on the control qubit before the second Hadamard gate gives $P(0)=\frac{1}{2}(1+\sin 2\pi\varphi)$, and explain how the two circuits together determine $\varphi$.
+  \item Let the system be in a general state $\vert\psi\rangle$. Show that $P(0)-P(1)=\mathrm{Re}\langle\psi\vert U\vert\psi\rangle$. This is the Hadamard test.
+  \item For two control qubits, write out the state before the inverse QFT and show that it is $\mathrm{QFT}\vert\varphi_1\varphi_2\rangle\otimes\vert u\rangle$ when $\varphi=0.\varphi_1\varphi_2$.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: The outcome distribution (theory)}
+\begin{enumerate}
+  \item Derive $P(k\vert\varphi)$ of the lecture from the amplitude $\frac{1}{2^m}\sum_{j}e^{2\pi i j(\varphi-k/2^m)}$.
+  \item Show that the two outcomes next to $2^m\varphi$ have a total probability of at least $8/\pi^2$.
+  \item For an input $\vert\psi\rangle=\sum_jc_j\vert u_j\rangle$, write down the state of both registers before the measurement and show that $P(k)=\sum_j\vert c_j\vert^2P(k\vert\varphi_j)$. Why are there no interference terms?
+  \item What is the state of the system register after the outcome $k$ has been found? When is it close to an eigenstate?
+  \item How many runs are needed to see the ground state at least once with probability $0.99$, when the overlap is $\vert c_0\vert^2=0.87$, $0.1$ and $0.01$?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: Energies from phases (theory)}
+\begin{enumerate}
+  \item Show that $\Lambda=\sum_{\bm{P}}\vert h_{\bm{P}}\vert$ is an upper bound of the largest absolute eigenvalue of $\sum_{\bm{P}}h_{\bm{P}}\bm{P}$.
+  \item Compute $\Lambda$ and $t=0.9\pi/\Lambda$ for the Lipkin model with two and four particles and for the pairing model with four levels, with the parameters of the lecture.
+  \item For the Lipkin model with two particles, which outcome $k$ of a register with $m=6$ qubits is the most likely one for the ground state $E_0=-2.027588$? Which energy does it stand for?
+  \item The identity term $h_{\bm{I}}\bm{I}$ gives a global phase $e^{-ih_{\bm{I}}t}$. Show that it is nevertheless measured by phase estimation if it is kept in the controlled evolution.
+  \item How many phase qubits and which total evolution time are needed for a grid of $10^{-3}$ and of $10^{-6}$ for the pairing model with four levels?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: Your own phase estimation (computation)}
+\begin{enumerate}
+  \item Write a function which runs the circuit of phase estimation on a state vector, with the controlled powers of $U$ as matrices and your inverse QFT of last week.
+  \item Test it with $U=\mathrm{diag}(1,e^{2\pi i\varphi})$ for $\varphi=5/8$ and $\varphi=0.3$, and compare with the formula for $P(k\vert\varphi)$.
+  \item For $\varphi=0.3$, plot the probability that the outcome is within $2^{-n}$ of $\varphi$ for $n=3$ as function of the number of phase qubits $m=3,\dots,10$, and compare with $m=n+\lceil\log_2(2+\frac{1}{2\epsilon})\rceil$.
+  \item Take a random unitary $4\times 4$ matrix and a random input state. Verify $P(k)=\sum_j\vert c_j\vert^2P(k\vert\varphi_j)$.
+  \item Replace the inverse QFT by the approximate one with $d=3$ and study the change of the distribution.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: The Lipkin and pairing models (computation)}
+\begin{enumerate}
+  \item Reproduce the tables of the lecture for the Lipkin model ($N=2$ and $4$) and the pairing model (four levels) with $m=4,6,8,10$.
+  \item Sample $20$ runs for the pairing model with $m=8$ and estimate the ground-state energy as the lowest value found. Repeat $1000$ times and make a histogram of the estimates.
+  \item An estimate between the grid points: use the two most frequent neighbouring outcomes of $200$ runs and the formula for $P(k\vert\varphi)$ to interpolate. How much better than $\Delta E/2$ do you get?
+  \item Use as input the state of your VQE or ADAPT-VQE code of weeks 6 and 7, stopped after one, two and three gates. How do the overlap and the probability of the ground-state peak change?
+  \item Scan the interaction of the Lipkin model, $V\in[-1.5,0]$ with $W=0$ and $N=4$: plot the overlap of $\vert 0000\rangle$ with the ground state. Where does the reference state become a poor input, and how does this compare with the mean field of week 6?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\begin{itemize}
+  \item A. Yu. Kitaev, Quantum measurements and the Abelian stabilizer problem, arXiv:quant-ph/9511026 (1995)
+  \item R. Cleve, A. Ekert, C. Macchiavello and M. Mosca, Quantum algorithms revisited, Proceedings of the Royal Society A \textbf{454}, 339 (1998)
+  \item D. S. Abrams and S. Lloyd, Quantum algorithm providing exponential speed increase for finding eigenvalues and eigenvectors, Physical Review Letters \textbf{83}, 5162 (1999)
+  \item A. Aspuru-Guzik, A. D. Dutoi, P. J. Love and M. Head-Gordon, Simulated quantum computation of molecular energies, Science \textbf{309}, 1704 (2005)
+  \item M. A. Nielsen and I. L. Chuang, \emph{Quantum Computation and Quantum Information}, Cambridge University Press (2010), chapter 5
+  \item H. J. Lipkin, N. Meshkov and A. J. Glick, Validity of many-body approximation methods for a solvable model, Nuclear Physics \textbf{62}, 188 (1965)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapters 3, 5 and 6
+\end{itemize}
+\end{frame}
+
+\end{document}
