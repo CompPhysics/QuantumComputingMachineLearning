@@ -18,7 +18,7 @@ algorithm are also discussed. This is also a possibility during spring 2027.
 
 ###  Lecture notes in PDF format, as a Jupyter-book, programs, and weekly material 
 - [Lecture notes in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf)
-- [Lecture notes as Jupyter-book](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/Notebooks) (notebooks for each chapter and the files needed for building the Jupyter-book)
+- [Lecture notes as Jupyter-book](https://compphysics.github.io/QuantumComputingMachineLearning/doc/LectureMaterial/Notebooks/_build/html/intro.html) (notebooks for each chapter and the files needed for building the Jupyter-book)
 - [Programs for each chapter of the lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/BookPrograms)
 - [Weekly material](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides) (slides and Jupyter notebook for each week), see also schedule below
 
