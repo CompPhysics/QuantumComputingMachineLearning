@@ -140,15 +140,19 @@ algorithm are also discussed. This is also a possibility during spring 2027.
   - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, section 5.7, and sections B.2 and B.3 of appendix B
 
 ## Week 12, Thursday April 15, 2027. The Quantum Approximate Optimization Algorithm (QAOA)
-  - QAOA algorithm and implementation
-  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week12](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week12)
-  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 10 and section 6.9 of chapter 6
+  - Combinatorial optimization and QUBO problems: from a cost function to the Ising model and the cost Hamiltonian, with MaxCut as example
+  - The QAOA: mixer and phase separator, the adiabatic origin of the algorithm and the circuit of one layer
+  - One layer solved by hand for one edge and for a ring
+  - Optimization of the angles, local minima and performance, and comparison with the VQE
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week12/week12.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week12/week12.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 10, sections 10.1-10.4, section 6.9 of chapter 6 and section 4.8 of chapter 4
 
-## Week 13, Thursday April 22, 2027. QAOA and Quantum Machine Learning
-  - First lecture: QAOA algorithm and implementation, continued from previous week
-  - Second lecture: start of quantum machine learning
-  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week13](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week13)
-  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 10 (QAOA) and chapter 8 (introduction to quantum machine learning)
+## Week 13, Thursday April 22, 2027. The QAOA with Applications: A First Encounter with Quantum Machine Learning
+  - Gradients for the QAOA and the parameter-shift rule
+  - Applications: the selection of a portfolio of stocks and the clustering of data as a MaxCut problem
+  - The QAOA as a machine-learning model: what quantum machine learning is, the training loop and combinatorial problems in machine learning
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week13/week13.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week13/week13.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 10, sections 10.5-10.9, and chapter 8, sections 8.1-8.6
 
 ## Week 14, Thursday April 29, 2027. Quantum machine learning
   - Basics of quantum machine learning (QML)

@@ -1,0 +1,851 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 12, Thursday April 15, 2027
+%%  The quantum approximate optimization algorithm (QAOA)
+%%  Sources: doc/src/week13/Latexfiles/week13.tex and doc/src/week14/LatexFiles/week14.tex (2026) of the
+%%  course repository, and chapter 10 (Sections 10.1-10.4) of the lecture notes.
+%%  The notebook week12.ipynb is generated from this file with ../beamer_to_notebook.py;
+%%  edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 12: The QAOA]{The Quantum Approximate Optimization Algorithm}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{April 15, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from the last four weeks}
+\small
+\begin{block}{Weeks 8--11: algorithms built on the quantum Fourier transform}
+\begin{enumerate}
+  \item The quantum Fourier transform and quantum phase estimation: eigenvalues read out as phases, with a precision set by the number of phase qubits
+  \item Phase estimation for the Lipkin, pairing, Ising and Heisenberg models: no optimization, but circuits with $10^4$ to $10^5$ two-qubit gates already for four qubits
+  \item The HHL algorithm for linear systems, with the Poisson equation as example
+\end{enumerate}
+\end{block}
+\begin{block}{Weeks 5--7: variational algorithms}
+Short circuits with angles $\bm{\theta}$, an energy $\langle\psi(\bm{\theta})\vert\mathcal{H}\vert\psi(\bm{\theta})\rangle$ measured with shots, and a classical optimizer which closes the loop.
+\end{block}
+Today we return to the variational circuits, with a new kind of problem. The Hamiltonian does not come from physics: it encodes a \emph{cost function} which we want to minimize, and the circuit is built from that Hamiltonian. This is the quantum approximate optimization algorithm (QAOA). Optimizing a cost function over data is also what machine learning does, and these two weeks are our first encounter with quantum machine learning.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday April 15, 10.15--12}
+\begin{enumerate}
+  \item Combinatorial optimization, QUBO, and the way from a cost function to an Ising Hamiltonian
+  \item MaxCut as the standard example
+  \item The algorithm: cost and mixing Hamiltonians, the circuit, and where it comes from (the adiabatic algorithm)
+  \item One edge and the ring by hand: the analytic solution for one layer
+  \item Optimization, the landscape and the performance, with our own code
+  \item QAOA compared with the VQE of weeks 5--7
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday April 15, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): three theoretical and two computational exercises
+  \item Run the notebook of the week, \texttt{week12.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{Next week}
+April 22: gradients for the QAOA, and applications: the selection of a portfolio, clustering of data, and the QAOA as a machine-learning model. The deadline of the second project is June 1 at midnight.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Articles}
+\begin{itemize}
+  \item Farhi, Goldstone and Gutmann, A quantum approximate optimization algorithm, \href{https://arxiv.org/abs/1411.4028}{arXiv:1411.4028 (2014)}
+  \item Lucas, Ising formulations of many NP problems, \href{https://www.frontiersin.org/articles/10.3389/fphy.2014.00005/full}{Frontiers in Physics \textbf{2}, 5 (2014)}
+  \item Zhou et al., Quantum approximate optimization algorithm: performance, mechanism, and implementation on near-term devices, \href{https://journals.aps.org/prx/abstract/10.1103/PhysRevX.10.021067}{Physical Review X \textbf{10}, 021067 (2020)}
+  \item Blekos et al., A review on quantum approximate optimization algorithm and its variants, Physics Reports \textbf{1068}, 1 (2024)
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 10 (the quantum approximate optimization algorithm): Sections 10.1 (introduction), 10.2 (from a cost function to a Hamiltonian), 10.3 (the algorithm) and 10.4 (the algorithm at work: one edge by hand, the ring and a six-vertex graph, performance, landscape and cost)
+  \item Section 6.9 (a second variational algorithm: QAOA) for the link to the VQE, and Section 4.8 (time-dependent Hamiltonians and adiabatic preparation)
+  \item Programs: \texttt{qubo.py}, \texttt{qaoa.py} and \texttt{maxcut.py} in \texttt{LectureMaterial/BookPrograms/chapter10}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Combinatorial optimization and QUBO}
+%% ============================================================
+
+\begin{frame}{Combinatorial optimization}
+Find the bit string $\bm{x}=(x_1,\dots,x_n)\in\{0,1\}^n$ which minimizes a cost function,
+\[
+\bm{x}^{*}=\arg\min_{\bm{x}\in\{0,1\}^n}C(\bm{x}) .
+\]
+\begin{itemize}
+  \item The search space has $2^n$ elements. For the hard problems (NP-hard) no algorithm is known which finds $\bm{x}^{*}$ in a time polynomial in $n$ for every instance
+  \item One settles for approximations, measured by the \emph{approximation ratio} $\alpha=C(\bm{x})/C(\bm{x}^{*})\le 1$ (for a cost which is negative at the optimum)
+\end{itemize}
+\begin{block}{Examples}
+\begin{center}
+\begin{tabular}{ll}
+\hline
+Problem & The bits say \\
+\hline
+MaxCut, graph partitioning, clustering & to which of two sets a vertex or data point belongs \\
+Portfolio selection & which assets are held \\
+Feature selection in machine learning & which features are kept \\
+Scheduling, routing (travelling salesman) & which task or city comes at which time \\
+\hline
+\end{tabular}
+\end{center}
+\end{block}
+Several of these are learning problems: the cost function is built from data, and the optimal bit string is what is learned.
+\end{frame}
+
+\begin{frame}{QUBO: quadratic unconstrained binary optimization}
+A large class of these problems has a cost which is quadratic in the bits,
+\[
+C(\bm{x})=\bm{x}^{T}\bm{Q}\bm{x}+c_0=\sum_iQ_{ii}x_i+\sum_{i<j}2Q_{ij}x_ix_j+c_0 ,
+\]
+with a real symmetric matrix $\bm{Q}$. Since $x_i^2=x_i$, the diagonal carries the linear terms.
+\begin{itemize}
+  \item \emph{Unconstrained}: every bit string is allowed. A constraint, for example $\sum_ix_i=K$, is added to the cost as a penalty $A(\sum_ix_i-K)^2$, which is again quadratic
+  \item Partitioning, covering, colouring, scheduling and satisfiability problems can all be brought to this form (Lucas 2014). QUBO is itself NP-hard
+  \item One algorithm for QUBO is an algorithm for all of them. The problem enters through the matrix $\bm{Q}$ only
+\end{itemize}
+\begin{block}{The pipeline of these two weeks}
+\[
+\text{cost function}\ \longrightarrow\ \text{QUBO}\ \longrightarrow\ \text{Ising model}\ \longrightarrow\ \text{cost Hamiltonian}\ \longrightarrow\ \text{QAOA circuit}\ \longrightarrow\ \text{bit strings}
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}{From bits to spins: the Ising model}
+The substitution
+\[
+x_i=\frac{1-z_i}{2},\qquad z_i=1-2x_i\in\{+1,-1\},
+\]
+turns a bit into a classical spin, $x_i=0\leftrightarrow z_i=+1$ and $x_i=1\leftrightarrow z_i=-1$. The cost becomes an Ising energy,
+\[
+C(\bm{x})=\sum_ih_iz_i+\sum_{i<j}J_{ij}z_iz_j+c ,
+\]
+with
+\[
+J_{ij}=\frac{Q_{ij}}{2},\qquad h_i=-\frac{Q_{ii}}{2}-\sum_{j\ne i}\frac{Q_{ij}}{2},\qquad c=c_0+\sum_i\frac{Q_{ii}}{2}+\sum_{i<j}\frac{Q_{ij}}{2} .
+\]
+\begin{itemize}
+  \item The derivation: $x_ix_j=(1-z_i)(1-z_j)/4$ gives $z_iz_j/4$, $-z_i/4$, $-z_j/4$ and a constant, and $Q_{ii}x_i$ gives $-Q_{ii}z_i/2$ and $Q_{ii}/2$
+  \item Minimizing the cost is finding the ground state of an Ising model with fields $h_i$ and couplings $J_{ij}$. With couplings of both signs which cannot all be satisfied, this is a spin glass
+\end{itemize}
+\end{frame}
+
+\begin{frame}{A worked example and the cost Hamiltonian}
+\small
+For $\bm{Q}=\begin{pmatrix}1 & -2\\ -2 & 1\end{pmatrix}$: $C(\bm{x})=x_1+x_2-4x_1x_2$, and $J_{12}=-1$, $h_1=h_2=\frac{1}{2}$, $c=0$.
+\begin{center}
+\begin{tabular}{cccc}
+\hline
+$\bm{x}$ & $\bm{z}$ & $C(\bm{x})$ & $-z_1z_2+\frac{1}{2}(z_1+z_2)$ \\
+\hline
+$(0,0)$ & $(+1,+1)$ & $0$ & $0$ \\
+$(0,1)$ & $(+1,-1)$ & $1$ & $1$ \\
+$(1,0)$ & $(-1,+1)$ & $1$ & $1$ \\
+$(1,1)$ & $(-1,-1)$ & $-2$ & $-2$ \\
+\hline
+\end{tabular}
+\end{center}
+\begin{block}{From spins to qubits}
+The spin $z_i=\pm 1$ is the eigenvalue of $\bm{Z}_i$ on $\vert 0\rangle$ and $\vert 1\rangle$. With $z_i\rightarrow\bm{Z}_i$ the cost becomes the \emph{cost Hamiltonian}
+\[
+\mathcal{H}_C=\sum_ih_i\bm{Z}_i+\sum_{i<j}J_{ij}\bm{Z}_i\bm{Z}_j+c\,\bm{I},\qquad\mathcal{H}_C\vert\bm{x}\rangle=C(\bm{x})\vert\bm{x}\rangle .
+\]
+\end{block}
+It is diagonal in the computational basis: every bit string is an eigenstate with its cost as eigenvalue, and the optimal bit string is the ground state. It is a sum of Pauli strings with $\bm{Z}$ and $\bm{I}$ only.
+\end{frame}
+
+\begin{frame}{MaxCut}
+\begin{columns}
+\begin{column}{0.62\textwidth}
+Given a graph with vertices $V$ and edges $E$ with weights $w_{ij}$, split the vertices into two sets so that the total weight of the edges between the sets, the \emph{cut}, is as large as possible.
+
+\medskip
+With $x_i=1$ for the vertices of one set, an edge is cut when $x_i\ne x_j$, which $x_i+x_j-2x_ix_j$ detects:
+\[
+\mathrm{Cut}(\bm{x})=\sum_{(i,j)\in E}w_{ij}(x_i+x_j-2x_ix_j),\qquad C(\bm{x})=-\mathrm{Cut}(\bm{x}) .
+\]
+\end{column}
+\begin{column}{0.34\textwidth}
+\begin{center}
+\begin{tikzpicture}[scale=1.1, every node/.style={circle, draw, minimum size=6mm, inner sep=0pt}]
+\node[fill=blue!25] (a) at (0,1.6) {0};
+\node[fill=red!25] (b) at (1.6,1.6) {1};
+\node[fill=blue!25] (c) at (1.6,0) {2};
+\node[fill=red!25] (d) at (0,0) {3};
+\draw[thick] (a) -- (b) -- (c) -- (d) -- (a);
+\end{tikzpicture}
+
+\smallskip
+{\footnotesize The ring with four vertices. The partition $0101$ cuts all four edges.}
+\end{center}
+\end{column}
+\end{columns}
+\medskip
+With $x_i+x_j-2x_ix_j=(1-z_iz_j)/2$ the cost Hamiltonian is
+\[
+\mathcal{H}_C=-\sum_{(i,j)\in E}\frac{w_{ij}}{2}\left(\bm{I}-\bm{Z}_i\bm{Z}_j\right) :
+\]
+no fields, couplings $J_{ij}=w_{ij}/2$, and each cut edge lowers the energy by $w_{ij}$. A partition and its complement have the same cut, so that the ground state is at least doubly degenerate. MaxCut is NP-hard; the best classical guarantee is the ratio $0.878$ of Goemans and Williamson.
+\end{frame}
+
+\begin{frame}[fragile]{Code: from a QUBO to an Ising model}
+\begin{lstlisting}
+import functools, itertools, os
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.set_printoptions(precision=4, suppress=True)
+os.makedirs("figures", exist_ok=True)
+
+def bit_table(n):                  # all bit strings; the leftmost bit belongs to qubit 0
+    return np.array(list(itertools.product([0, 1], repeat=n)))
+
+def qubo_costs(Q, c0=0.0):         # C(x) = x^T Q x + c0 for all bit strings
+    x = bit_table(len(Q))
+    return np.einsum("xi,ij,xj->x", x, np.asarray(Q, dtype=float), x) + c0
+
+def qubo_to_ising(Q, c0=0.0):
+    """The fields h, the couplings J (for i < j) and the constant c, with x = (1 - z)/2."""
+    Q = (np.asarray(Q, dtype=float) + np.asarray(Q, dtype=float).T) / 2
+    off = Q - np.diag(np.diag(Q))
+    h = -np.diag(Q) / 2 - off.sum(axis=1) / 2
+    return h, np.triu(off, 1) / 2, c0 + np.trace(Q) / 2 + np.triu(off, 1).sum() / 2
+
+def ising_energies(h, J, c):
+    """The diagonal of the cost Hamiltonian: the energy of every bit string."""
+    z = 1 - 2 * bit_table(len(h))
+    return z @ h + np.einsum("xi,ij,xj->x", z, J, z) + c
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the example and MaxCut}
+\begin{lstlisting}
+Q = np.array([[1.0, -2.0], [-2.0, 1.0]])
+h, J, c = qubo_to_ising(Q)
+print(h, J[0, 1], c)                               # [0.5 0.5] -1.0 0.0
+assert np.allclose(qubo_costs(Q), ising_energies(h, J, c))
+print(qubo_costs(Q))                               # [ 0.  1.  1. -2.]
+
+def maxcut_ising(n, edges, weights=None):
+    """Fields, couplings and constant of H_C = -sum_edges (w/2)(I - Z_i Z_j)."""
+    weights = np.ones(len(edges)) if weights is None else np.asarray(weights, dtype=float)
+    J = np.zeros((n, n))
+    for (i, j), w in zip(edges, weights):
+        J[min(i, j), max(i, j)] += w / 2
+    return np.zeros(n), J, -weights.sum() / 2
+
+ring = [(0, 1), (1, 2), (2, 3), (3, 0)]
+six = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (0, 2), (1, 4)]    # ring, two chords
+E_ring = ising_energies(*maxcut_ising(4, ring))
+E_six = ising_energies(*maxcut_ising(6, six))
+for E, n in ((E_ring, 4), (E_six, 6)):
+    best = [format(k, f"0{n}b") for k in np.nonzero(E == E.min())[0]]
+    print(E.min(), best)                           # -4.0 ['0101', '1010'], -7.0 [...]
+\end{lstlisting}
+The ring has the maximum cut $4$. The second graph, a ring of six vertices with the chords $(0,2)$ and $(1,4)$, has eight edges and the maximum cut $7$: one edge is always frustrated.
+\end{frame}
+
+%% ============================================================
+\section{The algorithm}
+%% ============================================================
+
+\begin{frame}{The variational principle for a cost Hamiltonian}
+\small
+For any state, $\langle\psi\vert\mathcal{H}_C\vert\psi\rangle\ge C(\bm{x}^{*})$. Since $\mathcal{H}_C$ is diagonal, its expectation value is the average cost of the measured bit strings,
+\[
+E=\langle\psi\vert\mathcal{H}_C\vert\psi\rangle=\sum_{\bm{x}}C(\bm{x})\,\vert\langle\bm{x}\vert\psi\rangle\vert^2 .
+\]
+\begin{block}{The same loop as in weeks 5--7}
+\begin{enumerate}
+  \item A circuit with angles $\bm{\theta}$ prepares $\vert\psi(\bm{\theta})\rangle$
+  \item All qubits are measured in the computational basis. Every shot gives a bit string, and the mean of the costs of the bit strings estimates $E(\bm{\theta})$
+  \item A classical optimizer changes $\bm{\theta}$ to lower $E$
+\end{enumerate}
+\end{block}
+\begin{block}{What is different}
+\begin{itemize}
+  \item One measurement setting is enough: all strings of $\mathcal{H}_C$ are products of $\bm{Z}$. The correlations $\langle\bm{Z}_i\bm{Z}_j\rangle$ are again products formed shot by shot
+  \item We are not after the energy. We want a \emph{bit string} with a low cost, and the best string among the shots is the answer. A state with a modest energy can still give the optimum with a useful probability
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{The QAOA circuit}
+\small
+Two Hamiltonians: the cost Hamiltonian $\mathcal{H}_C$, and the \emph{mixing Hamiltonian} $\mathcal{H}_M=\sum_i\bm{X}_i$, a transverse field which does not commute with $\mathcal{H}_C$ and moves amplitude between bit strings.
+\begin{block}{The state with $p$ layers}
+\[
+\vert\psi_p(\bm{\gamma},\bm{\beta})\rangle=\prod_{k=1}^{p}e^{-i\beta_k\mathcal{H}_M}e^{-i\gamma_k\mathcal{H}_C}\ \vert{+}\rangle^{\otimes n},
+\]
+with the factor $k=1$ acting first, and $2p$ angles $\bm{\gamma}=(\gamma_1,\dots,\gamma_p)$ and $\bm{\beta}=(\beta_1,\dots,\beta_p)$.
+\end{block}
+\begin{itemize}
+  \item The initial state $\vert{+}\rangle^{\otimes n}=2^{-n/2}\sum_{\bm{x}}\vert\bm{x}\rangle$ is the uniform superposition of all bit strings and the ground state of $-\mathcal{H}_M$
+  \item The \emph{phase separator} $e^{-i\gamma\mathcal{H}_C}$ is diagonal: it writes the cost of every bit string into its phase, $\vert\bm{x}\rangle\rightarrow e^{-i\gamma C(\bm{x})}\vert\bm{x}\rangle$, and does not change any probability
+  \item The \emph{mixer} $e^{-i\beta\mathcal{H}_M}=\bigotimes_iR_x(2\beta)$ turns the phases into amplitudes by interference
+  \item The algorithm minimizes $E_p(\bm{\gamma},\bm{\beta})=\langle\psi_p\vert\mathcal{H}_C\vert\psi_p\rangle$, and $\min E_p\rightarrow C(\bm{x}^{*})$ for $p\rightarrow\infty$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Where the circuit comes from: the adiabatic algorithm}
+Start in the ground state $\vert{+}\rangle^{\otimes n}$ of $-\mathcal{H}_M$ and change the Hamiltonian slowly into $\mathcal{H}_C$,
+\[
+\mathcal{H}(s)=(1-s)(-\mathcal{H}_M)+s\,\mathcal{H}_C,\qquad s=t/T\in[0,1] .
+\]
+The adiabatic theorem: if the total time $T$ is long compared with the inverse square of the smallest gap of $\mathcal{H}(s)$, the system stays in the instantaneous ground state and ends in the ground state of $\mathcal{H}_C$, the answer.
+\begin{block}{Discretize and split}
+With $p$ steps of length $\Delta t=T/p$ at $s_k=k/p$, and the first-order product formula of week 10,
+\[
+e^{-i\Delta t\,\mathcal{H}(s_k)}\approx e^{+i\Delta t(1-s_k)\mathcal{H}_M}\,e^{-i\Delta t\,s_k\mathcal{H}_C} ,
+\]
+the evolution is an alternation of the two exponentials, with $\gamma_k=\Delta t\,s_k$ and $\beta_k=-\Delta t(1-s_k)$.
+\end{block}
+\begin{itemize}
+  \item QAOA keeps this form and frees the angles: they are optimized instead of prescribed
+  \item For $p\rightarrow\infty$ the adiabatic schedule is among the allowed angles, which gives the convergence. For small $p$ the optimized angles do better than the schedule
+  \item The hard instances are those with a small gap along the path, where $T$ and $p$ have to be large
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The gates of one layer}
+\small
+\begin{center}
+\begin{quantikz}[column sep=0.3cm]
+\lstick{$\vert 0\rangle$} & \gate{H} & \ctrl{1} & \qw & \ctrl{1} & \qw & \qw & \qw & \targ{} & \gate{R_z(\gamma)} & \targ{} & \gate{R_x(2\beta)} & \meter{} \\
+\lstick{$\vert 0\rangle$} & \gate{H} & \targ{} & \gate{R_z(\gamma)} & \targ{} & \ctrl{1} & \qw & \ctrl{1} & \qw & \qw & \qw & \gate{R_x(2\beta)} & \meter{} \\
+\lstick{$\vert 0\rangle$} & \gate{H} & \qw & \qw & \qw & \targ{} & \gate{R_z(\gamma)} & \targ{} & \ctrl{-2} & \qw & \ctrl{-2} & \gate{R_x(2\beta)} & \meter{}
+\end{quantikz}
+\end{center}
+One layer for MaxCut on a triangle, with unit weights.
+\begin{itemize}
+  \item Each edge gives $e^{-i\gamma w_{ij}\bm{Z}_i\bm{Z}_j/2}$, a rotation about $\bm{Z}\bm{Z}$ by the angle $\gamma w_{ij}$: CNOT, $R_z(\gamma w_{ij})$, CNOT, as for the exponentials of Pauli strings in week 6. The constant in $\mathcal{H}_C$ is a global phase
+  \item The gates of different edges commute and can be applied in any order
+  \item A field $h_i\bm{Z}_i$ gives one rotation $R_z(2\gamma h_i)$
+  \item The mixer is one $R_x(2\beta)$ on every qubit
+\end{itemize}
+One layer costs $2\vert E\vert$ CNOT gates and has two angles, whatever the size of the graph: the circuit is dictated by the problem.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the QAOA state}
+\begin{lstlisting}
+@functools.lru_cache(maxsize=None)
+def mixer_basis(n):                # Hadamard gates on all qubits, the eigenvalues of H_M
+    H1 = np.array([[1.0, 1.0], [1.0, -1.0]]) / np.sqrt(2)
+    return functools.reduce(np.kron, [H1] * n), n - 2 * bit_table(n).sum(axis=1)
+
+def qaoa_state(params, energies):
+    """params = (gamma_1, ..., gamma_p, beta_1, ..., beta_p); energies: diagonal of H_C."""
+    p = len(params) // 2
+    W, mixer = mixer_basis(int(np.log2(energies.size)))
+    psi = np.full(energies.size, 1 / np.sqrt(energies.size), dtype=complex)   # |+...+>
+    for gamma, beta in zip(params[:p], params[p:]):
+        psi = np.exp(-1j * gamma * energies) * psi             # the phase separator
+        psi = W @ (np.exp(-1j * beta * mixer) * (W @ psi))     # the mixer
+    return psi
+
+def energy(params, energies):
+    return float(np.abs(qaoa_state(params, energies))**2 @ energies)
+
+psi = qaoa_state(np.array([0.4, 0.3]), E_ring)                 # compare with R_x gates
+Rx = np.array([[np.cos(0.3), -1j * np.sin(0.3)], [-1j * np.sin(0.3), np.cos(0.3)]])
+gates = functools.reduce(np.kron, [Rx] * 4) @ (np.exp(-0.4j * E_ring) * np.full(16, 0.25))
+assert np.allclose(psi, gates)
+\end{lstlisting}
+The phase separator is a multiplication with phases. The mixer is diagonal after Hadamard gates on all qubits, since $\bm{H}\bm{X}\bm{H}=\bm{Z}$.
+\end{frame}
+
+%% ============================================================
+\section{One layer by hand}
+%% ============================================================
+
+\begin{frame}{One edge, by hand}
+\small
+Two qubits and one edge: $\mathcal{H}_C=-\frac{1}{2}(\bm{I}-\bm{Z}_0\bm{Z}_1)$, $\mathcal{H}_M=\bm{X}_0+\bm{X}_1$, and one layer. We need $\langle\bm{Z}_0\bm{Z}_1\rangle$ in $e^{-i\beta\mathcal{H}_M}e^{-i\gamma\mathcal{H}_C}\vert{+}{+}\rangle$, and move the gates onto the operator (the Heisenberg picture).
+\begin{enumerate}
+  \item The mixer rotates each $\bm{Z}$: $e^{i\beta\bm{X}}\bm{Z}e^{-i\beta\bm{X}}=\cos(2\beta)\bm{Z}+\sin(2\beta)\bm{Y}$, so that
+  \[
+  \bm{Z}_0\bm{Z}_1\rightarrow\cos^2(2\beta)\bm{Z}_0\bm{Z}_1+\sin(2\beta)\cos(2\beta)(\bm{Z}_0\bm{Y}_1+\bm{Y}_0\bm{Z}_1)+\sin^2(2\beta)\bm{Y}_0\bm{Y}_1
+  \]
+  \item The phase separator $e^{-i\gamma\bm{Z}_0\bm{Z}_1/2}$ (up to a phase) commutes with $\bm{Z}_0\bm{Z}_1$ and $\bm{Y}_0\bm{Y}_1$, and gives
+  \[
+  \bm{Z}_0\bm{Y}_1\rightarrow\cos\gamma\,\bm{Z}_0\bm{Y}_1+\sin\gamma\,\bm{X}_1,\qquad\bm{Y}_0\bm{Z}_1\rightarrow\cos\gamma\,\bm{Y}_0\bm{Z}_1+\sin\gamma\,\bm{X}_0
+  \]
+  \item In $\vert{+}{+}\rangle$ only $\langle\bm{X}_0\rangle=\langle\bm{X}_1\rangle=1$ survive: $\langle\bm{Z}_0\bm{Z}_1\rangle=\sin(4\beta)\sin\gamma$
+\end{enumerate}
+\[
+E_1(\gamma,\beta)=-\frac{1}{2}+\frac{1}{2}\sin(4\beta)\sin\gamma .
+\]
+The minimum $E_1=-1$, the exact optimum, is reached for $\sin(4\beta)\sin\gamma=-1$, for example $\beta=\pi/8$ and $\gamma=3\pi/2$. The state is then $(\vert 01\rangle+\vert 10\rangle)/\sqrt{2}$ up to a phase: the superposition of the two optimal cuts, a Bell state. The phase separator entangles, and the mixer turns the phases into the right amplitudes.
+\end{frame}
+
+\begin{frame}{One layer on a graph: locality}
+\small
+The same calculation, edge by edge, gives for a graph without triangles and with unit weights
+\[
+\langle\bm{Z}_i\bm{Z}_j\rangle=\frac{1}{2}\sin(4\beta)\sin\gamma\left(\cos^{d_i-1}\gamma+\cos^{d_j-1}\gamma\right),
+\]
+with $d_i$ the number of edges at vertex $i$ (Farhi, Goldstone and Gutmann 2014).
+\begin{block}{The ring, $d=2$}
+\[
+E_1^{\mathrm{ring}}(\gamma,\beta)=-2+\sin(4\beta)\sin(2\gamma) ,
+\]
+with the minimum $-3$ at $\gamma=3\pi/4$, $\beta=\pi/8$: three of the four edges are cut on average, an approximation ratio $3/4$.
+\end{block}
+\begin{itemize}
+  \item With $p$ layers the expectation value of an edge depends only on the part of the graph within the distance $p$ of the edge, its \emph{light cone}
+  \item With one layer every edge of the ring sees a chain of four vertices, and cannot know whether the ring closes after four or after a thousand vertices. With two layers the light cone covers the ring with four vertices, and the result can be exact
+  \item For a fixed $p$ the energy is a sum of local terms, which a classical computer can evaluate. The output distribution is in general hard to sample classically already for $p=1$
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the closed forms}
+\begin{lstlisting}
+E_edge = ising_energies(*maxcut_ising(2, [(0, 1)]))
+gammas, betas = np.linspace(0, 2 * np.pi, 41), np.linspace(0, np.pi, 41)
+G, B = np.meshgrid(gammas, betas, indexing="ij")
+
+def landscape(energies):
+    return np.array([[energy(np.array([g, b]), energies) for b in betas] for g in gammas])
+
+assert np.allclose(landscape(E_edge), -0.5 + 0.5 * np.sin(4 * B) * np.sin(G))
+assert np.allclose(landscape(E_ring), -2.0 + np.sin(4 * B) * np.sin(2 * G))
+
+best = np.array([3 * np.pi / 2, np.pi / 8])                    # one edge
+print(round(energy(best, E_edge), 6), np.abs(qaoa_state(best, E_edge)).round(4))
+best = np.array([3 * np.pi / 4, np.pi / 8])                    # the ring
+P = np.abs(qaoa_state(best, E_ring))**2
+print(round(energy(best, E_ring), 6), P[[0b0101, 0b1010]].sum().round(4))    # -3.0 0.5312
+\end{lstlisting}
+\begin{itemize}
+  \item One edge: the energy $-1$ and the state $(\vert 01\rangle+\vert 10\rangle)/\sqrt{2}$
+  \item The ring with one layer: the energy $-3$, and the two optimal strings $0101$ and $1010$ together with the probability $0.53$, against $2/16=0.125$ in the initial state. An average of three cut edges, and an optimal string in every second shot
+\end{itemize}
+\end{frame}
+
+%% ============================================================
+\section{Optimization, landscape and performance}
+%% ============================================================
+
+\begin{frame}{The classical optimization}
+For $p>1$ there are no closed forms, and the $2p$ angles are found numerically.
+\begin{itemize}
+  \item The function $E_p(\bm{\gamma},\bm{\beta})$ is a trigonometric polynomial: smooth and periodic. For integer costs it has the period $2\pi$ in every $\gamma_k$, and the period $\pi$ in every $\beta_k$ (even $\pi/2$ without fields)
+  \item It has many local minima, and their number grows with $p$. We start the optimizer from many random points and keep the best result
+  \item \emph{Warm start}: the optimal angles of depth $p-1$, with a new layer with zero angles added, are one of the starting points. The energy can then only go down with $p$
+  \item Gradients: on a simulator finite differences are exact enough. On a device they are not, and shift rules are used; this is the first topic of next week
+\end{itemize}
+\begin{block}{Our tools}
+The BFGS minimizer of weeks 6 and 7, central differences for the gradient, $30$ random starts per depth and the warm start.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the minimizer of weeks 6 and 7}
+\begin{lstlisting}
+def minimize(f, grad, x0, maxiter=200, tol=1e-6):
+    x = np.array(x0, dtype=float)                 # BFGS with a backtracking line search
+    Binv, g, fx = np.eye(len(x)), grad(x), f(x)
+    for iteration in range(maxiter):
+        if np.linalg.norm(g) < tol:
+            break
+        p = -Binv @ g                             # the search direction
+        if g @ p >= 0:                            # not a descent direction: start again
+            Binv, p = np.eye(len(x)), -g
+        t = 1.0
+        while f(x + t * p) > fx + 1e-4 * t * (g @ p) and t > 1e-12:
+            t *= 0.5                              # backtracking
+        s = t * p
+        g_new = grad(x + s)
+        y = g_new - g
+        if y @ s > 1e-14:                         # the BFGS update of the inverse Hessian
+            rho = 1 / (y @ s)
+            A = np.eye(len(x)) - rho * np.outer(s, y)
+            Binv = A @ Binv @ A.T + rho * np.outer(s, s)
+        x, g = x + s, g_new
+        fx = f(x)
+    return x, fx
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the ring and the six-vertex graph}
+\begin{lstlisting}
+def gradient_fd(f, x, eps=1e-6):
+    steps = eps * np.eye(len(x))
+    return np.array([(f(x + s) - f(x - s)) / (2 * eps) for s in steps])
+
+def optimize(energies, p, rng, starts=30, warm=None):
+    """The best of several random starts, and of the warm start from depth p - 1."""
+    f = lambda x: energy(x, energies)
+    grad = lambda x: gradient_fd(f, x)
+    guesses = [rng.uniform(0, np.pi, 2 * p) for _ in range(starts)]
+    if warm is not None:
+        q = len(warm) // 2
+        guesses.append(np.concatenate([warm[:q], [0.0], warm[q:], [0.0]]))
+    return min((minimize(f, grad, x0) for x0 in guesses), key=lambda result: result[1])
+
+results = {}
+for name, E, depths in (("ring", E_ring, (1, 2, 3)), ("six", E_six, (1, 2, 3, 4))):
+    rng, warm = np.random.default_rng(2027), None
+    for p in depths:
+        warm, E_p = optimize(E, p, rng, warm=warm)
+        P = np.abs(qaoa_state(warm, E))**2
+        results[name, p] = (warm, E_p, E_p / E.min(), P[np.isclose(E, E.min())].sum(), P)
+        print(f"{name:5s} p = {p}  E = {E_p:.3f}  ratio = {E_p / E.min():.3f}"
+              f"  P(optimal) = {results[name, p][3]:.3f}")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Results}
+\begin{center}
+\begin{tabular}{crrrrrr}
+\hline
+ & \multicolumn{3}{c}{ring, maximum cut $4$} & \multicolumn{3}{c}{six-vertex graph, maximum cut $7$} \\
+$p$ & $\langle\mathcal{H}_C\rangle$ & ratio & $P_{\mathrm{opt}}$ & $\langle\mathcal{H}_C\rangle$ & ratio & $P_{\mathrm{opt}}$ \\
+\hline
+$1$ & $-3.000$ & $0.750$ & $0.531$ & $-5.469$ & $0.781$ & $0.187$ \\
+$2$ & $-4.000$ & $1.000$ & $1.000$ & $-6.150$ & $0.879$ & $0.364$ \\
+$3$ & $-4.000$ & $1.000$ & $1.000$ & $-6.455$ & $0.922$ & $0.542$ \\
+$4$ & & & & $-6.680$ & $0.954$ & $0.768$ \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The ring: two layers give the exact superposition of the two optimal cuts, as the light cone said
+  \item The six-vertex graph is frustrated, and its two optimal strings are reached more slowly: the ratio climbs from $0.78$ to $0.95$, and the probability of an optimal string from $0.19$ to $0.77$
+  \item The probability of an optimal string in the initial state is $2/64=0.03$. Already one layer gives $0.19$: about five shots are enough to see the optimum
+  \item These are the table values of the lecture notes. They are the best of $30$ random starts, and with fewer starts the optimizer often ends in a higher minimum for $p\ge 3$
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: how many minima?}
+\begin{lstlisting}
+rng = np.random.default_rng(1)
+f = lambda x: energy(x, E_six)
+grad = lambda x: gradient_fd(f, x)
+for p in (1, 2, 3):
+    starts = rng.uniform(0, np.pi, (60, 2 * p))
+    found = [round(minimize(f, grad, x0)[1], 3) for x0 in starts]
+    values, counts = np.unique(found, return_counts=True)
+    print(p, len(values), "different minima; the lowest", values[0], "in", counts[0])
+\end{lstlisting}
+\begin{itemize}
+  \item Sixty random starts end in $3$, $14$ and $35$ different energies for one, two and three layers
+  \item The lowest of them is reached by $28$, $10$ and $6$ of the starts. The optimization, a classical problem, becomes the hard part of the algorithm
+  \item What helps: the warm start from the previous depth; angles which vary smoothly from layer to layer, as in the adiabatic schedule; and the observation that good angles are similar for graphs of the same kind, so that they can be transferred from small instances
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.3))
+image = axes[0].contourf(G, B, landscape(E_ring), levels=20, cmap="viridis")
+angles = results["ring", 1][0]
+axes[0].plot(angles[0] % (2 * np.pi), angles[1] % np.pi, "r*", ms=12)
+axes[0].set(xlabel="$\\gamma$", ylabel="$\\beta$", title="ring, one layer")
+fig.colorbar(image, ax=axes[0])
+labels = [format(k, "04b") for k in range(16)]
+for p, shift, color in ((1, -0.2, "tab:orange"), (2, 0.2, "tab:blue")):
+    axes[1].bar(np.arange(16) + shift, results["ring", p][4], width=0.4, color=color,
+                label=f"$p={p}$")
+axes[1].set_xticks(range(16), labels, rotation=90, fontsize=6)
+axes[1].set(ylabel="probability", title="ring: the measured bit strings")
+axes[1].legend(fontsize=8)
+depths = (1, 2, 3, 4)
+ratios, optimal = zip(*[results["six", p][2:4] for p in depths])
+axes[2].plot(depths, ratios, "o-", label="approximation ratio")
+axes[2].plot(depths, optimal, "s--", label="$P$(optimal string)")
+axes[2].set(xlabel="layers $p$", ylim=(0, 1.05), title="six-vertex graph")
+axes[2].set_xticks(depths)
+axes[2].legend(fontsize=8)
+fig.tight_layout()
+fig.savefig("figures/qaoa.png", dpi=150)
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The landscape, the bit strings and the depth}
+\begin{center}
+\includegraphics[width=0.95\textwidth]{figures/qaoa.png}
+\end{center}
+\begin{itemize}
+  \item Left: the energy of the ring with one layer, $-2+\sin(4\beta)\sin(2\gamma)$, with the optimum of the optimizer (star). A simple landscape with a few equivalent minima
+  \item Middle: the distribution of the bit strings for the ring. One layer puts $0.53$ on the two optimal strings $0101$ and $1010$, two layers put everything there
+  \item Right: the six-vertex graph. Ratio and probability of an optimal string grow with the depth
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Performance and limitations}
+\small
+\begin{center}
+\begin{tabular}{lll}
+\hline
+Depth & Angles & What is known for MaxCut \\
+\hline
+$p=1$ & $2$ & analytic; ratio at least $0.6924$ on graphs with three edges per vertex \\
+small $p$ & $2p$ & numerical optimization; bounds improve slowly with $p$ \\
+$p\rightarrow\infty$ & $\infty$ & exact, the adiabatic limit \\
+\hline
+classical & & guaranteed ratio $0.878$ (Goemans and Williamson) \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item \textbf{Locality}: with a fixed $p$ the circuit sees only neighbourhoods of the size $p$. For worst-case instances $p$ has to grow with the size of the graph to beat the classical guarantee
+  \item \textbf{Noise}: one layer has $2\vert E\vert$ two-qubit gates. With an error rate $\epsilon$ per gate the fidelity is about $(1-\epsilon)^{2p\vert E\vert}$: for $500$ edges and $\epsilon=10^{-3}$ one layer already gives $0.37$. Experiments have used small $p$; for MaxCut on up to $23$ qubits the performance peaked at $p=3$
+  \item \textbf{Optimization}: many local minima for larger $p$, and barren plateaus when $p$ grows with $n$, as in week 7
+  \item \textbf{Classical competition}: whether QAOA at feasible depth beats the best classical heuristics for optimization is an open question
+\end{itemize}
+The quality of the solution is traded against the depth of the circuit.
+\end{frame}
+
+\begin{frame}{QAOA and the VQE}
+\begin{center}
+\begin{tabular}{lll}
+\hline
+ & VQE and ADAPT-VQE (weeks 5--7) & QAOA \\
+\hline
+Hamiltonian & a physical system, many Pauli strings & a cost function, $\bm{Z}$ strings only \\
+Circuit & chosen: hardware, physics, or grown & fixed by $\mathcal{H}_C$ and $\mathcal{H}_M$ \\
+Parameters & one per gate, often many & $2p$, shared by all gates of a layer \\
+Motivation & variational principle & adiabatic evolution, discretized \\
+Measurements & several settings, all qubits & one setting, all qubits \\
+Wanted & the energy & a bit string with a low cost \\
+Symmetries & built into the circuit & constraints as penalties, or special mixers \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item QAOA is a VQE whose circuit is dictated by the problem. The loop, the shot noise, the optimizers and the barren plateaus are those of weeks 5--7
+  \item It is also a first example of a circuit whose structure is given by \emph{data}: the graph, or next week a covariance matrix and a set of data points, enters through $\mathcal{H}_C$. This is the bridge to quantum machine learning
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import SparsePauliOp, Statevector
+
+    terms = [("IIII", -2.0)]                       # H_C of the ring as Pauli strings
+    for i, j in ring:
+        label = ["I"] * 4
+        label[i] = label[j] = "Z"
+        terms.append(("".join(label), 0.5))
+    assert np.allclose(np.diag(SparsePauliOp.from_list(terms).to_matrix()).real, E_ring)
+
+    gamma, beta = results["ring", 1][0]
+    qc = QuantumCircuit(4)
+    qc.h(range(4))
+    for i, j in ring:
+        qc.rzz(gamma, i, j)                        # exp(-i gamma Z_i Z_j / 2)
+    qc.rx(2 * beta, range(4))
+    P_qiskit = Statevector(qc).reverse_qargs().probabilities()   # our order of the qubits
+    assert np.allclose(P_qiskit, results["ring", 1][4])
+    print(P_qiskit[[0b0101, 0b1010]].round(4))     # [0.2656 0.2656]
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+
+    qsharp.init()
+    qsharp.eval("""
+        operation RingLayer(gamma : Double, beta : Double) : Unit {
+            use qs = Qubit[4];
+            ApplyToEach(H, qs);
+            for (i, j) in [(0, 1), (1, 2), (2, 3), (3, 0)] {
+                Rzz(gamma, qs[i], qs[j]);                 // exp(-i gamma Z_i Z_j / 2)
+            }
+            ApplyToEach(Rx(2.0 * beta, _), qs);
+            Std.Diagnostics.DumpMachine(); ResetAll(qs);
+        }""")
+    gamma, beta = (float(angle) for angle in results["ring", 1][0])
+    shot = qsharp.run(qdk.code.RingLayer, 1, gamma, beta, save_events=True)[0]
+    P_qdk = np.abs(np.array(shot["dumps"][0].as_dense_state()))**2
+    assert np.allclose(P_qdk, results["ring", 1][4])
+    print(P_qdk[[0b0101, 0b1010]].round(4))               # [0.2656 0.2656]
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary}
+\small
+\begin{block}{Today}
+\begin{itemize}
+  \item A cost function which is quadratic in bits (QUBO) is an Ising model, and a diagonal cost Hamiltonian whose ground state is the optimal bit string
+  \item The QAOA state alternates the phase separator $e^{-i\gamma\mathcal{H}_C}$ and the mixer $e^{-i\beta\mathcal{H}_M}$, with $2p$ angles: a discretized adiabatic evolution with free angles
+  \item One layer is analytic: one edge is solved exactly, and the ring gives the ratio $3/4$. The light cone explains what a given depth can see
+  \item The six-vertex graph: ratio $0.78$ to $0.95$ for one to four layers, with a rapidly growing number of local minima
+  \item QAOA is a VQE with a circuit dictated by the problem and one measurement setting; the answer is a bit string
+\end{itemize}
+\end{block}
+\begin{block}{Next week, April 22}
+\begin{itemize}
+  \item Gradients for the QAOA on a device; applications: selecting a portfolio and clustering of data
+  \item The QAOA as a machine-learning model
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the twelfth week, exercise session April 15}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical: from QUBO to Ising, the gates of the circuit and the adiabatic limit, and one layer by hand
+  \item Exercises 4 and 5 are computational: your own QAOA, and the landscape and its minima
+\end{itemize}
+\end{block}
+The deadline of the second project is June 1 at midnight.
+\end{frame}
+
+\begin{frame}{Exercise 1: From QUBO to the Ising model (theory)}
+\begin{enumerate}
+  \item Derive the fields $h_i$, the couplings $J_{ij}$ and the constant $c$ of the Ising model from the matrix $\bm{Q}$ and the constant $c_0$ of a QUBO.
+  \item Do it by hand for $\bm{Q}=\begin{pmatrix}1 & -2\\ -2 & 1\end{pmatrix}$ and verify the table of the lecture.
+  \item Show that $x_i+x_j-2x_ix_j$ is one when the bits differ and zero otherwise, and derive the cost Hamiltonian of MaxCut.
+  \item Write the constraint $\sum_ix_i=K$ as a penalty and find its contribution to $\bm{Q}$ and to $c_0$.
+  \item Number partitioning: split the numbers $a_1,\dots,a_n$ into two sets with sums as equal as possible. Write the cost as an Ising model. Which graph problem is it?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: The gates and the adiabatic limit (theory)}
+\begin{enumerate}
+  \item Show that $e^{-i\gamma\bm{Z}_i\bm{Z}_j/2}$ is the circuit CNOT, $R_z(\gamma)$, CNOT, and that $e^{-i\beta\bm{X}}=R_x(2\beta)$.
+  \item Count the CNOT gates and the rotations of $p$ layers for a graph with $\vert E\vert$ edges and $n$ vertices. Evaluate for the ring and for the complete graph with eight vertices.
+  \item Show that the phase separator does not change the probabilities of the bit strings, and that the mixer alone leaves $\vert{+}\rangle^{\otimes n}$ unchanged up to a phase. Why are both needed?
+  \item Show that $E_p$ has the period $\pi$ in every $\beta_k$, and the period $2\pi$ in every $\gamma_k$ when all costs are integers.
+  \item Write down the angles $\gamma_k$ and $\beta_k$ of the discretized adiabatic evolution with a linear schedule and a total time $T$. How do they change from the first to the last layer?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: One layer by hand (theory)}
+\begin{enumerate}
+  \item Verify $e^{i\beta\bm{X}}\bm{Z}e^{-i\beta\bm{X}}=\cos(2\beta)\bm{Z}+\sin(2\beta)\bm{Y}$.
+  \item Go through the derivation of $E_1(\gamma,\beta)=-\frac{1}{2}+\frac{1}{2}\sin(4\beta)\sin\gamma$ for one edge, and find all minima in $0\le\gamma<2\pi$, $0\le\beta<\pi$.
+  \item Write out the state at $\gamma=3\pi/2$, $\beta=\pi/8$ and show that it is a Bell state. What is its entanglement entropy?
+  \item Use the formula for $\langle\bm{Z}_i\bm{Z}_j\rangle$ on graphs without triangles to find $E_1$ and the best approximation ratio of one layer for a ring with $n$ vertices, and for the complete bipartite graph with two plus two vertices.
+  \item Why does the result for the ring not depend on $n$? What does this say about the depth needed for a long ring with an even number of vertices?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: Your own QAOA (computation)}
+\begin{enumerate}
+  \item Write functions which convert a QUBO to an Ising model and list the energies of all bit strings. Test them on the example of the lecture and on MaxCut for the ring.
+  \item Write the QAOA state for $p$ layers, with the phase separator as a multiplication and the mixer as rotations $R_x(2\beta)$ on every qubit, applied to the state vector.
+  \item Verify the closed forms of $E_1$ for one edge and for the ring on a grid of angles.
+  \item Optimize the angles for the ring and for the six-vertex graph of the lecture for $p=1,\dots,4$ and reproduce the table.
+  \item Replace the exact energy by an estimate from $100$ and from $1000$ shots, and return the best bit string found. How does the probability of having seen an optimal string depend on $p$ and on the number of shots?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: The landscape and its minima (computation)}
+\begin{enumerate}
+  \item Plot the landscape $E_1(\gamma,\beta)$ of the six-vertex graph and find its global minimum on a grid. Compare with the optimizer.
+  \item For $p=2$ and $p=3$, start the optimizer from $200$ random points and make a histogram of the energies it ends in.
+  \item Compare three strategies for $p=4$: random starts only; the warm start with a zero layer; and the angles of $p=3$ interpolated linearly to four layers.
+  \item Use a linear ramp, $\gamma_k=\gamma_0k/p$ and $\beta_k=\beta_0(1-k/p)$, with two parameters only, for $p=1,\dots,8$. How close does it come to the fully optimized result?
+  \item Add a weight $w_{02}=2$ to one edge of the six-vertex graph. What happens to the periodicity in $\gamma$ and to the optimal angles?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\begin{itemize}
+  \item E. Farhi, J. Goldstone and S. Gutmann, A quantum approximate optimization algorithm, arXiv:1411.4028 (2014)
+  \item E. Farhi, J. Goldstone, S. Gutmann and M. Sipser, Quantum computation by adiabatic evolution, arXiv:quant-ph/0001106 (2000)
+  \item A. Lucas, Ising formulations of many NP problems, Frontiers in Physics \textbf{2}, 5 (2014)
+  \item M. X. Goemans and D. P. Williamson, Improved approximation algorithms for maximum cut and satisfiability problems using semidefinite programming, Journal of the ACM \textbf{42}, 1115 (1995)
+  \item L. Zhou, S.-T. Wang, S. Choi, H. Pichler and M. D. Lukin, Quantum approximate optimization algorithm: performance, mechanism, and implementation on near-term devices, Physical Review X \textbf{10}, 021067 (2020)
+  \item M. P. Harrigan et al., Quantum approximate optimization of non-planar graph problems on a planar superconducting processor, Nature Physics \textbf{17}, 332 (2021)
+  \item K. Blekos et al., A review on quantum approximate optimization algorithm and its variants, Physics Reports \textbf{1068}, 1 (2024)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapters 6 and 10
+\end{itemize}
+\end{frame}
+
+\end{document}

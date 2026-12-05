@@ -1,0 +1,918 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 13, Thursday April 22, 2027
+%%  The QAOA with applications: a first encounter with quantum machine learning
+%%  Sources: doc/src/week13/Latexfiles/week13.tex (and Application/, programs/) and
+%%  doc/src/week14/LatexFiles/week14.tex (2026) of the course repository, and chapter 10
+%%  (Sections 10.5-10.9) and chapter 8 of the lecture notes.
+%%  The notebook week13.ipynb is generated from this file with ../beamer_to_notebook.py;
+%%  edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 13: QAOA applications and machine learning]{The QAOA with Applications: A First Encounter with Quantum Machine Learning}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{April 22, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\small
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item wrote a cost function which is quadratic in bits (QUBO) as an Ising model and as a diagonal cost Hamiltonian $\mathcal{H}_C=\sum_ih_i\bm{Z}_i+\sum_{i<j}J_{ij}\bm{Z}_i\bm{Z}_j+c\bm{I}$, whose ground state is the optimal bit string
+  \item defined the QAOA state with $p$ layers,
+  \[
+  \vert\psi_p(\bm{\gamma},\bm{\beta})\rangle=\prod_{k=1}^{p}e^{-i\beta_k\mathcal{H}_M}e^{-i\gamma_k\mathcal{H}_C}\ \vert{+}\rangle^{\otimes n},\qquad\mathcal{H}_M=\sum_i\bm{X}_i ,
+  \]
+  a discretized adiabatic evolution with free angles
+  \item solved one layer by hand for MaxCut: one edge exactly, the ring with the ratio $3/4$
+  \item optimized the angles numerically: the six-vertex graph reached the ratio $0.95$ with four layers, with a number of local minima which grows quickly with the depth
+\end{enumerate}
+\end{block}
+Today: how the gradients are obtained on a device, and two applications in which the cost Hamiltonian is built from data, a portfolio of stocks and a set of points to be clustered. They lead to the question of this and the coming weeks: in which sense is a variational circuit a machine-learning model?
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday April 22, 10.15--12}
+\begin{enumerate}
+  \item Gradients for the QAOA: why the two-term shift rule fails for shared angles, and the rule which works
+  \item Selecting a portfolio: a constraint as a penalty, and real data
+  \item Clustering of data as MaxCut: the QAOA meets machine learning
+  \item The QAOA as a machine-learning model: what quantum machine learning is, the training loop, and combinatorial problems in machine learning
+  \item A physical register, and the limitations
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday April 22, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): three theoretical and two computational exercises
+  \item Run the notebook of the week, \texttt{week13.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{Next week}
+April 29: the basics of quantum machine learning and quantum neural networks. The deadline of the second project is June 1 at midnight.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Articles}
+\begin{itemize}
+  \item Schuld et al., Evaluating analytic gradients on quantum hardware, \href{https://journals.aps.org/pra/abstract/10.1103/PhysRevA.99.032331}{Physical Review A \textbf{99}, 032331 (2019)}, and Wierichs et al., General parameter-shift rules for quantum gradients, \href{https://quantum-journal.org/papers/q-2022-03-30-677/}{Quantum \textbf{6}, 677 (2022)}
+  \item Markowitz, Portfolio selection, Journal of Finance \textbf{7}, 77 (1952), and Herman et al., Quantum computing for finance, \href{https://www.nature.com/articles/s42254-023-00603-1}{Nature Reviews Physics \textbf{5}, 450 (2023)}
+  \item Hadfield et al., From the quantum approximate optimization algorithm to a quantum alternating operator ansatz, \href{https://www.mdpi.com/1999-4893/12/2/34}{Algorithms \textbf{12}, 34 (2019)}
+  \item Cerezo et al., Variational quantum algorithms, \href{https://www.nature.com/articles/s42254-021-00348-9}{Nature Reviews Physics \textbf{3}, 625 (2021)}
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 10: Sections 10.5 (gradients), 10.6 (a physical register: two electrons in a double quantum well), 10.7 (an application: selecting a portfolio), 10.8 (QAOA as a machine-learning model) and 10.9 (summary)
+  \item Chapter 8 (introduction to quantum machine learning): Sections 8.1--8.6, in particular 8.3 (what quantum machine learning is) and 8.6 (variational circuits reconsidered)
+  \item Programs: \texttt{qaoa.py}, \texttt{portfolio.py}, \texttt{clustering.py} and \texttt{double\_well.py} in \texttt{LectureMaterial/BookPrograms/chapter10}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Gradients for the QAOA}
+%% ============================================================
+
+\begin{frame}{Gradients for the QAOA: the problem}
+The optimizer needs $\partial E/\partial\gamma_k$ and $\partial E/\partial\beta_k$.
+\begin{itemize}
+  \item Last week we used finite differences. On a device a step small enough to give the derivative is drowned in shot noise
+  \item The parameter-shift rule of week 5: for a gate $e^{-i\theta\bm{P}}$ with $\bm{P}^2=\bm{I}$,
+  \[
+  \frac{\partial E}{\partial\theta}=E\left(\theta+\frac{\pi}{4}\right)-E\left(\theta-\frac{\pi}{4}\right) ,
+  \]
+  two energies with shifts of order one. (In week 5 the gate was $e^{-i\theta\bm{P}/2}$, with the shifts $\pm\pi/2$ and a factor $\frac{1}{2}$.)
+\end{itemize}
+\begin{block}{Why it cannot be applied to $\gamma$ and $\beta$ directly}
+The generators are $\mathcal{H}_C$ and $\mathcal{H}_M$, sums of many Pauli strings, and neither squares to the identity. Each angle is shared by many gates. Shifting the whole angle by $\pm\pi/4$ is then a finite difference with a large step, not a derivative:
+\begin{itemize}
+  \item for $\gamma$ it has the wrong magnitude
+  \item for $\beta$ and a cost without fields it is zero for all angles, since $e^{-i(\pi/2)\mathcal{H}_M}$ flips all bits, which does not change $\mathcal{H}_C$
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{The rule which works: one shift per gate}
+With $\mathcal{H}_C=\sum_ac_a\bm{P}_a$, the phase separator is a product of commuting gates $e^{-i\theta_a\bm{P}_a}$, one per term, with the angles $\theta_a=\gamma c_a$. The mixer is one gate $e^{-i\beta_q\bm{X}_q}$ per qubit, with $\beta_q=\beta$. Every gate has a generator which squares to the identity, and the chain rule gives
+\[
+\frac{\partial E}{\partial\gamma_k}=\sum_ac_a\left[E\left(\theta_a^{(k)}+\frac{\pi}{4}\right)-E\left(\theta_a^{(k)}-\frac{\pi}{4}\right)\right],\qquad
+\frac{\partial E}{\partial\beta_k}=\sum_q\left[E\left(\beta_q^{(k)}+\frac{\pi}{4}\right)-E\left(\beta_q^{(k)}-\frac{\pi}{4}\right)\right] .
+\]
+The shift is applied to the angle of one term, or of one qubit, in layer $k$ only.
+\begin{itemize}
+  \item Each energy is a circuit which differs from the original one by one gate angle: the rule is exact and can be run on a device
+  \item The cost is $2(K+n)$ energies per layer, with $K$ the number of terms of $\mathcal{H}_C$ and $n$ the number of qubits. This is the rule of week 7 for gates which share an angle
+  \item Terms which act on different qubits can be shifted in the same circuit, which reduces the number of circuits to the number of such groups
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code from last week: QUBO and Ising model}
+\begin{lstlisting}
+import functools, itertools, os
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.set_printoptions(precision=4, suppress=True)
+os.makedirs("figures", exist_ok=True)
+
+def bit_table(n):                  # all bit strings; the leftmost bit belongs to qubit 0
+    return np.array(list(itertools.product([0, 1], repeat=n)))
+
+def qubo_costs(Q, c0=0.0):         # C(x) = x^T Q x + c0 for all bit strings
+    x = bit_table(len(Q))
+    return np.einsum("xi,ij,xj->x", x, np.asarray(Q, dtype=float), x) + c0
+
+def qubo_to_ising(Q, c0=0.0):      # fields h, couplings J (i < j) and constant c
+    Q = (np.asarray(Q, dtype=float) + np.asarray(Q, dtype=float).T) / 2
+    off = Q - np.diag(np.diag(Q))
+    h = -np.diag(Q) / 2 - off.sum(axis=1) / 2
+    return h, np.triu(off, 1) / 2, c0 + np.trace(Q) / 2 + np.triu(off, 1).sum() / 2
+
+def ising_energies(h, J, c):       # the diagonal of the cost Hamiltonian
+    z = 1 - 2 * bit_table(len(h))
+    return z @ h + np.einsum("xi,ij,xj->x", z, J, z) + c
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code from last week: MaxCut and the QAOA state}
+\begin{lstlisting}
+def maxcut_ising(n, edges, weights=None):
+    weights = np.ones(len(edges)) if weights is None else np.asarray(weights, dtype=float)
+    J = np.zeros((n, n))
+    for (i, j), w in zip(edges, weights):
+        J[min(i, j), max(i, j)] += w / 2
+    return np.zeros(n), J, -weights.sum() / 2
+
+@functools.lru_cache(maxsize=None)
+def mixer_basis(n):                # Hadamard gates on all qubits, the eigenvalues of H_M
+    H1 = np.array([[1.0, 1.0], [1.0, -1.0]]) / np.sqrt(2)
+    return functools.reduce(np.kron, [H1] * n), n - 2 * bit_table(n).sum(axis=1)
+
+def qaoa_state(params, energies):  # params = (gamma_1, ..., gamma_p, beta_1, ..., beta_p)
+    p = len(params) // 2
+    W, mixer = mixer_basis(int(np.log2(energies.size)))
+    psi = np.full(energies.size, 1 / np.sqrt(energies.size), dtype=complex)
+    for gamma, beta in zip(params[:p], params[p:]):
+        psi = np.exp(-1j * gamma * energies) * psi             # the phase separator
+        psi = W @ (np.exp(-1j * beta * mixer) * (W @ psi))     # the mixer
+    return psi
+
+def energy(params, energies):
+    return float(np.abs(qaoa_state(params, energies))**2 @ energies)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code from last week: the minimizer}
+\begin{lstlisting}
+def gradient_fd(f, x, eps=1e-6):
+    return np.array([(f(x + s) - f(x - s)) / (2 * eps) for s in eps * np.eye(len(x))])
+
+def minimize(f, grad, x0, maxiter=200, tol=1e-6):
+    x = np.array(x0, dtype=float)                 # BFGS with a backtracking line search
+    Binv, g, fx = np.eye(len(x)), grad(x), f(x)
+    for iteration in range(maxiter):
+        if np.linalg.norm(g) < tol:
+            break
+        p = -Binv @ g
+        if g @ p >= 0:
+            Binv, p = np.eye(len(x)), -g
+        t = 1.0
+        while f(x + t * p) > fx + 1e-4 * t * (g @ p) and t > 1e-12:
+            t *= 0.5
+        s = t * p
+        g_new = grad(x + s)
+        y = g_new - g
+        if y @ s > 1e-14:
+            rho = 1 / (y @ s)
+            A = np.eye(len(x)) - rho * np.outer(s, y)
+            Binv = A @ Binv @ A.T + rho * np.outer(s, s)
+        x, g, fx = x + s, g_new, f(x + s)
+    return x, fx
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the shift rule for shared angles}
+\begin{lstlisting}
+def term_table(h, J):
+    """Coefficients c_a of the terms of H_C and their values +1, -1 on all bit strings."""
+    z = 1 - 2 * bit_table(len(h))
+    fields = [(h[i], z[:, i]) for i in np.nonzero(h)[0]]
+    pairs = [(J[i, j], z[:, i] * z[:, j]) for i, j in zip(*np.nonzero(J))]
+    coefficients, values = zip(*(fields + pairs))
+    return np.array(coefficients), np.array(values)
+
+def shifted_energy(params, energies, terms, layer, term=None, qubit=None, delta=0.0):
+    """E with the angle of one term, or of one qubit, of one layer shifted by delta."""
+    p, n = len(params) // 2, int(np.log2(energies.size))
+    W, mixer = mixer_basis(n)
+    psi = np.full(energies.size, 1 / np.sqrt(energies.size), dtype=complex)
+    for k, (gamma, beta) in enumerate(zip(params[:p], params[p:])):
+        psi = np.exp(-1j * gamma * energies) * psi
+        if k == layer and term is not None:           # one more gate exp(-i delta P_a)
+            psi = np.exp(-1j * delta * terms[1][term]) * psi
+        psi = W @ (np.exp(-1j * beta * mixer) * (W @ psi))
+        if k == layer and qubit is not None:          # one more gate exp(-i delta X_q)
+            cube = psi.reshape([2] * n)
+            flipped = np.flip(cube, axis=qubit)
+            psi = (np.cos(delta) * cube - 1j * np.sin(delta) * flipped).reshape(-1)
+    return float(np.abs(psi)**2 @ energies)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: three gradients for the six-vertex graph}
+\begin{lstlisting}
+def gradient_shift(params, energies, terms):
+    p, n, s = len(params) // 2, int(np.log2(energies.size)), np.pi / 4
+    E = lambda **shift: shifted_energy(params, energies, terms, **shift)
+    g = np.zeros(2 * p)
+    for k in range(p):
+        g[k] = sum(c * (E(layer=k, term=a, delta=s) - E(layer=k, term=a, delta=-s))
+                   for a, c in enumerate(terms[0]))
+        g[p + k] = sum(E(layer=k, qubit=q, delta=s) - E(layer=k, qubit=q, delta=-s)
+                       for q in range(n))
+    return g
+
+six = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (0, 2), (1, 4)]
+h, J, c = maxcut_ising(6, six)
+E_six, terms = ising_energies(h, J, c), term_table(h, J)
+x = np.array([0.8, 0.3, 0.5, 0.9])                    # gamma_1, gamma_2, beta_1, beta_2
+f = lambda y: energy(y, E_six)
+exact = gradient_fd(f, x)
+shift = gradient_shift(x, E_six, terms)
+naive = np.array([f(x + np.pi / 4 * e) - f(x - np.pi / 4 * e) for e in np.eye(4)])
+print(exact, shift, naive, sep="\n")
+assert np.allclose(exact, shift, atol=1e-7)
+print(2 * 2 * (len(terms[0]) + 6), "energies for the gradient with two layers")
+
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the optimization with several starts, for weighted problems}
+\begin{lstlisting}
+def optimize(energies, p, rng, starts, warm=None):
+    """The best of several random starts, and of the warm start from depth p - 1."""
+    f = lambda x: energy(x, energies)
+    grad = lambda x: gradient_fd(f, x)
+    scale = np.std(energies)                      # gamma in units of 1 / (spread of costs)
+    def guess():                                  # first the gammas, then the betas
+        gammas = rng.uniform(0, np.pi, p) / scale
+        return np.concatenate([gammas, rng.uniform(0, np.pi / 2, p)])
+    guesses = [guess() for _ in range(starts)]
+    if warm is not None:
+        q = len(warm) // 2
+        guesses.append(np.concatenate([warm[:q], [0.0], warm[q:], [0.0]]))
+    return min((minimize(f, grad, x0) for x0 in guesses), key=lambda result: result[1])
+
+# the minimizer with the shift-rule gradient: the ring with one layer
+ring_ising = maxcut_ising(4, [(0, 1), (1, 2), (2, 3), (3, 0)])
+ring, ring_terms = ising_energies(*ring_ising), term_table(*ring_ising[:2])
+grad = lambda y: gradient_shift(y, ring, ring_terms)
+print(round(minimize(lambda y: energy(y, ring), grad, [0.5, 0.5])[1], 6))      # -3.0
+\end{lstlisting}
+As last week, with one change: the random starts for $\gamma$ are divided by the spread of the costs. For weighted problems the landscape is not periodic in $\gamma$, and the useful angles are of the order of one over that spread.
+\end{frame}
+
+\begin{frame}{Three gradients compared}
+For the six-vertex graph with two layers, at $\bm{\gamma}=(0.8,0.3)$ and $\bm{\beta}=(0.5,0.9)$:
+\begin{center}
+\begin{tabular}{lrrrr}
+\hline
+ & $\partial E/\partial\gamma_1$ & $\partial E/\partial\gamma_2$ & $\partial E/\partial\beta_1$ & $\partial E/\partial\beta_2$ \\
+\hline
+Finite differences (simulator) & $1.9084$ & $3.1256$ & $1.8298$ & $1.4131$ \\
+One shift per gate & $1.9084$ & $3.1256$ & $1.8298$ & $1.4131$ \\
+Shift of the whole angle & $0.6125$ & $1.3922$ & $0.0000$ & $0.0000$ \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The rule with one shift per gate agrees with the derivative to $10^{-9}$, with shifts of $\pm\pi/4$
+  \item The shift of the whole angle is wrong for $\gamma$ and identically zero for $\beta$
+  \item The price: eight terms and six qubits give $2\times 2\times(8+6)=56$ energies for the four derivatives, against $8$ for finite differences. On a device every energy is in addition an average over shots
+  \item An optimization with the shift-rule gradient reproduces $E_1=-3$ for the ring
+\end{itemize}
+\begin{block}{In practice}
+Simulations use exact gradients. On devices the choice is between shift rules with grouped terms, and methods which need only two energies per step for any number of angles, such as the SPSA of week 7.
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Selecting a portfolio}
+%% ============================================================
+
+\begin{frame}{An application: selecting a portfolio}
+\small
+The pipeline is the same for all problems; only the matrix $\bm{Q}$ changes. An example far from graphs is the portfolio selection of Markowitz (1952).
+\begin{block}{The problem}
+$n$ assets with expected returns $\mu_i$ and a covariance matrix $\Sigma_{ij}$ of their returns, both estimated from price histories. A bit says whether an asset is held. The investor wants a high return and a low variance, with exactly $K$ assets,
+\[
+\min_{\bm{x}\in\{0,1\}^n}\ -\bm{\mu}^T\bm{x}+\lambda\,\bm{x}^T\bm{\Sigma}\bm{x}\qquad\text{subject to}\qquad\sum_ix_i=K ,
+\]
+with a risk aversion $\lambda>0$.
+\end{block}
+\vspace{-1mm}
+\begin{block}{The constraint as a penalty, with a strength $A$ large enough to make violations expensive}
+\[
+C(\bm{x})=-\bm{\mu}^T\bm{x}+\lambda\,\bm{x}^T\bm{\Sigma}\bm{x}+A\Big(\sum_ix_i-K\Big)^2 ,
+\]
+which is a QUBO with
+\[
+Q_{ii}=-\mu_i+\lambda\Sigma_{ii}+A(1-2K),\qquad Q_{ij}=\lambda\Sigma_{ij}+A\ \ (i\ne j),\qquad c_0=AK^2 .
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}{The data: four stocks}
+Weekly closing prices of Apple, Microsoft, Amazon and Alphabet from January 2020 to December 2023 ($164$ weeks). The weekly logarithmic returns give, per year,
+\begin{center}
+\begin{tabular}{lrrrr}
+\hline
+ & AAPL & MSFT & AMZN & GOOG \\
+\hline
+mean return & $30.9\,\%$ & $24.6\,\%$ & $26.3\,\%$ & $30.7\,\%$ \\
+volatility & $30.8\,\%$ & $24.4\,\%$ & $30.7\,\%$ & $29.2\,\%$ \\
+\hline
+\end{tabular}
+\end{center}
+with correlations between $0.80$ and $0.94$: four technology stocks which moved together. With $n=4$ qubits, $K=2$, $\lambda=2$ and $A=0.3$ all sixteen portfolios can be listed. The six which respect the budget:
+\begin{center}
+\begin{tabular}{lcr@{\qquad\qquad}lcr}
+\hline
+portfolio & $\bm{x}$ & cost & portfolio & $\bm{x}$ & cost \\
+\hline
+MSFT + GOOG & $0101$ & $0.003$ & MSFT + AMZN & $0110$ & $0.054$ \\
+AAPL + MSFT & $1100$ & $0.026$ & AMZN + GOOG & $0011$ & $0.109$ \\
+AAPL + GOOG & $1001$ & $0.053$ & AAPL + AMZN & $1010$ & $0.112$ \\
+\hline
+\end{tabular}
+\end{center}
+The Ising couplings $J_{ij}=(\lambda\Sigma_{ij}+A)/2$ are all positive, and the fields are set by the returns: the assets which return most are correlated with each other. The problem is a small frustrated spin system, with couplings which come from data.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the portfolio as a QUBO}
+\begin{lstlisting}
+tickers = ["AAPL", "MSFT", "AMZN", "GOOG"]         # annualized, from 164 weekly prices
+mu = np.array([0.30925, 0.24581, 0.26326, 0.30654])
+Sigma = np.array([[0.09508, 0.06804, 0.07631, 0.07707],
+                  [0.06804, 0.05941, 0.06378, 0.06674],
+                  [0.07631, 0.06378, 0.09445, 0.07986],
+                  [0.07707, 0.06674, 0.07986, 0.08498]])
+
+def portfolio_qubo(mu, Sigma, lam, A, K):
+    n = len(mu)
+    Q = lam * Sigma + A * (np.ones((n, n)) - np.eye(n)) + np.diag(-mu + A * (1 - 2 * K))
+    return Q, A * K**2
+
+lam, A, K = 2.0, 0.3, 2
+Q, c0 = portfolio_qubo(mu, Sigma, lam, A, K)
+h_port, J_port, c_port = qubo_to_ising(Q, c0)
+E_port = ising_energies(h_port, J_port, c_port)
+assert np.allclose(E_port, qubo_costs(Q, c0))
+bits = bit_table(4)
+feasible = bits.sum(axis=1) == K
+for k in np.argsort(E_port)[:7]:
+    names = " + ".join(t for t, b in zip(tickers, bits[k]) if b)
+    print("".join(map(str, bits[k])), f"{names:12s} {E_port[k]:.3f}", bool(feasible[k]))
+for penalty in (0.02, 0.1, 0.3, 1.0):               # is the ground state allowed?
+    best = bits[np.argmin(qubo_costs(*portfolio_qubo(mu, Sigma, lam, penalty, K)))]
+    print(penalty, "".join(map(str, best)), "assets held:", best.sum())
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the QAOA for the portfolio}
+\begin{lstlisting}
+rng, warm, portfolio = np.random.default_rng(2027), None, {}
+E_uniform, E_0 = E_port.mean(), E_port.min()         # the initial state and the optimum
+for p in (1, 2, 3, 4):
+    warm, E_p = optimize(E_port, p, rng, starts=40, warm=warm)
+    P = np.abs(qaoa_state(warm, E_port))**2
+    gap = (E_uniform - E_p) / (E_uniform - E_0)
+    portfolio[p] = (E_p, gap, P[feasible].sum(), P[np.argmin(E_port)], P, warm)
+    top = format(int(np.argmax(P)), "04b")
+    print(f"p = {p}  E = {E_p:.3f}  gap = {gap:.2f}  P(feasible) = {portfolio[p][2]:.2f}"
+          f"  P(optimal) = {portfolio[p][3]:.2f}  top: {top}")
+\end{lstlisting}
+\begin{itemize}
+  \item The energies are no longer integers, and the approximation ratio is not a useful measure. We report the fraction of the gap between the energy of the initial state, the average cost $0.503$ of all sixteen portfolios, and the optimum $0.003$ which the optimized state closes
+  \item A random guess of a portfolio respects the budget with the probability $6/16=0.38$ and is optimal with $1/16=0.06$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The portfolio: results}
+\small
+\begin{center}
+\begin{tabular}{crrrr}
+\hline
+$p$ & $E_p$ & gap closed & $P$(budget respected) & $P$(optimal portfolio) \\
+\hline
+$1$ & $0.151$ & $0.70$ & $0.65$ & $0.11$ \\
+$2$ & $0.077$ & $0.85$ & $0.95$ & $0.18$ \\
+$3$ & $0.053$ & $0.90$ & $0.96$ & $0.24$ \\
+$4$ & $0.049$ & $0.91$ & $0.91$ & $0.40$ \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The optimal pair, Microsoft and Alphabet, is the most likely outcome at every depth, with a probability which grows from $0.11$ to $0.40$; a random guess has $1/16=0.06$
+  \item The circuit learns the constraint first. The penalty is the largest energy scale: portfolios which violate the budget are separated from the others by $A=0.3$, while the allowed ones differ by at most $0.11$. The first layers move the probability onto the six allowed strings, and the order among them is resolved later
+  \item With a penalty which is too small, $A\le 0.1$, the ground state of $\mathcal{H}_C$ is Alphabet alone: the Hamiltonian then encodes a different problem
+\end{itemize}
+\begin{block}{The weakness of penalties}
+The constraint uses up the expressive power of the circuit. The alternative is a mixer which conserves the number of ones, $\sum_{i<j}(\bm{X}_i\bm{X}_j+\bm{Y}_i\bm{Y}_j)$, the pair transfer of week 7: started in an allowed state, the circuit never leaves the allowed subspace.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure for the portfolio}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.4))
+order = np.argsort(E_port)                          # the portfolios sorted by their cost
+labels = ["".join(map(str, bits[k])) for k in order]
+for p, shift, color in ((1, -0.2, "tab:orange"), (4, 0.2, "tab:blue")):
+    axes[0].bar(np.arange(16) + shift, portfolio[p][4][order], width=0.4, color=color,
+                label=f"$p={p}$")
+for position, k in enumerate(order):
+    if feasible[k]:
+        axes[0].axvspan(position - 0.5, position + 0.5, color="tab:green", alpha=0.12)
+axes[0].set_xticks(range(16), labels, rotation=90, fontsize=7)
+axes[0].set(ylabel="probability", title="portfolios sorted by cost (green: allowed)")
+axes[0].legend(fontsize=8)
+depths = (1, 2, 3, 4)
+for column, name, style in ((1, "gap closed", "o-"), (2, "$P$(budget respected)", "s--"),
+                            (3, "$P$(optimal portfolio)", "^:")):
+    axes[1].plot(depths, [portfolio[p][column] for p in depths], style, label=name)
+axes[1].set(xlabel="layers $p$", ylim=(0, 1.05))
+axes[1].set_xticks(depths)
+axes[1].legend(fontsize=8)
+fig.tight_layout()
+fig.savefig("figures/portfolio.png", dpi=150)
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The portfolio in a figure}
+\begin{center}
+\includegraphics[width=0.9\textwidth]{figures/portfolio.png}
+\end{center}
+\begin{itemize}
+  \item Left: the probabilities of the sixteen portfolios, sorted by cost, for one and for four layers. The six which respect the budget are shaded
+  \item Right: the fraction of the gap closed, the probability of respecting the budget, and the probability of the optimal portfolio
+\end{itemize}
+The same code solved MaxCut last week. What changed is the matrix $\bm{Q}$, which is now made from data.
+\end{frame}
+
+%% ============================================================
+\section{Clustering: the QAOA meets data}
+%% ============================================================
+
+\begin{frame}{Machine learning, and what we mean by quantum machine learning}
+\small
+\begin{block}{Machine learning in three lines}
+\begin{itemize}
+  \item \textbf{Data}, a \textbf{model} with parameters, and a \textbf{cost function} which says how well the model describes the data. Learning is the minimization of the cost over the parameters
+  \item \emph{Supervised}: data with labels, and a model which predicts the label of new data (regression, classification)
+  \item \emph{Unsupervised}: data without labels, and a model which finds structure: clusters, a distribution from which the data could have been drawn
+\end{itemize}
+\end{block}
+\begin{block}{Quantum machine learning}
+A parameterized quantum circuit as the model, trained by minimizing a loss which is an expectation value,
+\[
+\mathcal{L}(\bm{\theta})=\langle\psi(\bm{\theta})\vert\hat{O}\vert\psi(\bm{\theta})\rangle,\qquad\bm{\theta}^{*}=\arg\min_{\bm{\theta}}\mathcal{L}(\bm{\theta}) ,
+\]
+with a classical optimizer in the loop: the loop of the VQE and of the QAOA.
+\end{block}
+\begin{itemize}
+  \item The core question: when does a quantum circuit give an advantage over the best classical model? It is open
+  \item The practical questions: how the data get into the circuit, how deep the circuit may be on a noisy device, and whether the training finds good parameters
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Clustering is MaxCut}
+\small
+The most direct learning task for the QAOA is unsupervised. Given $N$ data points $\bm{x}_i$, split them into two groups such that points in different groups are far apart.
+\begin{block}{From data to a graph}
+Take every pair of points as an edge with the weight
+\[
+w_{ij}=\Vert\bm{x}_i-\bm{x}_j\Vert^2 .
+\]
+The partition which maximizes the weight of the cut puts distant points into different groups: the two-way clustering is a weighted MaxCut on the complete graph, with one qubit per data point,
+\[
+\mathcal{H}_C=-\sum_{i<j}\frac{w_{ij}}{2}\left(\bm{I}-\bm{Z}_i\bm{Z}_j\right) .
+\]
+\end{block}
+\begin{itemize}
+  \item The data enter the circuit through the couplings of $\mathcal{H}_C$, and the bit string which is measured is the assignment of the points to the two clusters
+  \item Our example: eight points in the plane from two overlapping Gaussian clouds, eight qubits, $28$ edges and $56$ CNOT gates per layer
+  \item We divide the weights by their mean, so that the angles $\gamma$ are of order one
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: eight points, one qubit per point}
+\begin{lstlisting}
+points = np.array([[-1.3677, -0.3659], [-1.7891, -1.7090], [-0.2402, 0.8009],
+                   [-1.7278, 0.5417], [1.6968, -0.3877], [2.1843, -0.2174],
+                   [1.2698, -0.5545], [1.8185, -0.0694]])
+pairs = list(itertools.combinations(range(8), 2))                # all 28 pairs
+weights = np.array([np.sum((points[i] - points[j])**2) for i, j in pairs])
+E_cluster = ising_energies(*maxcut_ising(8, pairs, weights / weights.mean()))
+bits8 = bit_table(8)
+optimal = np.isclose(E_cluster, E_cluster.min())
+print(["".join(map(str, b)) for b in bits8[optimal]], E_cluster.min().round(3))
+
+rng, warm, cluster = np.random.default_rng(2027), None, {}
+for p in (1, 2, 3):
+    warm, E_p = optimize(E_cluster, p, rng, starts=10, warm=warm)
+    P = np.abs(qaoa_state(warm, E_cluster))**2
+    cluster[p] = (E_p / E_cluster.min(), P[optimal].sum(), P)
+    top = "".join(map(str, bits8[np.argmax(P)]))
+    print(f"p = {p}  ratio = {cluster[p][0]:.3f}  P(opt) = {cluster[p][1]:.3f}  top: {top}")
+\end{lstlisting}
+\begin{itemize}
+  \item The maximum cut, found by listing all $256$ partitions, separates the first four points from the last four: the two clouds the points were drawn from. A partition and its complement are the same clustering
+  \item The points are those of the program \texttt{clustering.py} of the lecture notes
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Clustering: results}
+\begin{center}
+\begin{tabular}{crrl}
+\hline
+$p$ & approximation ratio & $P$(optimal partition) & most likely string \\
+\hline
+$1$ & $0.703$ & $0.103$ & $00001111$ \\
+$2$ & $0.772$ & $0.266$ & $00001111$ \\
+$3$ & $0.941$ & $0.581$ & $00001111$ \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The optimal partition and its complement are the most likely outcomes at every depth. Their total probability grows from $0.10$ to $0.58$; a random guess has $2/256=0.008$
+  \item With one layer about ten shots are enough to see the optimal clustering at least once with a probability of two thirds; with three layers one or two shots
+  \item A dense graph is expensive: $28$ edges give $56$ CNOT gates per layer, and three layers $168$
+  \item The numbers are the best of ten starts and the warm start. Other starting points can end in other minima, as last week
+\end{itemize}
+\begin{block}{A sober remark}
+Eight points are clustered classically in microseconds, and the two-means algorithm finds the same partition. The example shows how data enter a variational circuit. It is not a case for a quantum advantage.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure for the clustering}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.6))
+P = cluster[3][2]
+best = bits8[np.argmax(P)]
+for i, j in pairs:
+    if best[i] != best[j]:                           # the edges which are cut
+        axes[0].plot(*points[[i, j]].T, color="lightgray", lw=0.6, zorder=1)
+axes[0].scatter(*points.T, c=["tab:red" if b else "tab:blue" for b in best], s=70, zorder=2)
+for i, (x, y) in enumerate(points):
+    axes[0].annotate(str(i), (x + 0.08, y + 0.08), fontsize=8)
+axes[0].set(xlabel="$x_1$", ylabel="$x_2$", title="the most likely partition, $p=3$")
+top = np.argsort(P)[::-1][:8]
+colors = ["tab:red" if optimal[k] else "tab:gray" for k in top]
+axes[1].bar(range(8), P[top], color=colors)
+labels = ["".join(map(str, bits8[k])) for k in top]
+axes[1].set_xticks(range(8), labels, rotation=60, fontsize=7)
+axes[1].set(ylabel="probability", title="the eight most likely strings (red: optimal)")
+fig.tight_layout()
+fig.savefig("figures/clustering.png", dpi=150)
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Clustering in a figure}
+\begin{center}
+\includegraphics[width=0.88\textwidth]{figures/clustering.png}
+\end{center}
+\begin{itemize}
+  \item Left: the eight points, coloured by the most likely bit string of the optimized state with three layers, and the edges which that partition cuts
+  \item Right: the eight most likely strings. The optimal partition and its complement, in red, stand out
+\end{itemize}
+\end{frame}
+
+%% ============================================================
+\section{The QAOA as a machine-learning model}
+%% ============================================================
+
+\begin{frame}{The QAOA as a machine-learning model}
+\small
+The general variational model of quantum machine learning, in the form we will use in the coming weeks,
+\[
+f(\bm{x};\bm{\theta})=\langle 0\vert U^{\dagger}(\bm{x})W^{\dagger}(\bm{\theta})\,\hat{O}\,W(\bm{\theta})U(\bm{x})\vert 0\rangle :
+\]
+an \emph{encoding} circuit $U(\bm{x})$ which loads a data point, a \emph{trainable} circuit $W(\bm{\theta})$, and an observable $\hat{O}$.
+\begin{block}{The QAOA in this language}
+\begin{itemize}
+  \item The observable is the cost Hamiltonian, $\hat{O}=\mathcal{H}_C$, and the loss is its expectation value
+  \item The data do not enter sample by sample. They enter through the Hamiltonian: $\mathcal{H}_C$ is built from a graph, a covariance matrix or a set of distances, and $e^{-i\gamma\mathcal{H}_C(\text{data})}$ is a feature map of the whole data set at once
+  \item Written out, $\vert\psi_p\rangle=\prod_kW_k(\beta_k)S_k(\gamma_k;\text{data})\vert{+}\rangle^{\otimes n}$: a data-dependent layer followed by a trainable layer, repeated $p$ times
+\end{itemize}
+\end{block}
+This is a \emph{quantum neural network} with a special architecture: the data are loaded again in every layer, there are two parameters per layer, and the structure is fixed by the problem and not chosen. A general quantum neural network replaces $\mathcal{H}_C$ and $\mathcal{H}_M$ by an encoding of each sample and a freely chosen trainable circuit. That is the topic of next week.
+\end{frame}
+
+\begin{frame}{The same training loop}
+\begin{center}
+\begin{tabular}{lll}
+\hline
+ & QAOA & A general quantum machine-learning model \\
+\hline
+State & $\vert\psi_p(\bm{\gamma},\bm{\beta})\rangle$ & $\vert\psi(\bm{\theta};\bm{x})\rangle$ \\
+Loss & $\langle\mathcal{H}_C\rangle$ & a loss over the data set \\
+Architecture & mixer and phase separator, alternating & a chosen parameterized circuit \\
+Data enter & through $\mathcal{H}_C$ & through an encoding layer for each sample \\
+Gradient & shift rules & shift rules \\
+Optimizer & BFGS, Adam, SPSA & stochastic gradient descent, Adam, SPSA \\
+Output & a measured bit string & a label, a function value, or a sample \\
+Parameters & $2p$ & often many \\
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The loop is identical: prepare, measure, estimate the loss and its gradient, update
+  \item What differs is the purpose of the circuit, the way the data enter, and how the measurement is read
+  \item The difficulties are shared as well: shot noise in the loss and in the gradients, many local minima, barren plateaus for deep or unstructured circuits, and noise
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Combinatorial problems in machine learning, and models which generate}
+\small
+\begin{center}
+\begin{tabular}{lll}
+\hline
+Learning problem & The bits & Form \\
+\hline
+Clustering, community detection & the cluster of a point & (weighted) MaxCut \\
+Feature selection & which features are kept & QUBO with a budget \\
+Training of binary weights & the weights of a small network & QUBO or higher order \\
+Structure of a model & discrete choices of the architecture & QUBO \\
+Portfolio selection & which assets are held & QUBO with a budget \\
+\hline
+\end{tabular}
+\end{center}
+All of them are of the form $\bm{x}^{*}=\arg\min\,\bm{x}^T\bm{Q}\bm{x}$ with a matrix made from data, and go through the pipeline of these two weeks.
+\begin{block}{The output distribution as a model}
+A measurement of the QAOA state samples the distribution
+\[
+q_{\bm{\theta}}(\bm{x})=\vert\langle\bm{x}\vert\psi_p(\bm{\gamma},\bm{\beta})\rangle\vert^2 .
+\]
+One can train the angles so that $q_{\bm{\theta}}$ resembles a distribution of data, a \emph{generative} model, instead of concentrating it on one bit string. Its classical relative is the Boltzmann machine, with the distribution $e^{-E(\bm{x})/T}/Z$ of an Ising model. Quantum Boltzmann machines are the topic of weeks 16 and 17.
+\end{block}
+\end{frame}
+
+\begin{frame}{A physical register: two electrons in a double quantum well}
+\small
+The smallest QAOA, one edge, needs two qubits. There is a system in which the qubits and the phase separator are both native: two electrons, one in each well of a double quantum dot, with the spins as qubits.
+\begin{itemize}
+  \item Tunnelling between the wells, allowed only for antiparallel spins, gives the exchange interaction
+  \[
+  \mathcal{H}_{\mathrm{ex}}=J\,\bm{S}_L\cdot\bm{S}_R=\frac{J}{4}\left(\bm{X}_L\bm{X}_R+\bm{Y}_L\bm{Y}_R+\bm{Z}_L\bm{Z}_R\right),
+  \]
+  with $J$ set by gate voltages and switched on and off in nanoseconds
+  \item With a difference in the Zeeman splitting of the two electrons larger than $J$, only the term $\bm{Z}_L\bm{Z}_R$ acts: free evolution for a time $2\gamma/J$ is the phase separator $e^{-i\gamma\mathcal{H}_C}$ of one edge
+  \item The mixer $R_x(2\beta)$ is a microwave pulse on each spin, the initial Hadamard gates are $\pi/2$ pulses, and the readout converts spin to charge
+\end{itemize}
+\begin{block}{The whole algorithm as a pulse sequence}
+Polarize, two $\pi/2$ pulses, wait $2\gamma/J$, two pulses with the angle $2\beta$, read out both spins. With $\gamma=3\pi/2$ and $\beta=\pi/8$ of last week the result is the Bell state $(\vert{\uparrow\downarrow}\rangle+\vert{\downarrow\uparrow}\rangle)/\sqrt{2}$: the two cuts of the edge are the two ways of having one spin up and one down.
+\end{block}
+Section 10.6 of the lecture notes follows this through with the full exchange interaction and with noise.
+\end{frame}
+
+\begin{frame}{What to take from the QAOA}
+\begin{itemize}
+  \item \textbf{One pipeline}: cost function, QUBO, Ising model, cost Hamiltonian, circuit, bit strings. The problem, and with it the data, enters through one matrix
+  \item \textbf{Constraints} are penalties, which cost depth, or special mixers which conserve what must be conserved
+  \item \textbf{Gradients} on a device come from shift rules, one shift per gate when angles are shared
+  \item \textbf{The qubits count the variables}: one qubit per vertex, asset or data point. A thousand data points need a thousand qubits and half a million two-qubit gates per layer for a complete graph
+  \item \textbf{The depth} needed for a good solution grows with the problem, and the optimization of the angles becomes hard: local minima, barren plateaus, noise
+  \item \textbf{No proven advantage} over classical heuristics at the depths which devices allow
+\end{itemize}
+\begin{block}{Why we still care}
+The QAOA is the simplest example of a circuit whose structure is given by a problem and by data, trained in a hybrid loop. The models of the coming weeks, quantum neural networks, kernel methods and Boltzmann machines, are variations of the three ingredients we have now seen: an encoding of data, a trainable circuit, and an observable.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Statevector
+
+    params = portfolio[1][5]                       # the optimized angles of one layer
+    gamma, beta = params
+    qc = QuantumCircuit(4)
+    qc.h(range(4))
+    for i in range(4):
+        qc.rz(2 * gamma * h_port[i], i)            # exp(-i gamma h_i Z_i)
+    for i, j in itertools.combinations(range(4), 2):
+        qc.rzz(2 * gamma * J_port[i, j], i, j)     # exp(-i gamma J_ij Z_i Z_j)
+    qc.rx(2 * beta, range(4))
+    P_qiskit = Statevector(qc).reverse_qargs().probabilities()   # our order of the qubits
+    assert np.allclose(P_qiskit, np.abs(qaoa_state(params, E_port))**2)
+    print(format(int(np.argmax(P_qiskit)), "04b"), P_qiskit.max().round(4))
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+The circuit of one layer for the portfolio: a rotation $R_z(2\gamma h_i)$ for every field and a rotation about $\bm{Z}_i\bm{Z}_j$ for every coupling. The constant of $\mathcal{H}_C$ is a global phase.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+    qsharp.init()
+    qsharp.eval("""
+        operation Layer(h : Double[], J : Double[], beta : Double) : Unit {
+            use qs = Qubit[4]; ApplyToEach(H, qs);
+            for i in 0..3 { Rz(h[i], qs[i]); }            // exp(-i h_i Z_i / 2)
+            Rzz(J[0], qs[0], qs[1]); Rzz(J[1], qs[0], qs[2]); Rzz(J[2], qs[0], qs[3]);
+            Rzz(J[3], qs[1], qs[2]); Rzz(J[4], qs[1], qs[3]); Rzz(J[5], qs[2], qs[3]);
+            ApplyToEach(Rx(2.0 * beta, _), qs);
+            Std.Diagnostics.DumpMachine(); ResetAll(qs);
+        }""")
+    gamma, beta = (float(angle) for angle in portfolio[1][5])   # optimized, one layer
+    fields = [float(2 * gamma * field) for field in h_port]
+    couplings = [float(2 * gamma * J_port[i, j]) for i in range(4) for j in range(i + 1, 4)]
+    shot = qsharp.run(qdk.code.Layer, 1, fields, couplings, beta, save_events=True)[0]
+    P_qdk = np.abs(np.array(shot["dumps"][0].as_dense_state()))**2
+    assert np.allclose(P_qdk, portfolio[1][4])
+    print(format(int(np.argmax(P_qdk)), "04b"), P_qdk.max().round(4))
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary}
+\small
+\begin{block}{Today}
+\begin{itemize}
+  \item Gradients: the two-term shift rule fails for angles shared by many gates; one shift per gate is exact, at the cost of $2(K+n)$ energies per layer
+  \item The portfolio of four stocks: a budget as a penalty, the optimal pair as the most likely outcome with $0.11$ to $0.40$ for one to four layers, and a circuit which learns the constraint first
+  \item Clustering of eight data points as a weighted MaxCut: the optimal partition with a probability $0.58$ at three layers
+  \item The QAOA is a machine-learning model in which the data enter through the cost Hamiltonian: a structured quantum neural network with two parameters per layer, trained in the same hybrid loop as all variational models
+  \item Its limits: one qubit per variable, depth, the optimization, and no proven advantage
+\end{itemize}
+\end{block}
+\begin{block}{Next week, April 29}
+\begin{itemize}
+  \item The basics of quantum machine learning: how classical data are loaded into qubits, and the model $f(\bm{x};\bm{\theta})$
+  \item Quantum neural networks and their links to the QAOA and the VQE
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the thirteenth week, exercise session April 22}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical: the shift rules, the portfolio as a QUBO, and clustering and the QAOA as a model
+  \item Exercises 4 and 5 are computational: gradients and the portfolio, and clustering
+\end{itemize}
+\end{block}
+The deadline of the second project is June 1 at midnight. The QAOA with an application of your choice is one possible topic.
+\end{frame}
+
+\begin{frame}{Exercise 1: Shift rules (theory)}
+\begin{enumerate}
+  \item For a gate $e^{-i\theta\bm{P}}$ with $\bm{P}^2=\bm{I}$, show that $E(\theta)=a+b\cos 2\theta+c\sin 2\theta$ and derive $\partial E/\partial\theta=E(\theta+\pi/4)-E(\theta-\pi/4)$.
+  \item Relate this to the rule of week 5 for the gate $e^{-i\theta\bm{P}/2}$.
+  \item Show that $e^{-i(\pi/2)\mathcal{H}_M}$ is, up to a phase, the flip of all bits, and that it commutes with a cost Hamiltonian without fields. Conclude that $E(\beta+\pi/4)=E(\beta-\pi/4)$.
+  \item Derive the rule with one shift per gate from the chain rule, for $\gamma_k$ and for $\beta_k$.
+  \item Count the circuits needed for the full gradient of $p$ layers for MaxCut on a graph with $\vert E\vert$ edges and $n$ vertices. How many are left for the ring if edges without a common vertex are shifted together?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: The portfolio as a QUBO (theory)}
+\begin{enumerate}
+  \item Expand the penalty $A(\sum_ix_i-K)^2$ and derive $Q_{ii}$, $Q_{ij}$ and $c_0$ of the lecture.
+  \item Find the fields and couplings of the Ising model. Which sign do the couplings have, and what does it mean for the spins?
+  \item Give a condition on $A$ which guarantees that the ground state respects the budget. Why is a very large $A$ not a good choice for the QAOA?
+  \item Show that the operator $\sum_{i<j}(\bm{X}_i\bm{X}_j+\bm{Y}_i\bm{Y}_j)$ commutes with $\sum_i\bm{Z}_i$. Which initial state would you use with this mixer for $n=4$ and $K=2$? Compare with the pairing model of week 7.
+  \item An investor may hold fractions $0$, $\frac{1}{3}$, $\frac{2}{3}$ or $1$ of each asset. How many qubits per asset are needed, and what is the QUBO?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: Clustering and the QAOA as a model (theory)}
+\begin{enumerate}
+  \item Show that maximizing the cut with the weights $w_{ij}=\Vert\bm{x}_i-\bm{x}_j\Vert^2$ is the same as minimizing the sum of the squared distances within the two groups.
+  \item For two groups of equal size, relate this to the cost function of the two-means algorithm. When do the two differ?
+  \item How would you cluster the points into four groups with the same circuit? How many qubits are needed?
+  \item Identify the encoding, the trainable circuit and the observable of the model $f(\bm{x};\bm{\theta})$ for the QAOA, and say in which sense the data are loaded again in every layer.
+  \item A classifier needs a prediction for a data point it has not seen. Why does the clustering of the lecture not give one, and what would have to be added?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: Gradients and the portfolio (computation)}
+\begin{enumerate}
+  \item Implement the rule with one shift per gate and verify it against finite differences for MaxCut on the six-vertex graph of last week, for one, two and three layers.
+  \item Estimate every shifted energy from $1000$ shots and compare the resulting gradient with the exact one. Repeat with finite differences with the steps $0.1$ and $0.01$ and the same number of shots.
+  \item Set up the portfolio problem of the lecture and reproduce the table of the six allowed portfolios.
+  \item Run the QAOA for $p=1,\dots,4$ and for the penalties $A=0.15$, $0.3$ and $1.0$. How do the probability of respecting the budget and the probability of the optimal portfolio depend on $A$?
+  \item Change the risk aversion to $\lambda=0.5$ and $\lambda=5$. Which portfolio is optimal, and why?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: Clustering (computation)}
+\begin{enumerate}
+  \item Reproduce the clustering of the eight points of the lecture for $p=1,2,3$.
+  \item Implement the two-means algorithm and compare its partition with the maximum cut.
+  \item Draw eight new points from two Gaussian clouds whose centres are $1$, $2$ and $4$ standard deviations apart. How do the maximum cut, the two-means partition and the QAOA result with $p=3$ compare?
+  \item Sample $20$ shots from the optimized states and return the best partition found. How often is it the optimal one, as function of $p$?
+  \item Keep only the edges between points which are closer than a threshold. How do the number of gates per layer and the quality of the clustering change?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\begin{itemize}
+  \item E. Farhi, J. Goldstone and S. Gutmann, A quantum approximate optimization algorithm, arXiv:1411.4028 (2014)
+  \item M. Schuld, V. Bergholm, C. Gogolin, J. Izaac and N. Killoran, Evaluating analytic gradients on quantum hardware, Physical Review A \textbf{99}, 032331 (2019)
+  \item D. Wierichs, J. Izaac, C. Wang and C. Y.-Y. Lin, General parameter-shift rules for quantum gradients, Quantum \textbf{6}, 677 (2022)
+  \item H. Markowitz, Portfolio selection, Journal of Finance \textbf{7}, 77 (1952)
+  \item D. Herman et al., Quantum computing for finance, Nature Reviews Physics \textbf{5}, 450 (2023)
+  \item S. Hadfield et al., From the quantum approximate optimization algorithm to a quantum alternating operator ansatz, Algorithms \textbf{12}, 34 (2019)
+  \item D. Loss and D. P. DiVincenzo, Quantum computation with quantum dots, Physical Review A \textbf{57}, 120 (1998)
+  \item M. Cerezo et al., Variational quantum algorithms, Nature Reviews Physics \textbf{3}, 625 (2021)
+  \item M. Schuld and F. Petruccione, \emph{Machine Learning with Quantum Computers}, Springer (2021)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapters 8 and 10
+\end{itemize}
+\end{frame}
+
+\end{document}
