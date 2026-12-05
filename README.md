@@ -154,26 +154,34 @@ algorithm are also discussed. This is also a possibility during spring 2027.
   - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week13/week13.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week13/week13.ipynb)
   - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 10, sections 10.5-10.9, and chapter 8, sections 8.1-8.6
 
-## Week 14, Thursday April 29, 2027. Quantum machine learning
-  - Basics of quantum machine learning (QML)
-  - Quantum neural networks (QNN) and links to QAOA and other methods
-  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week14](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week14)
-  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapters 8 and 11 and section A.7 of appendix A
+## Week 14, Thursday April 29, 2027. Quantum Machine Learning and Quantum Neural Networks
+  - Basics of quantum machine learning (QML) and loading classical data into qubits: basis, angle and amplitude encoding
+  - Quantum neural networks (QNN): encoding, trainable layers and observable, data re-uploading, and the output as a Fourier series
+  - Training with the parameter-shift rule, with a regression and a classification example
+  - Links between the QNN, the VQE and the QAOA
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week14/week14.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week14/week14.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 8 (sections 8.2, 8.3, 8.6 and 8.8), chapter 11, sections 11.1-11.4 and 11.7, and section A.7 of appendix A
 
 ## Thursday May 6, 2027. Ascension Day, public holiday in Norway, no classes
 
-## Week 15, Thursday May 13, 2027. Quantum Machine Learning
-  - Quantum neural networks and Quantum Physics Informed Neural Networks (QPINNs)
-  - Solving differential equations with QPINNs
-  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week15](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week15)
-  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 11, with section 11.8 on physics-informed quantum neural networks
+## Week 15, Thursday May 13, 2027. Quantum Neural Networks: Geometry, Barren Plateaus and Differential Equations
+  - The quantum Fisher information and the natural gradient, with the links to imaginary-time evolution and stochastic reconfiguration
+  - Barren plateaus
+  - Quantum Physics Informed Neural Networks (QPINNs): derivatives from shift rules
+  - Solving differential equations with QPINNs, with the Poisson equation as example
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week15/week15.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week15/week15.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 11, sections 11.5, 11.6 and 11.8
 
-## Week 16, Thursday May 20, 2027
-  - Quantum neural networks and quantum Boltzmann machines
-  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week16](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week16)
-  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapters 11 and 12
+## Week 16, Thursday May 20, 2027. From Quantum Neural Networks to Generative Models: Boltzmann Machines
+  - Generative models: the likelihood, the score function and the Fisher information
+  - Boltzmann machines and restricted Boltzmann machines, Gibbs sampling and contrastive divergence
+  - Quantum Boltzmann machines and learning a Hamiltonian from its thermal state
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week16/week16.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week16/week16.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 12, sections 12.1, 12.2, 12.3.1 and 12.5
 
-## Week 17, Thursday May 27, 2027
-  - Quantum Boltzmann machines (continued from previous week) and summary of course and discussion of and work on project 2
-  - _Weekly material_ (slides, codes and the exercises of the week): slides in PDF format and Jupyter notebook, to be added in the folder [WeeklySlides/week17](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides/week17)
-  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapters 12 and 14
+## Week 17, Thursday May 27, 2027. Quantum Boltzmann Machines, Gibbs States and Summary of the Course
+  - Quantum Boltzmann machines for classical data (continued from previous week)
+  - Preparing Gibbs states on a quantum computer
+  - Summary of course and perspectives, and discussion of and work on project 2
+  - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week17/week17.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week17/week17.ipynb)
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 12, sections 12.3, 12.4, 12.6 and 12.7, and chapter 14

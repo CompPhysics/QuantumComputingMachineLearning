@@ -34,16 +34,18 @@ chapters, programs (`../BookPrograms`) and notebooks (`../Notebooks`).
 | [11](week11/) | April 8 | The HHL algorithm and the Poisson equation | Chapter 5, Section 5.7; Appendix B.2-B.3 | slides and notebook (first iteration) |
 | [12](week12/) | April 15 | The quantum approximate optimization algorithm (QAOA) | Chapter 10, Sections 10.1-10.4; Section 6.9 | slides and notebook (first iteration) |
 | [13](week13/) | April 22 | The QAOA with applications (portfolio, clustering) and the QAOA as a machine-learning model: first encounter with quantum machine learning | Chapter 10, Sections 10.5-10.9; chapter 8, Sections 8.1-8.6 | slides and notebook (first iteration) |
-| [14](week14/) | April 29 | Quantum machine learning | Chapter 8 (introduction to quantum machine learning) and chapter 11 (quantum neural networks) | to be written |
-| [15](week15/) | May 13 | Quantum Machine Learning | Chapter 11 (quantum neural networks, physics-informed networks); Appendix A.7 | to be written |
-| [16](week16/) | May 20 | Quantum neural networks and quantum Boltzmann machines | Chapters 11 (quantum neural networks) and 12 (quantum Boltzmann machines) | to be written |
-| [17](week17/) | May 27 | Quantum Boltzmann machines (continued from previous week) and summary of course and discussion of and work on project 2 | Chapters 12 (quantum Boltzmann machines) and 14 (summary and perspectives) | to be written |
+| [14](week14/) | April 29 | Quantum machine learning and quantum neural networks: encodings, the model, its Fourier series, the parameter-shift rule, regression and classification | Chapter 8; chapter 11, Sections 11.1-11.4 and 11.7; Appendix A.7 | slides and notebook (first iteration) |
+| [15](week15/) | May 13 | Quantum neural networks: the quantum Fisher information and the natural gradient, barren plateaus, physics-informed networks and the Poisson equation | Chapter 11, Sections 11.5, 11.6 and 11.8 | slides and notebook (first iteration) |
+| [16](week16/) | May 20 | From quantum neural networks to generative models: likelihood and Fisher information, Boltzmann machines, the quantum Boltzmann machine, learning a Hamiltonian | Chapter 12, Sections 12.1, 12.2, 12.3.1 and 12.5 | slides and notebook (first iteration) |
+| [17](week17/) | May 27 | Quantum Boltzmann machines for classical data, Gibbs states on a quantum computer, summary of the course and perspectives, work on project 2 | Chapter 12, Sections 12.3, 12.4, 12.6 and 12.7; chapter 14 | slides and notebook (first iteration) |
 
 Plan of 3 December 2026: week 4 ends with the Pauli decomposition of a 2x2 and a 4x4 Hamiltonian matrix (the interaction picture and the time evolution of the 2026 slides are taken out). Weeks 5, 6 and 7 are dedicated to the VQE and its family of methods, with the ADAPT-VQE: the two matrices in week 5, the Lipkin model in week 6 and the pairing model in week 7; this material enters the first midterm. Quantum Fourier transforms, quantum phase estimation and the HHL algorithm follow in weeks 8, 9 and 10. The rows of weeks 11-17 still show the semester plan of the course repository and their mapping to the lecture notes is a first proposal; the topics of weeks 11 and 12 (QPE and HHL in the semester plan) are free after the change.
 
 Plan of 4 December 2026: weeks 8 to 11 cover quantum Fourier transforms (week 8), quantum phase estimation with the Lipkin and pairing models (week 9), phase estimation continued with circuits for the time evolution and with the Ising and Heisenberg models, and the start of the HHL algorithm (week 10), and the HHL algorithm with the Poisson equation (week 11). Weeks 12 and 13 are on the QAOA, and the second lecture of week 13 starts quantum machine learning; weeks 14 to 17 as in the semester plan.
 
 Plan of 5 December 2026: weeks 12 and 13 focus on the QAOA with applications, as the first encounter with quantum machine learning: the algorithm and MaxCut in week 12, gradients, the selection of a portfolio, clustering and the QAOA as a machine-learning model in week 13. Quantum neural networks follow in week 14.
+
+Plan of 5 December 2026 (weeks 14 to 17): quantum neural networks in weeks 14 (the model and its training) and 15 (geometry, barren plateaus, differential equations), Boltzmann machines in weeks 16 (classical and quantum, learning a Hamiltonian) and 17 (classical data, Gibbs states on a quantum computer), and the summary of the course at the end of week 17. More material may be added later.
 
 ## Building
 
