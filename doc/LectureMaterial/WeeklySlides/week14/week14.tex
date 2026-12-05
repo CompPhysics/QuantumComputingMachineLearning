@@ -1,0 +1,997 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 14, Thursday April 29, 2027
+%%  Quantum machine learning and quantum neural networks
+%%  Sources: doc/src/week14/LatexFiles/week14.tex and doc/src/week15/Latexnotes/week15.tex
+%%  (input encoding) of the course repository (2026), and chapters 8 and 11
+%%  (Sections 11.1-11.4 and 11.7) of the lecture notes.
+%%  The notebook week14.ipynb is generated from this file with ../beamer_to_notebook.py;
+%%  edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 14: Quantum neural networks]{Quantum Machine Learning and Quantum Neural Networks}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{April 29, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\small
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item obtained the gradients of the QAOA from one shift per gate, since the two-term shift rule fails for an angle shared by many gates
+  \item selected a portfolio of four stocks and clustered eight data points: in both cases the cost Hamiltonian was built from data
+  \item read the QAOA as a machine-learning model, a circuit with parameters, trained in a hybrid loop on a cost which is estimated from measurements
+\end{enumerate}
+\end{block}
+\begin{block}{The model we met}
+\[
+f(\bm{x};\bm{\theta})=\langle 0\vert\, S^\dagger(\bm{x})\,W^\dagger(\bm{\theta})\ \bm{O}\ W(\bm{\theta})\,S(\bm{x})\,\vert 0\rangle .
+\]
+\end{block}
+Today this model is taken seriously for its own sake. The data $\bm{x}$ are loaded by the circuit $S$, the circuit $W$ is trained, and the expectation value of the observable $\bm{O}$ is the prediction. This is the quantum neural network. The four remaining weeks of the course are about quantum machine learning: quantum neural networks (weeks 14 and 15) and Boltzmann machines (weeks 16 and 17).
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday April 29, 10.15--12}
+\begin{enumerate}
+  \item What machine learning is, and where the quantum computer enters
+  \item Loading classical data into qubits: basis, angle and amplitude encoding, and feature maps
+  \item The quantum neural network: encoding, trainable layers and observable, and data re-uploading
+  \item What the circuit can compute: the output as a Fourier series
+  \item Training: the parameter-shift rule with exact and with estimated expectation values, and Adam
+  \item Regression and classification with our own code; the QNN, the VQE and the QAOA as one family
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday April 29, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): three theoretical and two computational exercises
+  \item Run the notebook of the week, \texttt{week14.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{Next week}
+No lecture on May 6 (Ascension Day). May 13: the geometry of the training, barren plateaus and differential equations. The deadline of the second project is June 1 at midnight.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Articles and books}
+\begin{itemize}
+  \item Schuld and Petruccione, \emph{Machine Learning with Quantum Computers}, Springer (2021), chapters 3--5
+  \item Mitarai et al., Quantum circuit learning, Physical Review A \textbf{98}, 032309 (2018), \href{https://arxiv.org/abs/1803.00745}{arXiv:1803.00745}
+  \item P\'erez-Salinas et al., Data re-uploading for a universal quantum classifier, Quantum \textbf{4}, 226 (2020), \href{https://arxiv.org/abs/1907.02085}{arXiv:1907.02085}
+  \item Schuld, Sweke and Meyer, Effect of data encoding on the expressive power of variational quantum-machine-learning models, Physical Review A \textbf{103}, 032430 (2021), \href{https://arxiv.org/abs/2008.08605}{arXiv:2008.08605}
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 8 (introduction to quantum machine learning), in particular Sections 8.2, 8.3, 8.6 and 8.8 (loading classical data into qubits)
+  \item Chapter 11 (quantum neural networks): Sections 11.1--11.4 (the model, the output as a Fourier series, training) and 11.7.1--11.7.2 (regression and classification)
+  \item Appendix A, Section A.7: a quantum neural network with Qiskit, the QDK and PennyLane
+  \item Programs: \texttt{qnn.py}, \texttt{training.py}, \texttt{regression.py} and \texttt{classifier.py} in \texttt{LectureMaterial/BookPrograms/chapter11}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Machine learning with quantum circuits}
+%% ============================================================
+
+\begin{frame}{Machine learning in one slide}
+\small
+\begin{block}{Three ingredients}
+\begin{itemize}
+  \item \textbf{Data}: pairs $(\bm{x}_i,y_i)$ of inputs and targets (supervised learning), or inputs $\bm{x}_i$ alone (unsupervised learning, generative models)
+  \item \textbf{A model}: a family of functions $f(\bm{x};\bm{\theta})$, or of probability distributions $p(\bm{x};\bm{\theta})$, with parameters $\bm{\theta}$
+  \item \textbf{A loss function} $\mathcal{L}(\bm{\theta})$ which measures how badly the model reproduces the data, and an optimizer which lowers it
+\end{itemize}
+\end{block}
+\begin{block}{What we ask of the result}
+The aim is not a small loss on the training data, but a model which \emph{generalizes}: predictions for data it has not seen. This is why a part of the data is kept aside as a test set, and why a model with too many free parameters can be worse than a simple one.
+\end{block}
+\begin{block}{Where we have met it}
+The VQE is the same loop with the energy as the loss function and no data. Clustering with the QAOA last week had data but no prediction for a new point. From today the model takes an input and returns a prediction.
+\end{block}
+\end{frame}
+
+\begin{frame}{What quantum machine learning is}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{block}{Four combinations}
+\begin{tabular}{@{}lll@{}}
+\toprule
+data & computer & example \\
+\midrule
+classical & classical & neural networks \\
+classical & quantum & this week \\
+quantum & classical & neural quantum states \\
+quantum & quantum & learning a Gibbs state (week 17) \\
+\bottomrule
+\end{tabular}
+\end{block}
+\begin{block}{What is hoped for}
+\begin{itemize}
+  \item A model in a space of dimension $2^n$ with $n$ qubits and polynomially many gates
+  \item Correlations between the features which a classical model of the same size cannot produce
+  \item Quantum data which never have to be written down classically
+\end{itemize}
+\end{block}
+\column{0.46\textwidth}
+\begin{block}{What stands in the way}
+\begin{itemize}
+  \item Loading classical data into a quantum state can cost as much as the computation it should speed up
+  \item The output is an expectation value: every number costs many shots
+  \item Noise limits the depth
+  \item The training can be hard (next week)
+\end{itemize}
+\end{block}
+\begin{alertblock}{The core question}
+When does the quantum model do something the best classical method cannot do? For classical data there is no general answer yet.
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Loading data: the encoding is part of the model}
+\small
+A quantum circuit acts on states, not on numbers. The first step of every quantum model is a \emph{feature map},
+\[
+\bm{x}\in\mathbb{R}^d\ \longmapsto\ \vert\phi(\bm{x})\rangle=S(\bm{x})\vert 0\rangle^{\otimes n} ,
+\]
+a circuit whose gates depend on the data.
+\begin{block}{The feature map decides}
+\begin{itemize}
+  \item which functions of $\bm{x}$ the model can represent
+  \item how similar two data points look to the model: the overlap $\vert\langle\phi(\bm{x})\vert\phi(\bm{x}')\rangle\vert^2$ is a kernel (quantum support vector machines, chapter 9 of the lecture notes)
+  \item how many qubits and gates are spent before any learning has taken place
+\end{itemize}
+\end{block}
+\begin{block}{Basis encoding}
+A string of $n$ bits becomes the basis state $\vert x_0x_1\cdots x_{n-1}\rangle$: one $\bm{X}$ gate for every bit which is one. This is how the bit strings of the QAOA were read. It needs one qubit per bit and is of no use for continuous features.
+\end{block}
+\end{frame}
+
+\begin{frame}{Angle encoding and amplitude encoding}
+\small
+\begin{columns}[T]
+\column{0.49\textwidth}
+\begin{block}{Angle encoding}
+One feature per qubit, as a rotation angle,
+\[
+\vert\phi(\bm{x})\rangle=\bigotimes_{q=0}^{n-1}R_y(\pi x_q)\vert 0\rangle ,\quad
+R_y(\alpha)\vert 0\rangle=\begin{bmatrix}\cos\frac{\alpha}{2}\\[2pt] \sin\frac{\alpha}{2}\end{bmatrix}.
+\]
+\begin{itemize}
+  \item $n=d$ qubits, one layer of gates
+  \item A product state; the model becomes a Fourier series in the features (below)
+\end{itemize}
+\end{block}
+\column{0.47\textwidth}
+\begin{block}{Amplitude encoding}
+The features are the amplitudes,
+\[
+\vert\phi(\bm{x})\rangle=\frac{1}{\Vert\bm{x}\Vert}\sum_{j=0}^{2^n-1}x_j\vert j\rangle .
+\]
+\begin{itemize}
+  \item $n$ qubits hold $2^n$ features
+  \item A general state costs of the order of $2^n$ gates, and the amplitudes cannot be read out again
+\end{itemize}
+\end{block}
+\end{columns}
+\begin{block}{Features as couplings}
+A third family uses the data as couplings, $S(\bm{x})=e^{-i\mathcal{H}(\bm{x})}$ with $\mathcal{H}(\bm{x})=\sum_ix_i\bm{Z}_i+\sum_{i<j}x_ix_j\bm{Z}_i\bm{Z}_j$ between layers of Hadamard gates: the gates of the QAOA with the data as angles. Such maps give entangled states, and kernels believed to be hard to compute classically.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: gates on a batch of states}
+\begin{lstlisting}
+import os
+import functools
+import numpy as np
+import matplotlib.pyplot as plt
+os.makedirs("figures", exist_ok=True)
+
+def ry(a):                                    # exp(-i a Y / 2); array: one gate per entry
+    c, s = np.cos(np.asarray(a) / 2), np.sin(np.asarray(a) / 2)
+    return np.stack([np.stack([c, -s], -1), np.stack([s, c], -1)], -2)
+
+def rz(a):                                    # exp(-i a Z / 2)
+    e = np.exp(-0.5j * np.asarray(a)); zero = np.zeros_like(e)
+    return np.stack([np.stack([e, zero], -1), np.stack([zero, e.conj()], -1)], -2)
+
+def apply_gate(psi, gate, q, n):
+    """Gate (2, 2), or one gate per state (B, 2, 2), on qubit q of the states (B, 2**n)."""
+    psi = psi.reshape(len(psi), 2**q, 2, -1)                  # qubit 0 is the leftmost bit
+    gate = gate[None, None] if gate.ndim == 2 else gate[:, None]
+    return (gate @ psi).reshape(len(psi), -1)
+
+def bit_table(n):                             # row x holds the bits of the basis state x
+    return (np.arange(2**n)[:, None] >> np.arange(n - 1, -1, -1)) & 1
+\end{lstlisting}
+All the states of a data set are propagated at once: \texttt{psi} has one row per data point.
+\end{frame}
+
+\begin{frame}[fragile]{Code: three encodings}
+\begin{lstlisting}
+def basis_encoding(bits):                     # one qubit per bit
+    psi = np.zeros(2**len(bits)); psi[int("".join(map(str, bits)), 2)] = 1
+    return psi
+
+def angle_encoding(x):                        # one qubit per feature: R_y(pi x_q)|0>
+    qubits = [np.array([np.cos(np.pi * v / 2), np.sin(np.pi * v / 2)]) for v in x]
+    return functools.reduce(np.kron, qubits)
+
+def amplitude_encoding(x):                    # 2**n features in the amplitudes of n qubits
+    return np.asarray(x, dtype=float) / np.linalg.norm(x)
+
+x, y = np.array([0.2, 0.7, 0.4, 0.9]), np.array([0.3, 0.5, 0.1, 0.8])
+for name, state in [("basis", basis_encoding([1, 0, 1, 1])), ("angle", angle_encoding(x)),
+                    ("amplitude", amplitude_encoding(x))]:
+    print(f"{name:9s} qubits: {int(np.log2(state.size))}  amplitudes: {state.size}")
+
+kernel = (angle_encoding(x) @ angle_encoding(y))**2          # overlap of two data points
+assert np.isclose(kernel, np.prod(np.cos(np.pi * (x - y) / 2)**2))
+print("kernel of the angle encoding:", kernel.round(4))
+\end{lstlisting}
+Four features need four qubits with the angle encoding and two with the amplitude encoding. The kernel of the angle encoding is $\prod_q\cos^2[\pi(x_q-y_q)/2]$, here $0.6834$.
+\end{frame}
+
+%% ============================================================
+\section{The quantum neural network}
+%% ============================================================
+
+\begin{frame}{The quantum neural network}
+\small
+\begin{block}{Three ingredients}
+A quantum neural network (QNN) on $n$ qubits is an encoding $S(\bm{x})$, a trainable circuit $W(\bm{\theta})$ and an observable $\bm{O}$,
+\[
+\vert\psi(\bm{x};\bm{\theta})\rangle=W(\bm{\theta})\,S(\bm{x})\,\vert 0\rangle^{\otimes n},\qquad
+f(\bm{x};\bm{\theta})=\langle\psi(\bm{x};\bm{\theta})\vert\,\bm{O}\,\vert\psi(\bm{x};\bm{\theta})\rangle .
+\]
+\end{block}
+\begin{block}{Our choices, those of the lecture notes}
+\begin{itemize}
+  \item Encoding: $S(\bm{x})=\bigotimes_qR_y(\phi_q)$ with angles $\phi_q$ linear in the features
+  \item Trainable part: $L$ layers, each with two rotations per qubit and a ladder of CNOT gates,
+  \[
+  W_l(\bm{\theta}_l)=\Bigl[\prod_{q=0}^{n-2}\mathrm{CNOT}_{q\to q+1}\Bigr]\prod_{q=0}^{n-1}R_z(\theta^z_{lq})\,R_y(\theta^y_{lq}) ,
+  \]
+  the hardware-efficient layers of week 7, with $P=2nL$ parameters
+  \item Observable: $\bm{O}=\bm{Z}_{n-1}$, the last qubit, so that $f\in[-1,1]$; a classical scale and offset, $af+b$, are added
+\end{itemize}
+\end{block}
+There is no activation function: the nonlinearity in $\bm{x}$ comes from the encoding.
+\end{frame}
+
+\begin{frame}{The circuit, with data re-uploading}
+\small
+\begin{center}
+\resizebox{\textwidth}{!}{
+\begin{quantikz}[column sep=0.22cm]
+\lstick{$\vert 0\rangle$} & \gate{R_y(\phi_0)} & \gate{R_y(\theta^y_{10})} & \gate{R_z(\theta^z_{10})} & \ctrl{1} & \gate{R_y(\phi_0)} & \gate{R_y(\theta^y_{20})} & \gate{R_z(\theta^z_{20})} & \ctrl{1} & \qw \\
+\lstick{$\vert 0\rangle$} & \gate{R_y(\phi_1)} & \gate{R_y(\theta^y_{11})} & \gate{R_z(\theta^z_{11})} & \targ{} & \gate{R_y(\phi_1)} & \gate{R_y(\theta^y_{21})} & \gate{R_z(\theta^z_{21})} & \targ{} & \meter{}
+\end{quantikz}}
+\end{center}
+Two qubits and two layers: $P=8$ parameters, and the output is $f=\langle\bm{Z}_1\rangle$.
+\begin{block}{Data re-uploading}
+The encoding is repeated before every layer,
+\[
+\vert\psi(\bm{x};\bm{\theta})\rangle=W_L(\bm{\theta}_L)\,S(\bm{x})\cdots W_2(\bm{\theta}_2)\,S(\bm{x})\,W_1(\bm{\theta}_1)\,S(\bm{x})\,\vert 0\rangle^{\otimes n} .
+\]
+This costs no qubits and makes the model much more expressive: every repetition adds frequencies. A classical network cannot avoid copying its input to many neurons; a quantum state cannot be copied, but the classical data can be loaded as often as we like.
+\end{block}
+\end{frame}
+
+\begin{frame}{What the circuit computes}
+\small
+\begin{block}{The observable, seen from the data}
+The output is $\langle 0\vert S^\dagger W^\dagger\bm{O}WS\vert 0\rangle$: we may move the observable backwards through the circuit, $\bm{O}\to W^\dagger\bm{O}W$. For $W=e^{-i\mathcal{H}}$,
+\[
+W^\dagger\bm{O}W=\bm{O}+i[\mathcal{H},\bm{O}]+\frac{i^2}{2!}[\mathcal{H},[\mathcal{H},\bm{O}]]+\cdots ,
+\]
+and every commutator spreads the observable over more qubits: depth builds correlations, as the cluster operator does in coupled-cluster theory.
+\end{block}
+\begin{block}{Why we measure the last qubit}
+A CNOT maps $\bm{Z}$ on its target to $\bm{Z}\bm{Z}$ on control and target, so the ladder maps $\bm{Z}_{n-1}$ to $\bm{Z}_0\bm{Z}_1\cdots\bm{Z}_{n-1}$: every qubit is seen. The $R_z$ rotations of the last layer commute with this string and have no effect.
+\end{block}
+\begin{block}{One layer is a product of cosines}
+The $R_y$ rotations turn each factor into $\cos\theta^y_q\bm{Z}_q-\sin\theta^y_q\bm{X}_q$, and in the product state $S(\bm{x})\vert 0\rangle$ we find $f(\bm{x};\bm{\theta})=\prod_{q}\cos(\phi_q+\theta^y_{1q})$ for $L=1$.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the state of the network}
+\begin{lstlisting}
+def ladder(n):                                # the basis states after CNOT 0->1, 1->2, ...
+    bits = np.cumsum(bit_table(n), axis=1) % 2                # bit q: parity of bits 0..q
+    return bits @ (2 ** np.arange(n - 1, -1, -1))
+
+def qnn_state(angles, theta, n, L, reupload=True):
+    """States W_L S ... W_1 S |0...0> for encoding angles (B, n) and parameters theta."""
+    angles = np.atleast_2d(angles)
+    theta = np.asarray(theta).reshape(-1, L, 2, n)            # layer, axis (y, z), qubit
+    psi = np.zeros((max(len(angles), len(theta)), 2**n), dtype=complex)
+    psi[:, 0] = 1
+    source = np.argsort(ladder(n))                            # origin of every amplitude
+    for l in range(L):
+        for q in range(n):
+            if l == 0 or reupload:
+                psi = apply_gate(psi, ry(angles[:, q]), q, n)             # the data
+            gate = rz(theta[:, l, 1, q]) @ ry(theta[:, l, 0, q])          # the parameters
+            psi = apply_gate(psi, gate, q, n)
+        psi = psi[:, source]                                              # the CNOT ladder
+    return psi
+\end{lstlisting}
+The parameters are ordered by layer, then by axis ($y$, then $z$), then by qubit.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the output, and a first check}
+\begin{lstlisting}
+def qnn(angles, theta, n, L, **options):
+    """The output f = <Z> of the last qubit, one number per input (or per parameter set)."""
+    z_last = 1 - 2 * bit_table(n)[:, -1]
+    return np.abs(qnn_state(angles, theta, n, L, **options))**2 @ z_last
+
+rng = np.random.default_rng(2027)
+angles = np.pi * np.array([[0.3, 0.7]])                       # one data point, two features
+theta1 = rng.uniform(-np.pi, np.pi, 4)                        # one layer on two qubits
+assert np.allclose(qnn(angles, theta1, 2, 1), np.prod(np.cos(angles + theta1[:2])))
+print("one layer:", qnn(angles, theta1, 2, 1).round(5), "= product of cosines")
+\end{lstlisting}
+\small
+The diagonal of $\bm{Z}_{n-1}$ is $+1$ for the bit strings ending in $0$ and $-1$ for those ending in $1$, so the output is the difference of two probabilities. On a device it is estimated from the measured bits of the last qubit.
+
+The assertion is the product of cosines of the previous slide, for one data point with the features $(0.3, 0.7)$ and random parameters.
+\end{frame}
+
+\begin{frame}{The output is a Fourier series}
+\small
+\begin{block}{The theorem (Schuld, Sweke and Meyer, 2021)}
+Let a scalar input enter through $G$ gates $e^{-i\phi\bm{P}_g/2}$ with $\phi=sx$ and Pauli generators $\bm{P}_g$. Then
+\[
+f(x;\bm{\theta})=\sum_{k=-G}^{G}c_k(\bm{\theta})\,e^{iksx},\qquad c_{-k}=c_k^{*}.
+\]
+\end{block}
+\begin{block}{Why}
+Each gate multiplies the two eigencomponents of its generator by $e^{\mp i\phi/2}$. Every amplitude is a sum of terms $e^{ik\phi/2}$ with $\vert k\vert\le G$, and the expectation value, quadratic in the amplitudes, a sum of terms $e^{ik\phi}$ with $\vert k\vert\le G$.
+\end{block}
+\begin{block}{Who decides what}
+\begin{itemize}
+  \item The \textbf{encoding} fixes the frequencies, $G=n\times(\text{number of uploads})$ for the same input on all qubits; the \textbf{trainable part} fixes the coefficients $c_k(\bm{\theta})$
+\end{itemize}
+The model never leaves the span of $1$, $\cos ksx$, $\sin ksx$, $k\le G$: a target with a higher frequency cannot be represented.
+\end{block}
+\end{frame}
+
+\begin{frame}{What the Fourier series means for the design}
+\small
+\begin{enumerate}
+  \item \textbf{A constrained series.} A scalar input gives $2G+1$ real coefficients, but they are functions of $P=2nL$ angles and not free. With $d$ inputs there are $(2G+1)^d$ coefficients and still only $P$ parameters. The model is a small curved surface in the space of Fourier series.
+  \item \textbf{The period is a choice.} The model has the period $2\pi/s$. A target which is not periodic must be given room: the data should cover half a period or less. Otherwise the model is forced to return to its starting value at the end of the interval.
+  \item \textbf{The depths are not nested.} A circuit with $L$ uploads contains $L$ copies of $S(x)$ which no choice of the angles can remove. More layers reach new functions, and may lose old ones. Next week we meet an example.
+  \item \textbf{A single layer has gaps.} For two qubits the product of two cosines contains only the sum and the difference of its arguments: the coefficient of $k=1$ vanishes for all parameters.
+\end{enumerate}
+\begin{alertblock}{Compare with a classical network}
+A classical network can represent any continuous function if it is wide enough. The function class of the circuit is fixed by the encoding, and we can read it off before any training.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the Fourier coefficients of a circuit}
+\begin{lstlisting}
+def fourier_coefficients(theta, n, L):
+    """c_k, k = -G, ..., G with G = n L, of f for the same angle phi on all qubits."""
+    G = n * L
+    phi = 2 * np.pi * np.arange(2 * G + 1) / (2 * G + 1)
+    f = qnn(np.tile(phi[:, None], (1, n)), theta, n, L)
+    return np.arange(-G, G + 1), np.fft.fftshift(np.fft.fft(f)) / len(f)
+
+for L in (1, 2, 4):
+    theta = rng.uniform(-np.pi, np.pi, 4 * L)
+    k, c = fourier_coefficients(theta, 2, L)
+    phi = 0.37
+    series = np.sum(c * np.exp(1j * k * phi)).real            # the series is the circuit
+    assert np.isclose(series, qnn([[phi, phi]], theta, 2, L)[0])
+    print(f"L = {L}  G = {2 * L}  |c_k|, k = 0..G:", np.abs(c[k >= 0]).round(3))
+\end{lstlisting}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+$L=1$, $G=2$: & $\vert c_k\vert=0.021,\ 0,\ 0.250$ \\
+$L=2$, $G=4$: & $\vert c_k\vert=0.041,\ 0.311,\ 0.072,\ 0.192,\ 0.046$ \\
+$L=4$, $G=8$: & $\vert c_k\vert=0.050,\ 0.114,\ 0.170,\ 0.150,\ 0.069,\ 0.057,\ 0.026,\ 0.009,\ 0.002$
+\end{tabular}
+
+The $2G+1$ coefficients follow exactly from $2G+1$ runs of the circuit. The band is $G=nL$, and the single layer has no $k=1$ component and $\vert c_2\vert=1/4$ for all parameters.
+\end{frame}
+
+%% ============================================================
+\section{Training}
+%% ============================================================
+
+\begin{frame}{Training: the loss and the loop}
+\small
+\begin{block}{Loss functions}
+For training pairs $(\bm{x}_i,y_i)$, $i=1,\dots,N$, we use the mean squared error
+\[
+\mathcal{L}(\bm{\theta},a,b)=\frac{1}{N}\sum_{i=1}^{N}\bigl[a\,f(\bm{x}_i;\bm{\theta})+b-y_i\bigr]^2 .
+\]
+For two classes with the labels $y_i=\pm1$ the same loss is used, and the predicted class is the sign of $af+b$.
+\end{block}
+\begin{block}{The hybrid loop}
+\begin{enumerate}
+  \item The device runs the circuit for every data point and estimates $f_i=f(\bm{x}_i;\bm{\theta})$
+  \item The classical computer evaluates the loss and its gradient, $\partial\mathcal{L}/\partial\theta_k=\frac{2}{N}\sum_i[af_i+b-y_i]\,a\,\partial f_i/\partial\theta_k$, and updates the parameters
+\end{enumerate}
+\end{block}
+The chain rule is classical. The quantum question is how to differentiate an expectation value with respect to a rotation angle. We answered it in week 5 for the VQE and repeat the answer here.
+\end{frame}
+
+\begin{frame}{The parameter-shift rule}
+\small
+Let $\theta$ be the angle of one gate $R(\theta)=e^{-i\theta\bm{P}/2}$ with $\bm{P}^2=\bm{I}$, and write the circuit as $A\,R(\theta)\,B$.
+\begin{block}{The output is a sinusoid in every angle}
+Since $R(\theta)=\cos(\theta/2)\bm{I}-i\sin(\theta/2)\bm{P}$, the state is a combination of two fixed vectors with the coefficients $\cos(\theta/2)$ and $\sin(\theta/2)$. The expectation value is quadratic in them,
+\[
+f(\theta)=\alpha+\beta\cos\theta+\gamma\sin\theta ,
+\]
+the Fourier series of the previous slides with $G=1$.
+\end{block}
+\begin{block}{The rule}
+From $f'(\theta)=-\beta\sin\theta+\gamma\cos\theta$ and the values at $\theta\pm\pi/2$,
+\[
+\frac{\partial f}{\partial\theta}=\frac{1}{2}\Bigl[f\bigl(\theta+\tfrac{\pi}{2}\bigr)-f\bigl(\theta-\tfrac{\pi}{2}\bigr)\Bigr] .
+\]
+\end{block}
+\begin{itemize}
+  \item It is exact, not a finite difference: the same circuit with one angle changed by a quarter turn
+  \item A gradient with $P$ parameters costs $2P$ circuits for every data point
+  \item Applied twice, $\partial^2f/\partial\theta^2=\frac{1}{4}[f(\theta+\pi)-2f(\theta)+f(\theta-\pi)]=\frac{1}{2}[f(\theta+\pi)-f(\theta)]$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Why the shift rule and not a finite difference}
+\small
+\begin{block}{Shot noise}
+Each expectation value is estimated from $S$ shots, with the variance $(1-f^2)/S$. The shift rule is half the difference of two estimates,
+\[
+\mathrm{Var}\Bigl[\frac{\partial f}{\partial\theta}\Bigr]_{\text{shift}}=\frac{\sigma_+^2+\sigma_-^2}{4}\le\frac{1}{2S},\qquad
+\mathrm{Var}\Bigl[\frac{\partial f}{\partial\theta}\Bigr]_{\text{difference}}=\frac{\sigma_+^2+\sigma_-^2}{4h^2} .
+\]
+A finite difference with the step $h$ divides the same noise by $h$: the bias falls as $h^2$, the noise grows as $1/h$.
+\end{block}
+\begin{block}{A response function}
+With the generator $\bm{K}=\bm{P}/2$ and the observable moved back to the gate, $\bm{O}_{\mathrm{eff}}=A^\dagger\bm{O}A$, the derivative is $\partial f/\partial\theta=i\langle[\bm{K},\bm{O}_{\mathrm{eff}}]\rangle$: the linear-response formula of many-body physics, with the generator of the gate as the perturbation.
+\end{block}
+\begin{block}{A remark on backpropagation}
+A classical network obtains all $P$ derivatives at the cost of about two evaluations. Here the cost is $2P$: intermediate states cannot be stored and reused.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the gradient from shifted circuits}
+\begin{lstlisting}
+def gradient(angles, theta, n, L):
+    """Parameter-shift rule: df/dtheta_k for every input, shape (B, P), from 2P circuits."""
+    angles, theta = np.atleast_2d(angles), np.asarray(theta, dtype=float)
+    P = theta.size
+    shifts = np.concatenate([np.eye(P), -np.eye(P)]) * np.pi / 2
+    thetas = np.repeat(theta + shifts, len(angles), axis=0)   # 2P parameter sets, B inputs
+    f = qnn(np.tile(angles, (2 * P, 1)), thetas, n, L).reshape(2 * P, -1)
+    return 0.5 * (f[:P] - f[P:]).T
+
+theta = rng.uniform(-np.pi, np.pi, 8)                         # two layers on two qubits
+g_shift = gradient(angles, theta, 2, 2)[0]
+eps = 1e-6
+g_fd = np.array([qnn(angles, theta + d, 2, 2)[0] - qnn(angles, theta - d, 2, 2)[0]
+                 for d in eps * np.eye(8)]) / (2 * eps)
+assert np.allclose(g_shift, g_fd, atol=1e-8)
+print(g_shift.round(5))                      # the last two: R_z of the last layer, not seen
+\end{lstlisting}
+The output is \texttt{[0.0043 -0.10064 0.00055 -0.00087 0.00684 -0.06462 0. 0.]}: the two $R_z$ angles of the last layer have no effect on the output, as predicted.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the gradient from a finite number of shots}
+\begin{lstlisting}
+def estimated_difference(shift, shots, rng, repeats=2000):
+    """f(theta_1 + shift) - f(theta_1 - shift), both estimated from shots, many times."""
+    plus, minus = theta.copy(), theta.copy()
+    plus[1] += shift; minus[1] -= shift
+    p_zero = (1 + np.array([qnn(angles, plus, 2, 2)[0], qnn(angles, minus, 2, 2)[0]])) / 2
+    f = 2 * rng.binomial(shots, p_zero, size=(repeats, 2)) / shots - 1
+    return f[:, 0] - f[:, 1]
+
+by_shift = 0.5 * estimated_difference(np.pi / 2, 1000, rng)
+by_difference = estimated_difference(0.01, 1000, rng) / 0.02
+print(f"exact {g_shift[1]:.4f}   shift rule {by_shift.mean():.4f} +- {by_shift.std():.4f}")
+print(f"finite difference {by_difference.mean():.4f} +- {by_difference.std():.4f}")
+\end{lstlisting}
+\small
+One component of the gradient, estimated $2000$ times from $1000$ shots per circuit:
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+& mean & standard deviation \\
+\midrule
+exact & $-0.1006$ & \\
+shift rule & $-0.1007$ & $0.022$ \\
+finite difference, $h=0.01$ & $-0.090$ & $0.227$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The finite difference is ten times as noisy with the same number of shots.
+\end{frame}
+
+\begin{frame}[fragile]{Code: Adam and the fit}
+\begin{lstlisting}
+def adam(grad, x0, steps=400, rate=0.05, b1=0.9, b2=0.999):
+    x, m, v = np.array(x0, dtype=float), 0.0, 0.0
+    for t in range(1, steps + 1):
+        g = grad(x)
+        m, v = b1 * m + (1 - b1) * g, b2 * v + (1 - b2) * g**2
+        x = x - rate * (m / (1 - b1**t)) / (np.sqrt(v / (1 - b2**t)) + 1e-8)
+    return x
+
+def predict(angles, w, n, L):                 # w = (theta, a, b): the model a f + b
+    return w[-2] * qnn(angles, w[:-2], n, L) + w[-1]
+
+def fit(angles, y, n, L, rng, steps=400, rate=0.05):
+    """Minimize the mean squared error of a f(x; theta) + b with Adam and the shift rule."""
+    def grad(w):
+        f = qnn(angles, w[:-2], n, L)
+        r = 2 * (w[-2] * f + w[-1] - y) / len(y)              # dLoss / d(output)
+        g_theta = w[-2] * r @ gradient(angles, w[:-2], n, L)
+        return np.concatenate([g_theta, [r @ f, r.sum()]])
+    w0 = np.concatenate([rng.uniform(-np.pi, np.pi, 2 * n * L), [1.0, 0.0]])
+    return adam(grad, w0, steps, rate)
+\end{lstlisting}
+\small
+Adam is gradient descent with a running mean of the gradient and of its square: every parameter gets its own step length. This makes it robust against the different scales of the components and against shot noise.
+\end{frame}
+
+%% ============================================================
+\section{Regression and classification}
+%% ============================================================
+
+\begin{frame}{Regression: a noisy cubic}
+\small
+\begin{block}{The problem (Section 11.7.1 of the lecture notes)}
+\[
+y=x^3-2x^2+\tfrac{1}{2}x+1+\varepsilon,\qquad x\in[-2,2],\qquad \varepsilon\sim\mathcal{N}(0,0.15^2) ,
+\]
+with $150$ points for the training and $100$ for the test. The noise sets a floor of $0.15^2=0.0225$ for the mean squared error.
+\end{block}
+\begin{block}{The model}
+\begin{itemize}
+  \item Two qubits with the same angle $\phi=\pi x/4$ on both: the data cover half a period of the model
+  \item $L=1$, $2$ and $4$ layers with re-uploading: the frequencies $k\pi/4$ with $\vert k\vert\le 2L$
+  \item The output $af+b$, with the targets shifted and scaled to mean zero and variance one
+  \item $400$ steps of Adam with the rate $0.05$, gradients from the shift rule
+\end{itemize}
+\end{block}
+\begin{block}{What to expect}
+One layer is a product of two cosines with a fixed amplitude of the second harmonic and no first harmonic. It cannot fit a cubic. Two layers have nine Fourier coefficients and eight angles.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the regression}
+\begin{lstlisting}
+def target(x):
+    return x**3 - 2 * x**2 + 0.5 * x + 1
+
+rng = np.random.default_rng(42)
+x_all = rng.uniform(-2, 2, 250)
+y_all = target(x_all) + rng.normal(0, 0.15, 250)              # noise floor 0.15**2 = 0.0225
+x_train, y_train, x_test, y_test = x_all[:150], y_all[:150], x_all[150:], y_all[150:]
+mean, scale = y_train.mean(), y_train.std()
+
+def encode(x):                                # the angle pi x / 4 on both qubits:
+    return np.pi * np.tile(np.asarray(x)[:, None], (1, 2)) / 4    # half a period
+
+regression = {}
+for L in (1, 2, 4):
+    w = fit(encode(x_train), (y_train - mean) / scale, 2, L, np.random.default_rng(1))
+    model = lambda x, w=w, L=L: scale * predict(encode(x), w, 2, L) + mean
+    mse = [np.mean((model(x) - y)**2) for x, y in ((x_train, y_train), (x_test, y_test))]
+    regression[L] = (model, mse)
+    print(f"L = {L}  P = {w.size:2d}  MSE train = {mse[0]:.3f}  test = {mse[1]:.3f}")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Regression: results}
+\small
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & parameters & train MSE & test MSE \\
+\midrule
+QNN, two qubits, $L=1$ & $6$ & $7.67$ & $9.07$ \\
+QNN, two qubits, $L=2$ & $10$ & $0.055$ & $0.061$ \\
+QNN, two qubits, $L=4$ & $18$ & $0.029$ & $0.024$ \\
+classical network $1$--$16$--$16$--$1$ (lecture notes) & $321$ & $0.024$ & $0.022$ \\
+noise floor & & $0.0225$ & $0.0225$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The single layer fails completely, as its Fourier spectrum told us before the training
+  \item With four layers the circuit reaches the noise floor with $18$ parameters
+  \item The classical network needs many more parameters here, but each of its parameters is cheap: the comparison of parameter counts says little about the cost
+  \item The numbers are those of Table 11.4 of the lecture notes, reproduced with the code of these slides
+\end{itemize}
+\begin{alertblock}{What made it work}
+The choice of the period and of the number of uploads, both made by us and not by the training. A model whose data covered the full period would be forced to $f(-2)=f(2)$.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Classification: two moons}
+\small
+\begin{block}{The variational classifier}
+\begin{itemize}
+  \item Two features, rescaled to $[0,1]$, as the angles $\phi_q=\pi x_q$ of two qubits
+  \item The same layers as before, with re-uploading
+  \item Labels $y=\pm1$, square loss, and the predicted class $\mathrm{sign}(af+b)$
+\end{itemize}
+\end{block}
+\begin{block}{The data}
+Two interleaved half circles with Gaussian noise, $160$ points, of which $100$ are used for the training. The two classes cannot be separated by a straight line.
+\end{block}
+\begin{block}{What the depth does}
+With one layer the model is $a\cos(\phi_0+\theta_0)\cos(\phi_1+\theta_1)+b$. With three layers it has all the frequencies up to $3$ in each feature, and mixed terms.
+\end{block}
+A quantum support vector machine (chapter 9 of the lecture notes) uses the same encoding, and a classical optimization over the overlaps of the encoded data points instead of a trainable circuit.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the classifier}
+\begin{lstlisting}
+def two_moons(m, noise, rng):
+    t = rng.uniform(0, np.pi, m)
+    upper = np.c_[np.cos(t[:m // 2]), np.sin(t[:m // 2])]
+    lower = np.c_[1 - np.cos(t[m // 2:]), 0.5 - np.sin(t[m // 2:])]
+    X = np.r_[upper, lower] + rng.normal(0, noise, (m, 2))
+    X = (X - X.min(axis=0)) / (X.max(axis=0) - X.min(axis=0))  # features in [0, 1]
+    return X, np.r_[-np.ones(m // 2), np.ones(m - m // 2)]
+
+rng = np.random.default_rng(7)
+X, labels = two_moons(160, 0.12, rng)
+order = rng.permutation(160)
+train, test = order[:100], order[100:]
+
+classifier = {}
+for L in (1, 3):                              # feature q is the angle pi x_q of qubit q
+    w = fit(np.pi * X[train], labels[train], 2, L, np.random.default_rng(3), steps=300)
+    accuracy = [np.mean(np.sign(predict(np.pi * X[s], w, 2, L)) == labels[s])
+                for s in (train, test)]
+    classifier[L] = (w, accuracy)
+    print(f"L = {L}  parameters = {w.size:2d}  accuracy train = {accuracy[0]:.2f}"
+          f"  test = {accuracy[1]:.2f}")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Classification: results}
+\small
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & parameters & accuracy, training & accuracy, test \\
+\midrule
+QNN, two qubits, $L=1$ & $6$ & $0.84$ & $0.93$ \\
+QNN, two qubits, $L=3$ & $14$ & $1.00$ & $1.00$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item One layer separates most of the points, three layers all of them, on the training and on the test set
+  \item The lecture notes (Table 11.5) compare the same model on four data sets with a classical support vector machine and with a quantum kernel: with three layers the QNN matches the classical method, and it never beats it
+  \item On data of this kind there is nothing a quantum model could gain: the classical methods are already perfect
+\end{itemize}
+\begin{alertblock}{An honest reading}
+These examples show how the model works and what its function class is. They are not evidence for an advantage. For that one needs data whose structure a classical model cannot capture, and the most natural candidates are quantum states themselves (week 17).
+\end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.6))
+grid = np.linspace(-2, 2, 200)
+axes[0].plot(x_train, y_train, ".", color="0.7", label="training data")
+axes[0].plot(grid, target(grid), "k", label="target")
+for L, (model, mse) in regression.items():
+    axes[0].plot(grid, model(grid), "--", label=f"QNN, $L={L}$")
+axes[0].set_xlabel("$x$"); axes[0].set_ylabel("$y$"); axes[0].legend(fontsize=8)
+
+u = np.linspace(0, 1, 60)
+mesh = np.array(np.meshgrid(u, u)).reshape(2, -1).T
+values = predict(np.pi * mesh, classifier[3][0], 2, 3).reshape(60, 60)
+axes[1].contourf(u, u, values, levels=20, cmap="RdBu", alpha=0.6)
+axes[1].contour(u, u, values, levels=[0], colors="k")
+axes[1].scatter(*X[train].T, c=labels[train], cmap="RdBu", edgecolors="k", s=18)
+axes[1].set_xlabel("$x_0$"); axes[1].set_ylabel("$x_1$")
+axes[1].set_title("two moons, $L=3$: output and decision boundary", fontsize=9)
+fig.tight_layout(); fig.savefig("figures/qnn.png", dpi=150)
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The two examples}
+\begin{center}
+\includegraphics[width=0.98\textwidth]{figures/qnn.png}
+\end{center}
+\footnotesize
+Left: the noisy cubic with $L=1$, $2$ and $4$ layers. Right: the output of the classifier with three layers on the two moons, with the decision boundary $af+b=0$ (black) and the training points.
+\end{frame}
+
+%% ============================================================
+\section{One family of variational models}
+%% ============================================================
+
+\begin{frame}{One family: the VQE, the QAOA and the QNN}
+\footnotesize
+\begin{center}
+\begin{tabular}{@{}p{2.5cm}p{3.3cm}p{3.3cm}p{3.5cm}@{}}
+\toprule
+& VQE (weeks 5--7) & QAOA (weeks 12--13) & QNN (this week) \\
+\midrule
+data enter & not at all & through the cost Hamiltonian & through the encoding $S(\bm{x})$ \\
+trainable circuit & from the physics (UCC, ADAPT) or hardware-efficient & dictated by the problem, two angles per layer & hardware-efficient layers \\
+observable & the Hamiltonian & the cost Hamiltonian & one Pauli $\bm{Z}$ \\
+loss & the energy & the cost & the error on the data \\
+answer & an energy and a state & a bit string & a prediction $f(\bm{x})$ \\
+gradients & shift rule & one shift per gate & shift rule \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{block}{The same loop three times}
+A circuit with parameters, expectation values from shots, a classical optimizer. What we learned about measurements (week 5), noisy shots and barren plateaus (week 7) and local minima (week 12) applies to all three.
+\end{block}
+\begin{block}{The difference}
+In the VQE and the QAOA the problem tells us which circuit to use. For the QNN nothing does, and the generic layers pay for it in trainability (next week).
+\end{block}
+\end{frame}
+
+\begin{frame}{Three structures behind the methods of the course}
+\small
+\begin{center}
+\begin{tabular}{@{}p{2.0cm}p{5.2cm}p{5.0cm}@{}}
+\toprule
+Structure & Mathematical object & Methods \\
+\midrule
+Geometry & overlaps of states, $K(\bm{x},\bm{x}')=\vert\langle\phi(\bm{x})\vert\phi(\bm{x}')\rangle\vert^2$, and the metric of the circuit states & quantum kernels; the natural gradient (next week) \\
+Dynamics & a variational state which follows a gradient or an imaginary-time flow & VQE, QAOA, QNN \\
+Operators & functions of an operator, $e^{-i\mathcal{H}t}$ and $A^{-1}$, through its spectrum & phase estimation, HHL \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{block}{Learning as approximation}
+\begin{itemize}
+  \item HHL and phase estimation apply a function of an operator exactly, on a fault-tolerant machine
+  \item The variational methods approximate a state or a function inside a small family of circuits
+  \item The kernel methods never leave the geometry of the encoded data
+\end{itemize}
+\end{block}
+Next week we quantify the trade-off behind all variational methods: a circuit which can reach more states is harder to train.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Statevector
+
+    qc = QuantumCircuit(2)
+    for l in range(2):                           # the two layers of the lecture
+        for q in range(2):
+            qc.ry(angles[0, q], q)               # the data
+            qc.ry(theta[4 * l + q], q)           # the parameters: R_y, then R_z
+            qc.rz(theta[4 * l + 2 + q], q)
+        qc.cx(0, 1)
+    probabilities = Statevector(qc).reverse_qargs().probabilities()   # our qubit order
+    f_qiskit = probabilities @ (1 - 2 * bit_table(2)[:, -1])
+    assert np.isclose(f_qiskit, qnn(angles, theta, 2, 2)[0])
+    print("Qiskit:", f_qiskit.round(6), " our code:", qnn(angles, theta, 2, 2)[0].round(6))
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+\small
+The circuit of two layers on two qubits with random parameters gives $f=-0.99479$ in both codes. Qiskit numbers the qubits from the right, which is why the order is reversed before the comparison.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+    qsharp.init()
+    qsharp.eval("""
+        operation Network(phi : Double[], theta : Double[]) : Unit {
+            use qs = Qubit[2];
+            for l in 0..1 {
+                for q in 0..1 {
+                    Ry(phi[q], qs[q]); Ry(theta[4 * l + q], qs[q]);   // data, parameters
+                    Rz(theta[4 * l + 2 + q], qs[q]);
+                }
+                CNOT(qs[0], qs[1]);
+            }
+            Std.Diagnostics.DumpMachine(); ResetAll(qs);
+        }""")
+    arguments = [float(a) for a in angles[0]], [float(t) for t in theta]
+    shot = qsharp.run(qdk.code.Network, 1, *arguments, save_events=True)[0]
+    P_qdk = np.abs(np.array(shot["dumps"][0].as_dense_state()))**2
+    f_qdk = P_qdk @ (1 - 2 * bit_table(2)[:, -1])
+    assert np.isclose(f_qdk, qnn(angles, theta, 2, 2)[0])
+    print("QDK:", f_qdk.round(6))
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary}
+\small
+\begin{block}{Today}
+\begin{itemize}
+  \item In a quantum model the data are loaded by a feature map, which is part of the model
+  \item The quantum neural network: $f(\bm{x};\bm{\theta})=\langle 0\vert S^\dagger W^\dagger\bm{O}WS\vert 0\rangle$ with angle encoding, layers of rotations and CNOT gates, and data re-uploading
+  \item The output is a Fourier series: frequencies from the encoding, coefficients from the trainable angles
+  \item The parameter-shift rule: $2P$ circuits per gradient, ten times less noise than a finite difference
+  \item A noisy cubic fitted to the noise floor with four layers, two moons classified with three
+  \item The VQE, the QAOA and the QNN are one family of models
+\end{itemize}
+\end{block}
+\begin{block}{Next lecture, May 13 (no lecture on May 6)}
+\begin{itemize}
+  \item The geometry of the training: the quantum Fisher information and the natural gradient
+  \item Barren plateaus, and what can be done about them
+  \item Physics-informed quantum neural networks: differential equations
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the fourteenth week, exercise session April 29}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical: encodings and kernels, what the circuit computes, and the shift rule
+  \item Exercises 4 and 5 are computational: your own quantum neural network, and regression and classification
+\end{itemize}
+\end{block}
+The deadline of the second project is June 1 at midnight. A quantum neural network for a data set of your choice is one possible topic.
+\end{frame}
+
+\begin{frame}{Exercise 1: Encodings and kernels (theory)}
+\begin{enumerate}
+  \item Show that the angle encoding $\bigotimes_qR_y(\pi x_q)\vert 0\rangle$ gives the kernel $\vert\langle\phi(\bm{x})\vert\phi(\bm{y})\rangle\vert^2=\prod_q\cos^2[\pi(x_q-y_q)/2]$.
+  \item How many qubits and how many gates do the basis, the angle and the amplitude encoding need for a data point with $d=16$ features?
+  \item Write the circuit which prepares the amplitude encoding of a normalized vector with four real components, with $R_y$ rotations and one controlled rotation.
+  \item A data set with $N$ points is loaded with the amplitude encoding. Why does the number of features $2^n$ per $n$ qubits not give an exponential speedup of the training by itself?
+  \item For the feature map $e^{-i(x_0\bm{Z}_0+x_1\bm{Z}_1+x_0x_1\bm{Z}_0\bm{Z}_1)}H^{\otimes 2}\vert 00\rangle$, write the state and show that it is entangled for generic $x_0x_1$.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: What the circuit computes (theory)}
+\begin{enumerate}
+  \item Show that $\mathrm{CNOT}_{0\to1}\,\bm{Z}_1\,\mathrm{CNOT}_{0\to1}=\bm{Z}_0\bm{Z}_1$, and that the ladder maps $\bm{Z}_{n-1}$ to $\bm{Z}_0\cdots\bm{Z}_{n-1}$.
+  \item Derive the product of cosines for one layer. Why do the angles $\theta^z$ not appear?
+  \item A ring of CNOT gates is closed by $\mathrm{CNOT}_{n-1\to0}$, and $\bm{Z}_0$ is measured. Which string does the observable become, and which rotations of the last layer are invisible?
+  \item For two qubits with the same angle $\phi$ on both and one layer, find the Fourier coefficients $c_0$, $c_1$ and $c_2$ as functions of the angles.
+  \item A target function on $[0,1]$ is $\sin(6\pi x)$. With the encoding angle $\pi x$ on two qubits, how many uploads are needed at least? What changes with the angle $2\pi x$?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: The shift rule (theory)}
+\begin{enumerate}
+  \item Derive $f(\theta)=\alpha+\beta\cos\theta+\gamma\sin\theta$ for a gate $e^{-i\theta\bm{P}/2}$ and express $\alpha$, $\beta$ and $\gamma$ through expectation values of $\bm{O}_{\mathrm{eff}}$, $\bm{P}\bm{O}_{\mathrm{eff}}\bm{P}$ and $i[\bm{P},\bm{O}_{\mathrm{eff}}]$.
+  \item Derive the shift rule and the formula for the second derivative, including the factor $1/4$.
+  \item Show that the rule with the shifts $\pm s$ reads $f'(\theta)=[f(\theta+s)-f(\theta-s)]/(2\sin s)$. For which $s$ is the variance from shot noise smallest?
+  \item Compute the variance of the estimated derivative for $S$ shots per circuit and compare with a central difference with the step $h$. For which $h$ is the total error of the finite difference smallest, and how does it scale with $S$?
+  \item How many circuits are needed for the gradient of the square loss for $N$ data points and $P$ parameters? How does the number change if a random subset of $m$ points is used in every step?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: Your own quantum neural network (computation)}
+\begin{enumerate}
+  \item Write your own simulator for the network of the lecture, for any number of qubits and layers, and verify the product of cosines for one layer on three qubits.
+  \item Compute the Fourier coefficients for two qubits and $L=1,\dots,4$ and verify that the band is $2L$. Repeat without re-uploading. What is the band then?
+  \item Implement the parameter-shift rule and compare with finite differences. Which components vanish, and why?
+  \item Estimate the output from $100$, $1000$ and $10000$ shots, by sampling the last qubit. Compare the standard deviation of the shift rule with the bound $1/\sqrt{2S}$.
+  \item Check the output of your circuit with Qiskit and with the QDK.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: Regression and classification (computation)}
+\begin{enumerate}
+  \item Reproduce the regression of the lecture for $L=1$, $2$ and $4$.
+  \item Change the encoding angle to $\pi x/2$, so that the data cover the full period. What happens to the fit at the two ends of the interval?
+  \item Fit $y=\sin(3x)$ on $[-2,2]$ with two qubits. Which combinations of the scale of the encoding and the depth work? Use the Fourier series to explain it.
+  \item Train the classifier on the two moons with $L=1$, $2$ and $3$, with ten different random starts each. How much do the accuracies vary?
+  \item Train the classifier with gradients estimated from $100$ shots per circuit. How many steps of Adam are needed, compared with the exact gradients?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\begin{itemize}
+  \item M. Schuld and F. Petruccione, \emph{Machine Learning with Quantum Computers}, Springer (2021)
+  \item K. Mitarai, M. Negoro, M. Kitagawa and K. Fujii, Quantum circuit learning, Physical Review A \textbf{98}, 032309 (2018)
+  \item E. Farhi and H. Neven, Classification with quantum neural networks on near term processors, arXiv:1802.06002 (2018)
+  \item M. Schuld, V. Bergholm, C. Gogolin, J. Izaac and N. Killoran, Evaluating analytic gradients on quantum hardware, Physical Review A \textbf{99}, 032331 (2019)
+  \item A. P\'erez-Salinas, A. Cervera-Lierta, E. Gil-Fuster and J. I. Latorre, Data re-uploading for a universal quantum classifier, Quantum \textbf{4}, 226 (2020)
+  \item M. Schuld, R. Sweke and J. J. Meyer, Effect of data encoding on the expressive power of variational quantum-machine-learning models, Physical Review A \textbf{103}, 032430 (2021)
+  \item V. Havl\'{\i}\v{c}ek et al., Supervised learning with quantum-enhanced feature spaces, Nature \textbf{567}, 209 (2019)
+  \item M. Benedetti, E. Lloyd, S. Sack and M. Fiorentini, Parameterized quantum circuits as machine learning models, Quantum Science and Technology \textbf{4}, 043001 (2019)
+  \item D. P. Kingma and J. Ba, Adam: a method for stochastic optimization, arXiv:1412.6980 (2014)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapters 8 and 11
+\end{itemize}
+\end{frame}
+
+\end{document}

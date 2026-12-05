@@ -1,0 +1,1014 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 15, Thursday May 13, 2027
+%%  Quantum neural networks: geometry, barren plateaus and differential equations
+%%  Sources: doc/src/week15/Latexnotes/week15.tex and addition2week15.tex, and
+%%  doc/src/week14/LatexFiles/week14.tex of the course repository (2026), and chapter 11
+%%  (Sections 11.5, 11.6 and 11.8) of the lecture notes.
+%%  The notebook week15.ipynb is generated from this file with ../beamer_to_notebook.py;
+%%  edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 15: Training and physics-informed networks]{Quantum Neural Networks: Geometry, Barren Plateaus and Differential Equations}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{May 13, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from the last lecture, April 29}
+\small
+\begin{block}{Two weeks ago we}
+\begin{enumerate}
+  \item defined the quantum neural network, $f(\bm{x};\bm{\theta})=\langle 0\vert S^\dagger(\bm{x})W^\dagger(\bm{\theta})\,\bm{O}\,W(\bm{\theta})S(\bm{x})\vert 0\rangle$, with angle encoding, layers of $R_y$ and $R_z$ rotations with a ladder of CNOT gates, and data re-uploading
+  \item showed that its output is a Fourier series: the encoding fixes the frequencies, $\vert k\vert\le G$ with $G$ the number of gates which carry the input, and the trainable angles fix the coefficients
+  \item trained it with the parameter-shift rule,
+  \[
+  \frac{\partial f}{\partial\theta}=\frac{1}{2}\Bigl[f\bigl(\theta+\tfrac{\pi}{2}\bigr)-f\bigl(\theta-\tfrac{\pi}{2}\bigr)\Bigr] ,
+  \]
+  on a regression and on a classification problem
+\end{enumerate}
+\end{block}
+\begin{block}{Three questions were left open}
+\begin{itemize}
+  \item Is the gradient the best direction? The same change of an angle can change the state a lot, or not at all
+  \item Can the model be trained at all when it becomes large?
+  \item Can it be used for something else than fitting data?
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday May 13, 10.15--12}
+\begin{enumerate}
+  \item The geometry of the circuit states: the quantum Fisher information
+  \item The natural gradient, and its relation to imaginary-time evolution and to stochastic reconfiguration
+  \item Barren plateaus: when the gradients vanish, why, and what can be done
+  \item Physics-informed quantum neural networks: derivatives with respect to the input from shift rules
+  \item The Poisson equation, which we solved with the HHL algorithm in week 11, now with a variational circuit
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday May 13, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): three theoretical and two computational exercises
+  \item Run the notebook of the week, \texttt{week15.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{Next week}
+May 20: from quantum neural networks to generative models and Boltzmann machines. The deadline of the second project is June 1 at midnight.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Articles}
+\begin{itemize}
+  \item Stokes et al., Quantum natural gradient, Quantum \textbf{4}, 269 (2020), \href{https://arxiv.org/abs/1909.02108}{arXiv:1909.02108}
+  \item McClean et al., Barren plateaus in quantum neural network training landscapes, Nature Communications \textbf{9}, 4812 (2018), \href{https://arxiv.org/abs/1803.11173}{arXiv:1803.11173}
+  \item Cerezo et al., Cost function dependent barren plateaus in shallow parametrized quantum circuits, Nature Communications \textbf{12}, 1791 (2021), \href{https://arxiv.org/abs/2001.00550}{arXiv:2001.00550}
+  \item Wierichs et al., General parameter-shift rules for quantum gradients, Quantum \textbf{6}, 677 (2022), \href{https://arxiv.org/abs/2107.12390}{arXiv:2107.12390}
+  \item Kyriienko, Paine and Elfving, Solving nonlinear differential equations with differentiable quantum circuits, Physical Review A \textbf{103}, 052416 (2021), \href{https://arxiv.org/abs/2011.10395}{arXiv:2011.10395}
+  \item Raissi, Perdikaris and Karniadakis, Physics-informed neural networks, Journal of Computational Physics \textbf{378}, 686 (2019)
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 11: Sections 11.5 (geometry: the quantum Fisher information), 11.6 (barren plateaus) and 11.8 (physics-informed quantum neural networks)
+  \item Programs: \texttt{qfi.py}, \texttt{barren.py}, \texttt{qpinn.py} and \texttt{poisson.py} in \texttt{LectureMaterial/BookPrograms/chapter11}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{The geometry of the circuit states}
+%% ============================================================
+
+\begin{frame}{Why geometry}
+\small
+\begin{block}{The angles are coordinates, not the object}
+The loss depends on the angles only through the state $\vert\psi(\bm{\theta})\rangle$. Gradient descent treats all angles alike. But
+\begin{itemize}
+  \item some directions change the state a lot, and some not at all (an $R_z$ on $\vert 0\rangle$ changes a phase only)
+  \item a different parametrization of the same circuit would give a different step
+\end{itemize}
+\end{block}
+\begin{block}{A distance between states}
+The natural measure of how far a step has taken us is the distance between the states,
+\[
+d^2(\psi,\phi)=1-\vert\langle\psi\vert\phi\rangle\vert^2 ,
+\]
+zero when the two states differ by a phase only. For a small step in the angles it is a quadratic form,
+\[
+d^2\bigl(\psi(\bm{\theta}),\psi(\bm{\theta}+d\bm{\theta})\bigr)=\frac{1}{4}\sum_{ij}F_{ij}(\bm{\theta})\,d\theta_i\,d\theta_j+\cdots ,
+\]
+and $F$ is the \emph{quantum Fisher information}, the metric of the surface of states which the circuit can reach.
+\end{block}
+\end{frame}
+
+\begin{frame}{From the classical to the quantum Fisher information}
+\small
+\begin{columns}[T]
+\column{0.49\textwidth}
+\begin{block}{Classical}
+For a family of distributions $p(x\vert\bm{\theta})$,
+\[
+F^{\mathrm{cl}}_{ij}=\mathbb{E}_{x\sim p}\Bigl[\frac{\partial\log p}{\partial\theta_i}\frac{\partial\log p}{\partial\theta_j}\Bigr] ,
+\]
+the covariance of the \emph{score} $\partial_{\bm{\theta}}\log p$. It measures how well nearby parameters can be told apart from samples, and it bounds the precision of any unbiased estimate (Cram\'er--Rao),
+\[
+\mathrm{Var}(\hat\theta)\ge\frac{1}{N\,F^{\mathrm{cl}}} .
+\]
+\end{block}
+\column{0.47\textwidth}
+\begin{block}{Quantum}
+A measurement of $\vert\psi(\bm{\theta})\rangle$ in some basis gives a distribution $p(x\vert\bm{\theta})=\vert\langle x\vert\psi(\bm{\theta})\rangle\vert^2$ with a classical Fisher information. It depends on the basis. The quantum Fisher information is the largest value over all measurements,
+\[
+F^{\mathrm{cl}}\preceq F ,
+\]
+and it depends on the state alone.
+\end{block}
+\end{columns}
+\begin{block}{Where we will meet the classical one}
+Next week, for the Boltzmann machines, where the model is a probability distribution. The score function and the logarithm of the likelihood are the central objects there, and the matrix $F^{\mathrm{cl}}$ is the curvature of the Kullback--Leibler divergence between neighbouring distributions.
+\end{block}
+\end{frame}
+
+\begin{frame}{The quantum Fisher information matrix}
+\small
+\begin{block}{Definition, for a pure state}
+\[
+F_{ij}=4\,\mathrm{Re}\Bigl[\langle\partial_i\psi\vert\partial_j\psi\rangle-\langle\partial_i\psi\vert\psi\rangle\langle\psi\vert\partial_j\psi\rangle\Bigr],\qquad
+\vert\partial_i\psi\rangle=\frac{\partial}{\partial\theta_i}\vert\psi(\bm{\theta})\rangle .
+\]
+The second term removes changes of the phase. One quarter of $F$ is the Fubini--Study metric.
+\end{block}
+\begin{block}{For rotation gates}
+For a gate $e^{-i\theta_k\bm{P}_k/2}$ the derivative is the same circuit with the angle shifted by $\pi$,
+\[
+\frac{\partial}{\partial\theta_k}e^{-i\theta_k\bm{P}_k/2}=\frac{1}{2}e^{-i(\theta_k+\pi)\bm{P}_k/2}
+\quad\Longrightarrow\quad
+\vert\partial_k\psi(\bm{\theta})\rangle=\frac{1}{2}\vert\psi(\bm{\theta}+\pi\bm{e}_k)\rangle .
+\]
+All elements of $F$ are overlaps of shifted circuits. The diagonal is the variance of the generator, moved to the beginning of the circuit: $F_{kk}=1-\langle\tilde{\bm{P}}_k\rangle^2$.
+\end{block}
+\begin{block}{On a device}
+The overlaps are measured with a Hadamard test: of the order of $P^2$ circuits, against $2P$ for the gradient.
+\end{block}
+\end{frame}
+
+\begin{frame}{What the matrix tells us before any training}
+\small
+\begin{block}{Rank}
+The rank of $F$ counts the directions in parameter space along which the state changes. If it is smaller than the number of parameters, some combinations of angles do not move the state: they are redundant at this point.
+\end{block}
+\begin{block}{A bound from the dimension}
+A normalized state of $n$ qubits, up to a phase, has $2\cdot2^n-2$ real degrees of freedom: six for two qubits. A circuit with eight parameters has at least two redundant directions for every input.
+\end{block}
+\begin{block}{State and observable are different questions}
+A direction can change the state and leave the output unchanged: the output sees the state through one observable. A direction which does not change the state cannot change any output.
+\end{block}
+\begin{block}{Eigenvalues}
+Large eigenvalues are stiff directions, small ones flat directions. A spectrum which collapses towards zero warns that the gradients will be small as well: for a cost $C=\langle\bm{O}\rangle$, $\vert\partial_kC\vert^2\le F_{kk}\,\mathrm{Var}(\bm{O})$.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code from last week: gates on a batch of states}
+\begin{lstlisting}
+import os
+import numpy as np
+import matplotlib.pyplot as plt
+os.makedirs("figures", exist_ok=True)
+
+def ry(a):                                    # exp(-i a Y / 2); array: one gate per entry
+    c, s = np.cos(np.asarray(a) / 2), np.sin(np.asarray(a) / 2)
+    return np.stack([np.stack([c, -s], -1), np.stack([s, c], -1)], -2)
+
+def rz(a):                                    # exp(-i a Z / 2)
+    e = np.exp(-0.5j * np.asarray(a)); zero = np.zeros_like(e)
+    return np.stack([np.stack([e, zero], -1), np.stack([zero, e.conj()], -1)], -2)
+
+def apply_gate(psi, gate, q, n):              # gate (2, 2) or (B, 2, 2) on qubit q
+    psi = psi.reshape(len(psi), 2**q, 2, -1)
+    gate = gate[None, None] if gate.ndim == 2 else gate[:, None]
+    return (gate @ psi).reshape(len(psi), -1)
+
+def bit_table(n):                             # row x holds the bits of the basis state x
+    return (np.arange(2**n)[:, None] >> np.arange(n - 1, -1, -1)) & 1
+
+def ladder(n):                                # the basis states after CNOT 0->1, 1->2, ...
+    bits = np.cumsum(bit_table(n), axis=1) % 2                # bit q: parity of bits 0..q
+    return bits @ (2 ** np.arange(n - 1, -1, -1))
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code from last week: the network and its gradient}
+\begin{lstlisting}
+def qnn_state(angles, theta, n, L):
+    """States W_L S ... W_1 S |0...0> for encoding angles (B, n) and parameters theta."""
+    angles = np.atleast_2d(angles)
+    theta = np.asarray(theta).reshape(-1, L, 2, n)            # layer, axis (y, z), qubit
+    psi = np.zeros((max(len(angles), len(theta)), 2**n), dtype=complex)
+    psi[:, 0] = 1
+    source = np.argsort(ladder(n))                            # origin of every amplitude
+    for l in range(L):
+        for q in range(n):
+            psi = apply_gate(psi, ry(angles[:, q]), q, n)                 # the data
+            gate = rz(theta[:, l, 1, q]) @ ry(theta[:, l, 0, q])          # the parameters
+            psi = apply_gate(psi, gate, q, n)
+        psi = psi[:, source]                                              # the CNOT ladder
+    return psi
+
+def qnn(angles, theta, n, L):                 # f = <Z> of the last qubit
+    return np.abs(qnn_state(angles, theta, n, L))**2 @ (1 - 2 * bit_table(n)[:, -1])
+
+def gradient(angles, theta, n, L):            # shift rule: df/dtheta_k, shape (B, P)
+    angles, P = np.atleast_2d(angles), np.size(theta)
+    shifts = np.concatenate([np.eye(P), -np.eye(P)]) * np.pi / 2
+    thetas = np.repeat(theta + shifts, len(angles), axis=0)
+    f = qnn(np.tile(angles, (2 * P, 1)), thetas, n, L).reshape(2 * P, -1)
+    return 0.5 * (f[:P] - f[P:]).T
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the quantum Fisher information}
+\begin{lstlisting}
+def state_derivatives(angles, theta, n, L):
+    """d|psi>/dtheta_k = |psi(theta + pi e_k)> / 2 for every gate exp(-i theta_k P / 2)."""
+    shifted = theta + np.pi * np.eye(np.size(theta))
+    inputs = np.repeat(np.atleast_2d(angles), len(shifted), axis=0)
+    return 0.5 * qnn_state(inputs, shifted, n, L)
+
+def qfi(angles, theta, n, L):
+    """F_ij = 4 Re[<d_i psi|d_j psi> - <d_i psi|psi><psi|d_j psi>] for one input."""
+    psi = qnn_state(angles, theta, n, L)[0]
+    d = state_derivatives(angles, theta, n, L)
+    overlap = d.conj() @ psi
+    return 4 * np.real(d.conj() @ d.T - np.outer(overlap, overlap.conj()))
+
+rng = np.random.default_rng(2027)
+angles = np.pi * np.array([[0.3, 0.7]])
+theta = rng.uniform(-np.pi, np.pi, 8)                         # two qubits, two layers
+F = qfi(angles, theta, 2, 2)
+step = 1e-3 * rng.normal(size=8)
+psi, moved = (qnn_state(angles, t, 2, 2)[0] for t in (theta, theta + step))
+assert np.isclose(1 - abs(psi.conj() @ moved)**2, step @ F @ step / 4, rtol=1e-2)
+zero = np.sum(abs(gradient(angles, theta, 2, 2)) < 1e-12)
+print("rank of F:", np.linalg.matrix_rank(F, tol=1e-8), "of 8;  zero gradients:", zero)
+inputs = np.pi * rng.uniform(0, 1, (8, 1, 2))                 # eight data points
+F_data = np.mean([qfi(x, theta, 2, 2) for x in inputs], axis=0)
+print("averaged over eight inputs: rank", np.linalg.matrix_rank(F_data, tol=1e-8))
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{The Fisher information of the network of last week}
+\small
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+Two qubits, two layers, $P=8$ parameters & \\
+\midrule
+rank of $F$ for one input & $6$ \\
+rank of $F$ averaged over eight inputs & $8$ \\
+parameters with a vanishing gradient of the output & $2$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The assertion in the code is the definition: the distance between the states at $\bm{\theta}$ and at $\bm{\theta}+d\bm{\theta}$ equals $\frac{1}{4}d\bm{\theta}^TFd\bm{\theta}$
+  \item For one input the rank is six, the number of degrees of freedom of a state of two qubits. Two combinations of the eight angles do nothing to this state
+  \item Which combinations are redundant depends on the input: averaged over eight data points the matrix has full rank. A model is trained on a data set, and it is the averaged matrix which matters
+  \item The two angles with a vanishing gradient are the $R_z$ rotations of the last layer. They do change the state. It is the observable $\bm{Z}_1$ which does not see them
+\end{itemize}
+\begin{alertblock}{A design tool}
+The rank of the Fisher information detects parameters which can be removed, before a single step of training. The lecture notes (Table 11.1) compare five circuits in this way.
+\end{alertblock}
+\end{frame}
+
+%% ============================================================
+\section{The natural gradient}
+%% ============================================================
+
+\begin{frame}{The natural gradient}
+\small
+\begin{block}{Steepest descent in the space of states}
+Ask for the step $\bm{\delta}$ which lowers the loss most for a given distance between the states,
+\[
+\min_{\bm{\delta}}\ \bm{g}^T\bm{\delta}\quad\text{with}\quad\frac{1}{4}\bm{\delta}^TF\bm{\delta}=\varepsilon^2,\qquad \bm{g}=\nabla_{\bm{\theta}}\mathcal{L} .
+\]
+A Lagrange multiplier gives $\bm{\delta}\propto-F^{-1}\bm{g}$, and the update
+\[
+\bm{\theta}\leftarrow\bm{\theta}-\eta\,F^{-1}(\bm{\theta})\,\nabla_{\bm{\theta}}\mathcal{L} .
+\]
+Plain gradient descent is the special case $F=\bm{I}$, a Euclidean metric on the angles.
+\end{block}
+\begin{block}{Properties}
+\begin{itemize}
+  \item The step in the space of states does not depend on how the circuit is parametrized. Plain gradient descent does not have this property
+  \item $F$ can be singular or badly conditioned (redundant parameters). One solves $(F+\lambda\bm{I})\bm{\delta}=\bm{g}$ with a small $\lambda$, which interpolates between the natural gradient ($\lambda\to0$) and plain gradient descent ($\lambda\to\infty$)
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{One update, three names}
+\footnotesize
+\begin{block}{Imaginary-time evolution}
+$e^{-\tau\mathcal{H}}$ filters out the ground state. A small step, $\vert\psi\rangle\to[1-\delta\tau(\mathcal{H}-E)]\vert\psi\rangle$, leaves the family of circuit states. The change of the angles which comes closest to it (McLachlan's principle) obeys
+\[
+\sum_j\frac{F_{ij}}{4}\,\dot\theta_j=-\mathrm{Re}\,\langle\partial_i\psi\vert\mathcal{H}\vert\psi\rangle=-\frac{1}{2}\frac{\partial E}{\partial\theta_i}
+\quad\Longrightarrow\quad
+\dot{\bm{\theta}}=-2F^{-1}\nabla E .
+\]
+\end{block}
+\begin{block}{The same equation in three communities}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+natural gradient with the rate $\eta$ & information geometry (Amari) \\
+imaginary-time evolution with the step $\delta\tau=\eta/2$, projected & time-dependent variational principle \\
+stochastic reconfiguration with $S=F/4$ & variational Monte Carlo (Sorella) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{block}
+\begin{block}{For those who follow FYS4411 or work with neural quantum states}
+The matrix $S_{ij}=\langle O_iO_j\rangle-\langle O_i\rangle\langle O_j\rangle$ of the logarithmic derivatives $O_i=\partial_i\ln\Psi$ is one quarter of the Fisher information of the Born distribution: stochastic reconfiguration and the quantum natural gradient are the same method. With $\mathrm{Im}\langle\partial_i\psi\vert\mathcal{H}\vert\psi\rangle$ on the right the equation propagates a circuit state in real time.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: a ground state, with the energy as the loss}
+\begin{lstlisting}
+X, Z = np.array([[0.0, 1.0], [1.0, 0.0]]), np.diag([1.0, -1.0])
+
+def embed(gate, q, n):                        # a one-qubit operator on qubit q of n
+    return np.kron(np.kron(np.eye(2**q), gate), np.eye(2**(n - q - 1)))
+
+n, L = 3, 2                                   # transverse-field Ising chain, 12 parameters
+H = -sum(embed(Z, q, n) @ embed(Z, q + 1, n) for q in range(n - 1))
+H = H - sum(embed(X, q, n) for q in range(n))
+E0, no_data = np.linalg.eigvalsh(H)[0], np.zeros((1, n))
+
+def energies(thetas):                         # <H> for a batch of parameter sets
+    psi = qnn_state(no_data, thetas, n, L)
+    return np.real(np.einsum("kx,xy,ky->k", psi.conj(), H, psi))
+
+def energy_gradient(theta):                   # the shift rule for the energy
+    P = theta.size
+    E = energies(theta + np.concatenate([np.eye(P), -np.eye(P)]) * np.pi / 2)
+    return 0.5 * (E[:P] - E[P:])
+\end{lstlisting}
+\small
+The transverse-field Ising chain $\mathcal{H}=-\sum_q\bm{Z}_q\bm{Z}_{q+1}-\sum_q\bm{X}_q$ on three qubits, and the circuit of last week without data (all encoding angles are zero): this is the VQE of weeks 5--7.
+\end{frame}
+
+\begin{frame}[fragile]{Code: gradient descent against the natural gradient}
+\begin{lstlisting}
+def descend(theta, steps, rate, natural, damping=1e-3):
+    errors = []
+    for step in range(steps):
+        g = energy_gradient(theta)
+        if natural:                           # solve (F + damping) d = g
+            g = np.linalg.solve(qfi(no_data, theta, n, L) + damping * np.eye(theta.size), g)
+        theta = theta - rate * g
+        errors.append(energies(theta)[0] - E0)
+    return np.array(errors)
+
+print("start   gradient descent   natural gradient    (steps to E - E0 < 0.001, rate 0.2)")
+for seed in range(6):
+    start = np.random.default_rng(seed).uniform(-np.pi, np.pi, 2 * n * L)
+    row = []
+    for natural in (False, True):
+        errors = descend(start, 300, 0.2, natural)
+        row.append(str(np.argmax(errors < 1e-3) + 1) if errors.min() < 1e-3
+                   else f"stuck at {errors[-1]:.2f}")
+    print(f"{seed:5d}   {row[0]:>16s}   {row[1]:>16s}")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Natural gradient: results}
+\small
+Steps needed to reach $E-E_0<10^{-3}$ from six random starts, both methods with the rate $0.2$ and at most $300$ steps:
+\begin{center}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+start & 0 & 1 & 2 & 3 & 4 & 5 \\
+\midrule
+gradient descent & $62$ & stuck at $0.89$ & $19$ & $135$ & stuck at $0.89$ & $71$ \\
+natural gradient & $49$ & $69$ & $42$ & $27$ & $96$ & $37$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The natural gradient reaches the ground state from all six starts. Gradient descent is trapped twice at an energy $0.89$ above it, and is slower in three of the four other cases
+  \item It is not always faster: from start 2 plain gradient descent needs $19$ steps and the natural gradient $42$
+  \item The comparison is at a fixed rate. Adam, which also adapts the step of every parameter, would be a fairer competitor; the lecture notes (Section 11.5) include it
+\end{itemize}
+\begin{alertblock}{The price}
+Every step needs the matrix $F$: of the order of $P^2$ overlaps in addition to the $2P$ circuits of the gradient, each with its own shot noise. Approximations keep only the diagonal, or the blocks of the parameters of one layer.
+\end{alertblock}
+\end{frame}
+
+%% ============================================================
+\section{Barren plateaus}
+%% ============================================================
+
+\begin{frame}{Barren plateaus}
+\small
+\begin{block}{The observation (McClean et al., 2018)}
+For circuits with random parameters which are deep enough to explore the whole space of states, the gradient of a cost $C=\langle\bm{O}\rangle$ has
+\[
+\mathbb{E}_{\bm{\theta}}\Bigl[\frac{\partial C}{\partial\theta_k}\Bigr]=0,\qquad
+\mathrm{Var}_{\bm{\theta}}\Bigl[\frac{\partial C}{\partial\theta_k}\Bigr]\propto\frac{1}{2^{n}} :
+\]
+the landscape is flat almost everywhere, exponentially so in the number of qubits (week 7).
+\end{block}
+\begin{block}{Why}
+In a space of dimension $2^n$ the expectation values of a random state concentrate around their mean, with fluctuations of the order of $2^{-n/2}$. A function which is almost constant has an almost vanishing gradient.
+\end{block}
+\begin{block}{Why it is fatal and not merely slow}
+To see a gradient of the size $2^{-n/2}$ above the shot noise $1/\sqrt{S}$ one needs of the order of $2^n$ shots, for every component and every step. A better optimizer does not help: it needs the same exponentially small numbers. The exponential cost which the quantum computer should avoid comes back in the training.
+\end{block}
+\end{frame}
+
+\begin{frame}{What makes a landscape flat}
+\footnotesize
+\begin{block}{Four sources}
+\begin{itemize}
+  \item \textbf{Expressivity}: a circuit which can reach all states behaves like a random unitary, as the generic layers of the QNN do once the depth grows with $n$
+  \item \textbf{A global cost}: an observable which acts on all qubits, such as the projector on $\vert 00\cdots0\rangle$, gives an exponentially small variance at any depth. A local cost, a sum of observables on single qubits, decays only polynomially as long as the depth grows at most like $\log n$ (Cerezo et al., 2021)
+  \item \textbf{Entanglement}: measured qubits which are strongly entangled with the rest are close to maximally mixed and carry no information
+  \item \textbf{Noise}: every layer of noisy gates moves the state towards the maximally mixed state, and the landscape flattens exponentially with the depth
+\end{itemize}
+\end{block}
+\begin{block}{The trade-off}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+circuit & reaches & training \\
+\midrule
+shallow, structured & few states & easy, and often classically simulable \\
+intermediate & what the problem needs & the region one looks for \\
+deep, generic & everything & barren plateau \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the variance of the gradient}
+\begin{lstlisting}
+def global_cost(P, n):                        # 1 - probability of the string 00...0
+    return 1 - P[:, 0]
+
+def local_cost(P, n):                         # 1 - mean probability of one qubit in 0
+    return 1 - (P @ (1 - bit_table(n))).mean(axis=1)
+
+def gradient_variance(n, cost, samples, rng):
+    """Variance over random parameters of dC/dtheta_0, for L = n layers and no data."""
+    theta = rng.uniform(-np.pi, np.pi, (samples, 2 * n * n))
+    shift = np.zeros(2 * n * n); shift[0] = np.pi / 2
+    C = [cost(np.abs(qnn_state(np.zeros((samples, n)), theta + s * shift, n, n))**2, n)
+         for s in (1, -1)]
+    return np.var(0.5 * (C[0] - C[1]))
+
+rng = np.random.default_rng(11)
+widths = np.arange(2, 9)
+variance = {cost.__name__: np.array([gradient_variance(n, cost, 400, rng) for n in widths])
+            for cost in (local_cost, global_cost)}
+for name, values in variance.items():
+    print(f"{name:12s} Var x 1e4:", " ".join(f"{1e4 * v:8.3f}" for v in values))
+for name, values in variance.items():
+    slope = np.polyfit(widths[2:], np.log2(values[2:]), 1)[0]
+    print(f"{name}: the variance falls by a factor {2**-slope:.1f} per qubit")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Barren plateaus: results}
+\small
+Variance of $\partial C/\partial\theta_0$ over $400$ random parameter sets, for $n$ qubits and $L=n$ layers:
+\begin{center}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+$n$ & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+\midrule
+local cost, $\mathrm{Var}\times10^4$ & $256$ & $88$ & $29$ & $12$ & $5.4$ & $2.7$ & $1.4$ \\
+global cost, $\mathrm{Var}\times10^4$ & $318$ & $92$ & $26$ & $5.0$ & $1.4$ & $0.37$ & $0.085$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item With the depth equal to the width both costs decay exponentially: by a factor $2.1$ per qubit for the local cost and $4.1$ per qubit for the global one
+  \item At eight qubits a typical gradient of the global cost is $\sqrt{8.5\times10^{-6}}\approx0.003$: about $10^5$ shots are needed to see it
+  \item Table 11.2 of the lecture notes has the same experiment up to ten qubits, with other random samples
+\end{itemize}
+\begin{block}{Strategies, and the mechanism behind each}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+local cost functions & polynomial decay at logarithmic depth \\
+problem-inspired circuits (UCC, ADAPT, QAOA) & the circuit does not explore all states \\
+shallow circuits, layer-wise training & each stage is shallow \\
+small initial angles & the start is off the plateau; the training may return to it \\
+monitoring the Fisher information & flat directions are seen before they are entered \\
+\end{tabular}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Physics-informed quantum neural networks}
+%% ============================================================
+
+\begin{frame}{From data to equations}
+\footnotesize
+\begin{block}{Physics-informed neural networks (Raissi, Perdikaris and Karniadakis, 2019)}
+To solve $\mathcal{D}[u](x)=f(x)$ with $u=g$ on the boundary, take a model $u_{\bm{\theta}}(x)$ and minimize the residual at a set of collocation points,
+\[
+\mathcal{L}(\bm{\theta})=\frac{1}{N}\sum_{k=1}^{N}\bigl[\mathcal{D}[u_{\bm{\theta}}](x_k)-f(x_k)\bigr]^2+\lambda\sum_{\text{boundary}}\bigl[u_{\bm{\theta}}(x_b)-g(x_b)\bigr]^2 .
+\]
+There are no data: the equation is the teacher.
+\end{block}
+\begin{block}{The quantum version}
+The model is the output of the circuit, $u_{\bm{\theta}}(x)=f(x;\bm{\theta})$, with the coordinate as the encoding angle. A classical network obtains $u'$ and $u''$ by automatic differentiation; a circuit obtains them exactly from the same circuit at shifted inputs. And we know the function class in advance: a Fourier series with known frequencies.
+\end{block}
+\begin{block}{Boundary conditions built in}
+Instead of the penalty we use a trial function which fulfils $u(0)=u(1)=0$ for all parameters, $\hat u_{\bm{\theta}}(x)=u_{\bm{\theta}}(x)-(1-x)\,u_{\bm{\theta}}(0)-x\,u_{\bm{\theta}}(1)$.
+\end{block}
+\end{frame}
+
+\begin{frame}{Derivatives with respect to the input}
+\small
+\begin{block}{The two-term rule is not enough}
+The coordinate enters $G$ gates, all the encoding rotations of all the layers. As function of $\phi=sx$ the output is a trigonometric polynomial of degree $G$, not a single sinusoid, and $\partial u/\partial\phi\ne\frac{1}{2}[u(\phi+\frac{\pi}{2})-u(\phi-\frac{\pi}{2})]$ for $G>1$: the situation of the angles of the QAOA in week 13.
+\end{block}
+\begin{block}{Two exact routes}
+\begin{itemize}
+  \item \textbf{One shift per gate}: $\partial u/\partial x=\frac{s}{2}\sum_{g}[u(\phi_g+\frac{\pi}{2})-u(\phi_g-\frac{\pi}{2})]$, with only gate $g$ shifted: $2G$ circuits for the first derivative, of the order of $G^2$ for the second
+  \item \textbf{The general shift rule} (Wierichs et al., 2022): a trigonometric polynomial of degree $G$ is fixed by its values at $2G+1$ points, and every derivative is a combination of them,
+  \[
+  \frac{\partial^ru}{\partial\phi^r}=\sum_{m=-G}^{G}w^{(r)}_m\,u\Bigl(\phi+\frac{2\pi m}{2G+1}\Bigr) ,
+  \]
+  with weights which depend on $G$ and $r$ only: $2G+1$ circuits for all orders at once
+\end{itemize}
+\end{block}
+For $G=1$: $u'=[u(\phi+\frac{2\pi}{3})-u(\phi-\frac{2\pi}{3})]/\sqrt{3}$ and $u''=\frac{1}{3}[u(\phi+\frac{2\pi}{3})-2u(\phi)+u(\phi-\frac{2\pi}{3})]$.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the general shift rule}
+\begin{lstlisting}
+def shift_weights(G, order):
+    """Nodes and weights with d^r f / dphi^r = sum_m w_m f(phi + node_m), for a
+    trigonometric polynomial f of degree G."""
+    nodes = 2 * np.pi * np.arange(-G, G + 1) / (2 * G + 1)
+    k = np.arange(1, G + 1)
+    basis = np.hstack([np.ones((2 * G + 1, 1)), np.cos(np.outer(nodes, k)),
+                       np.sin(np.outer(nodes, k))])           # the basis at the nodes
+    at_zero = np.concatenate([[float(order == 0)], k**order * np.cos(order * np.pi / 2),
+                              k**order * np.sin(order * np.pi / 2)])   # derivatives at 0
+    return nodes, np.linalg.solve(basis.T, at_zero)
+
+def model(x, theta, n, L, order=0, scale=np.pi):
+    """u(x) = f(x; theta) with the angle scale * x on all qubits, or a derivative of u."""
+    nodes, weights = shift_weights(n * L, order)
+    phi = scale * np.asarray(x, dtype=float)[:, None] + nodes
+    f = qnn(np.tile(phi.reshape(-1, 1), (1, n)), theta, n, L).reshape(phi.shape)
+    return scale**order * f @ weights
+\end{lstlisting}
+\small
+The weights solve a linear system: the $2G+1$ samples fix the coefficients of $1$, $\cos k\phi$ and $\sin k\phi$, and the derivative at the base point is the derivative of this basis.
+\end{frame}
+
+\begin{frame}[fragile]{Code: derivatives of a random circuit}
+\begin{lstlisting}
+print("G = 1:", shift_weights(1, 1)[1].round(4), shift_weights(1, 2)[1].round(4))
+theta = np.random.default_rng(5).uniform(-np.pi, np.pi, 12)   # two qubits, three layers
+x0, h = np.array([0.37]), 1e-4
+u = lambda x: model(x, theta, 2, 3)
+first = (u(x0 + h) - u(x0 - h)) / (2 * h)
+second = (u(x0 + h) - 2 * u(x0) + u(x0 - h)) / h**2
+print("u' :", model(x0, theta, 2, 3, 1)[0].round(6), " difference:", first[0].round(6))
+print("u'':", model(x0, theta, 2, 3, 2)[0].round(6), " difference:", second[0].round(4))
+\end{lstlisting}
+\small
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+two qubits, three layers, $G=6$, $x=0.37$ & general shift rule & finite difference & circuits \\
+\midrule
+$u'$ & $0.033795$ & $0.033796$ & $13$ \\
+$u''$ & $-0.89084$ & $-0.8908$ & $13$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Both derivatives use the same $13$ circuits. One shift per gate would need $12$ for $u'$ and $138$ for $u''$ (Table 11.6 of the lecture notes)
+\end{itemize}
+\begin{alertblock}{A correction to the slides of 2026}
+The formula $u''=u(x+\frac{\pi}{2})-2u(x)+u(x-\frac{\pi}{2})$ quoted there lacks a factor $\frac{1}{4}$ and holds for one encoding gate only. With several qubits or re-uploading the general rule is needed.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{The Poisson equation}
+\small
+\begin{block}{The problem}
+\[
+-\frac{d^2u}{dx^2}=f(x)=\pi^2\sin(\pi x),\qquad x\in(0,1),\qquad u(0)=u(1)=0 ,
+\]
+with the solution $u^\star(x)=\sin(\pi x)$. In week 11 we solved the discretized equation with the HHL algorithm.
+\end{block}
+\begin{block}{The model and the loss}
+Two qubits with the angle $\pi x$ on both, $L$ layers with re-uploading ($G=2L$), the trial function $\hat u_{\bm{\theta}}$ (its second derivative is that of $u_{\bm{\theta}}$), and $\mathcal{L}(\bm{\theta})=\frac{1}{N}\sum_{k}[-u''_{\bm{\theta}}(x_k)-f(x_k)]^2$ with $N=20$ points.
+\end{block}
+\begin{block}{Two shift rules work together}
+\begin{itemize}
+  \item The general shift rule in the input gives $u''$ at every point: $2G+1$ circuits
+  \item The parameter-shift rule gives the gradient of each of these outputs: $2P$ circuits
+  \item The equation is linear, so the two commute: $\partial_{\theta}u''=(\partial_\theta u)''$
+\end{itemize}
+One gradient costs $N(2G+1)\,2P$ circuits: $800$, $2880$ and $6240$ for $L=1$, $2$ and $3$.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the minimizer}
+\begin{lstlisting}
+def minimize(f, grad, x0, maxiter=300, tol=1e-13, gtol=1e-9):
+    x = np.array(x0, dtype=float)                 # BFGS with a backtracking line search
+    Binv, g, fx = np.eye(len(x)), grad(x), f(x)
+    for iteration in range(1, maxiter + 1):
+        p = -Binv @ g
+        if g @ p >= 0:
+            Binv, p = np.eye(len(x)), -g
+        t, f_new = 1.0, f(x + p)
+        while f_new > fx + 1e-4 * t * (g @ p) and t > 1e-12:
+            t *= 0.5
+            f_new = f(x + t * p)
+        s = t * p
+        g_new = grad(x + s)
+        y = g_new - g
+        if y @ s > 1e-14:
+            rho = 1 / (y @ s)
+            A = np.eye(len(x)) - rho * np.outer(s, y)
+            Binv = A @ Binv @ A.T + rho * np.outer(s, s)
+        converged = fx - f_new <= tol * fx or np.linalg.norm(g_new) < gtol
+        x, g, fx = x + s, g_new, f_new
+        if converged:
+            break
+    return x, fx, iteration
+\end{lstlisting}
+\small
+The BFGS method of week 12, with a stopping test on the relative progress and on the gradient.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the residual and its gradient}
+\begin{lstlisting}
+points = (np.arange(20) + 0.5) / 20           # 20 collocation points in (0, 1)
+source = np.pi**2 * np.sin(np.pi * points)
+
+def residual(theta, L, jacobian=False):
+    """-u'' - f at the points, and its derivatives w.r.t. theta, from shifted circuits."""
+    nodes, weights = shift_weights(2 * L, 2)
+    phi = np.pi * points[:, None] + nodes
+    angles = np.tile(phi.reshape(-1, 1), (1, 2))
+    r = -np.pi**2 * qnn(angles, theta, 2, L).reshape(phi.shape) @ weights - source
+    if not jacobian:
+        return r
+    du = gradient(angles, theta, 2, L).reshape(phi.shape + (-1,))        # du / dtheta
+    return r, -np.pi**2 * np.einsum("kmp,m->kp", du, weights)
+
+def loss(theta, L):
+    return np.mean(residual(theta, L)**2)
+
+def loss_gradient(theta, L):
+    r, J = residual(theta, L, jacobian=True)
+    return 2 * r @ J / len(r)
+
+def trial(x, theta, L):                       # the boundary conditions are built in
+    u0, u1 = model([0.0, 1.0], theta, 2, L)
+    return model(x, theta, 2, L) - (1 - x) * u0 - x * u1
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code and results: three depths}
+\begin{lstlisting}
+grid = np.linspace(0, 1, 201)
+poisson = {}
+for L in (1, 2, 3):
+    runs = [minimize(lambda t: loss(t, L), lambda t: loss_gradient(t, L),
+                     np.random.default_rng(seed).uniform(-np.pi, np.pi, 4 * L))
+            for seed in range(3)]
+    theta_L, value, iterations = min(runs, key=lambda run: run[1])
+    error = trial(grid, theta_L, L) - np.sin(np.pi * grid)
+    poisson[L] = (theta_L, error)
+    print(f"L = {L}  P = {4 * L:2d}  iterations = {iterations:3d}  loss = {value:.1e}"
+          f"  L2 error = {np.sqrt(np.mean(error**2)):.1e}  max = {abs(error).max():.1e}")
+\end{lstlisting}
+\small
+\begin{center}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$L$ & $P$ & iterations & loss & $L^2$ error & maximum error \\
+\midrule
+1 & 4 & 6 & $1.6\times10^{2}$ & $1.6\times10^{-1}$ & $2.5\times10^{-1}$ \\
+2 & 8 & 138 & $3.8\times10^{-18}$ & $2.0\times10^{-10}$ & $2.8\times10^{-10}$ \\
+3 & 12 & 107 & $3.7\times10^{-1}$ & $1.2\times10^{-2}$ & $1.8\times10^{-2}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The best of three random starts for each depth.
+\end{frame}
+
+\begin{frame}{Reading the three results}
+\footnotesize
+\begin{block}{One layer cannot}
+One layer on two qubits is a product of two cosines of the same angle: the frequencies $0$ and $2$. The solution $\sin\pi x$ is exactly the missing frequency $k=1$. No training can help.
+\end{block}
+\begin{block}{Two layers are exact}
+With $G=4$ the solution is in the function class, and the optimizer finds it to all digits: a loss of $10^{-18}$ and an error of $10^{-10}$. A classical network would stop at an error set by its training.
+\end{block}
+\begin{block}{Three layers are worse}
+The error is $10^{-2}$, with more parameters and more frequencies. The function classes of different depth are not nested: three copies of $S(x)$ cannot be removed by the trainable angles, and the pure $\sin\pi x$ is no longer reachable.
+\end{block}
+\begin{alertblock}{The lesson}
+For a circuit the encoding decides, and more can be less. The Fourier spectrum should be chosen for the problem, as a basis is chosen in a spectral method.
+\end{alertblock}
+Table 11.7 of the lecture notes shows the same picture, with the same errors for one and three layers.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 3, figsize=(12, 3.4))
+for name, values in variance.items():
+    axes[0].semilogy(widths, values, "o-", label=name.replace("_", " "))
+axes[0].set_xlabel("qubits $n$ (and layers)")
+axes[0].set_ylabel("variance of the gradient")
+axes[0].legend(fontsize=8)
+axes[1].plot(grid, np.sin(np.pi * grid), "k", label=r"$\sin\pi x$")
+for L, (theta_L, error) in poisson.items():
+    axes[1].plot(grid, trial(grid, theta_L, L), "--", label=f"$L={L}$")
+    axes[2].semilogy(grid, abs(error) + 1e-16, label=f"$L={L}$")
+axes[1].set_xlabel("$x$"); axes[1].set_ylabel("$u(x)$"); axes[1].legend(fontsize=8)
+axes[2].set_xlabel("$x$"); axes[2].set_ylabel("error"); axes[2].legend(fontsize=8)
+fig.tight_layout(); fig.savefig("figures/qpinn.png", dpi=150)
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Barren plateaus and the Poisson equation}
+\begin{center}
+\includegraphics[width=\textwidth]{figures/qpinn.png}
+\end{center}
+\footnotesize
+Left: the variance of one component of the gradient for the local and the global cost, with as many layers as qubits. Middle: the solutions of the Poisson equation with $L=1$, $2$ and $3$ layers. Right: their errors.
+\end{frame}
+
+\begin{frame}{Beyond the Poisson equation, and what the method can do}
+\small
+\begin{block}{Extensions (Section 11.8 of the lecture notes)}
+\begin{itemize}
+  \item The variational (Ritz) form, $\int[\frac{1}{2}(u')^2-fu]\,dx$, needs first derivatives only
+  \item Initial-value problems, equations in $(x,t)$ with one group of qubits per coordinate, and nonlinear equations
+\end{itemize}
+\end{block}
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+& classical PINN & quantum PINN \\
+\midrule
+model & deep network $u_{\bm{\theta}}(x)$ & circuit output $\langle\bm{O}\rangle_{x,\bm{\theta}}$ \\
+derivatives in $x$ & automatic differentiation & shift rules \\
+gradient in $\bm{\theta}$ & backpropagation, one pass & parameter-shift rule, $2P$ circuits \\
+function class & universal, biased to low frequencies & Fourier series with a fixed band \\
+cost of one gradient & one backward pass & $2P\times$(stencil)$\times$(points) circuits, with shots \\
+accuracy here & set by the training & exact when the solution is in the class \\
+maturity & production software & research, on simulators \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{alertblock}{An honest reading}
+A Fourier series with eight parameters is a classical spectral method. The interest is in problems with many coordinates whose solution few qubits can hold; no advantage has been shown so far.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Statevector
+
+    theta_2, x_check = poisson[2][0], 0.3        # the trained circuit with two layers
+    qc = QuantumCircuit(2)
+    for l in range(2):
+        for q in range(2):
+            qc.ry(np.pi * x_check, q)            # the data
+            qc.ry(theta_2[4 * l + q], q)         # the parameters: R_y, then R_z
+            qc.rz(theta_2[4 * l + 2 + q], q)
+        qc.cx(0, 1)
+    probabilities = Statevector(qc).reverse_qargs().probabilities()   # our qubit order
+    u_qiskit = probabilities @ (1 - 2 * bit_table(2)[:, -1])
+    assert np.isclose(u_qiskit, model([x_check], theta_2, 2, 2)[0])
+    print("Qiskit: u(0.3) =", u_qiskit.round(6))
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+\small
+The trained circuit with two layers gives $u(0.3)=0.809017=\sin(0.3\pi)$ in both codes.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+    qsharp.init()
+    qsharp.eval("""
+        operation Network(phi : Double, theta : Double[]) : Unit {
+            use qs = Qubit[2];
+            for l in 0..1 {
+                for q in 0..1 {
+                    Ry(phi, qs[q]); Ry(theta[4 * l + q], qs[q]);      // data, parameters
+                    Rz(theta[4 * l + 2 + q], qs[q]);
+                }
+                CNOT(qs[0], qs[1]);
+            }
+            Std.Diagnostics.DumpMachine(); ResetAll(qs);
+        }""")
+    arguments = float(np.pi * x_check), [float(t) for t in theta_2]
+    shot = qsharp.run(qdk.code.Network, 1, *arguments, save_events=True)[0]
+    P_qdk = np.abs(np.array(shot["dumps"][0].as_dense_state()))**2
+    u_qdk = P_qdk @ (1 - 2 * bit_table(2)[:, -1])
+    assert np.isclose(u_qdk, model([x_check], theta_2, 2, 2)[0])
+    print("QDK: u(0.3) =", u_qdk.round(6))
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary}
+\small
+\begin{block}{Today}
+\begin{itemize}
+  \item The quantum Fisher information is the metric of the circuit states. Its rank counts the directions which change the state: six of eight for our network and one input
+  \item The natural gradient, $\bm{\theta}\leftarrow\bm{\theta}-\eta F^{-1}\nabla\mathcal{L}$, is projected imaginary-time evolution and stochastic reconfiguration. It found the ground state of an Ising chain from all six starts, where gradient descent was trapped twice
+  \item Barren plateaus: with random parameters and a depth which grows with the width, the variance of the gradient fell by a factor $2$ (local cost) to $4$ (global cost) per qubit
+  \item Derivatives with respect to the input from the general shift rule, $2G+1$ circuits for all orders
+  \item The Poisson equation: exact with two layers, impossible with one, worse with three. The encoding decides the function class
+\end{itemize}
+\end{block}
+\begin{block}{Next week, May 20}
+\begin{itemize}
+  \item From models which predict to models which generate: the likelihood and the score function
+  \item Boltzmann machines, classical and quantum
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the fifteenth week, exercise session May 13}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical: the Fisher information, the natural gradient and barren plateaus, and shift rules for the input
+  \item Exercises 4 and 5 are computational: geometry and plateaus, and a differential equation
+\end{itemize}
+\end{block}
+The deadline of the second project is June 1 at midnight. A differential equation of your choice, solved with a quantum neural network and compared with the HHL algorithm of week 11, is one possible topic.
+\end{frame}
+
+\begin{frame}{Exercise 1: The Fisher information (theory)}
+\begin{enumerate}
+  \item Expand $1-\vert\langle\psi(\bm{\theta})\vert\psi(\bm{\theta}+d\bm{\theta})\rangle\vert^2$ to second order and derive the matrix $F$, including the term which removes the phase.
+  \item For one qubit in the state $R_z(\varphi)R_y(\vartheta)\vert 0\rangle$, compute $F$ in the parameters $(\vartheta,\varphi)$. Compare with the metric of the Bloch sphere. Where is the matrix singular, and why?
+  \item Show that $\partial_ke^{-i\theta_k\bm{P}_k/2}=\frac{1}{2}e^{-i(\theta_k+\pi)\bm{P}_k/2}$ and express $F_{ij}$ through overlaps of shifted circuits.
+  \item Show that $F_{kk}$ is the variance of the generator of gate $k$, moved to the beginning of the circuit.
+  \item For a measurement in the computational basis, write the classical Fisher information of $p(x\vert\bm{\theta})=\vert\langle x\vert\psi\rangle\vert^2$ and show for the one-qubit example above that it does not exceed $F$. For which direction is it smaller?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: The natural gradient and barren plateaus (theory)}
+\begin{enumerate}
+  \item Derive the natural-gradient step from the constrained minimization of the lecture.
+  \item Show that under a change of parameters $\bm{\theta}=h(\bm{\vartheta})$ the natural-gradient step gives the same change of the state, to first order, while the plain gradient step does not.
+  \item Derive the equation $\frac{1}{4}F\dot{\bm{\theta}}=-\frac{1}{2}\nabla E$ from one step of imaginary-time evolution projected on the circuit states.
+  \item For a random state in dimension $d=2^n$, the expectation value of a Pauli string has mean zero and variance $1/(d+1)$. How many shots are needed to tell it from zero for $n=10$, $20$ and $50$?
+  \item Explain why a cost which is a sum of single-qubit observables can have a larger gradient than the projector on $\vert 00\cdots0\rangle$, and why this advantage is lost for deep circuits.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: Shift rules for the input (theory)}
+\begin{enumerate}
+  \item For two qubits and one layer, $u(\phi)=\cos(\phi+a)\cos(\phi+b)$. Compute $u'$ and show that the two-term rule with the shifts $\pm\pi/2$ gives a wrong answer. Which shift would work for this function?
+  \item Derive the weights of the general shift rule for $G=1$ and the first and second derivative.
+  \item Derive the rule with one shift per gate from the chain rule and count the circuits for the first and the second derivative.
+  \item Show that the trial function of the lecture fulfils the boundary conditions for all parameters, and that its second derivative is that of $u_{\bm{\theta}}$.
+  \item Write the loss for the equation $u'+u=0$ with $u(0)=1$ on $[0,2]$, with a trial function for the initial condition. Is the solution in the function class of the circuit? What do you expect?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: Geometry and plateaus (computation)}
+\begin{enumerate}
+  \item Compute the Fisher information of the network with two qubits for $L=1$, $2$ and $3$ and verify the relation to the distance between neighbouring states.
+  \item Find the rank for one input and averaged over a data set. Which parameters could be removed without changing the function class?
+  \item Implement the natural gradient for the Ising chain of the lecture. Vary the damping $\lambda$ from $10^{-6}$ to $1$ and the rate, and compare with Adam.
+  \item Estimate the elements of $F$ from $1000$ shots per overlap. How does the noise affect the natural-gradient step, and how does the damping help?
+  \item Reproduce the variances of the gradient for the local and the global cost. Repeat with a depth $L=2$ for all $n$. What changes for the local cost?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: A differential equation (computation)}
+\begin{enumerate}
+  \item Implement the general shift rule and verify the first and second derivative of a random circuit against finite differences.
+  \item Reproduce the solution of the Poisson equation for $L=1$, $2$ and $3$, and compute the Fourier coefficients of the three trained models.
+  \item Change the source to $f(x)=4\pi^2\sin(2\pi x)$. Which depth is needed now? What happens with the encoding angle $2\pi x$?
+  \item Replace the trial function by a penalty for the boundary conditions with the weights $\lambda=1$, $10$ and $100$. How do the accuracy and the number of iterations change?
+  \item Solve the same discretized problem with your HHL code of week 11 and compare the two methods: qubits, gates, what is read out, and what is assumed about the solution.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\begin{itemize}
+  \item S. Amari, Natural gradient works efficiently in learning, Neural Computation \textbf{10}, 251 (1998)
+  \item S. Sorella, Green function Monte Carlo with stochastic reconfiguration, Physical Review Letters \textbf{80}, 4558 (1998)
+  \item J. Stokes, J. Izaac, N. Killoran and G. Carleo, Quantum natural gradient, Quantum \textbf{4}, 269 (2020)
+  \item X. Yuan, S. Endo, Q. Zhao, Y. Li and S. C. Benjamin, Theory of variational quantum simulation, Quantum \textbf{3}, 191 (2019)
+  \item J. R. McClean, S. Boixo, V. N. Smelyanskiy, R. Babbush and H. Neven, Barren plateaus in quantum neural network training landscapes, Nature Communications \textbf{9}, 4812 (2018)
+  \item M. Cerezo, A. Sone, T. Volkoff, L. Cincio and P. J. Coles, Cost function dependent barren plateaus in shallow parametrized quantum circuits, Nature Communications \textbf{12}, 1791 (2021)
+  \item A. Abbas et al., The power of quantum neural networks, Nature Computational Science \textbf{1}, 403 (2021)
+  \item D. Wierichs, J. Izaac, C. Wang and C. Y.-Y. Lin, General parameter-shift rules for quantum gradients, Quantum \textbf{6}, 677 (2022)
+  \item M. Raissi, P. Perdikaris and G. E. Karniadakis, Physics-informed neural networks, Journal of Computational Physics \textbf{378}, 686 (2019)
+  \item O. Kyriienko, A. E. Paine and V. E. Elfving, Solving nonlinear differential equations with differentiable quantum circuits, Physical Review A \textbf{103}, 052416 (2021)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapter 11
+\end{itemize}
+\end{frame}
+
+\end{document}

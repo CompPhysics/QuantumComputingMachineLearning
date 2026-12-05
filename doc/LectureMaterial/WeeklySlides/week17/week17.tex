@@ -1,0 +1,1077 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 17, Thursday May 27, 2027
+%%  Quantum Boltzmann machines, Gibbs states and the summary of the course
+%%  Sources: doc/src/week17/week17.tex and doc/src/week17/LatexFiles/summary.tex of the
+%%  course repository (2026), and chapters 12 (Sections 12.3, 12.4, 12.6, 12.7) and 14
+%%  of the lecture notes.
+%%  The notebook week17.ipynb is generated from this file with ../beamer_to_notebook.py;
+%%  edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 17: Boltzmann machines and summary]{Quantum Boltzmann Machines, Gibbs States and the Summary of the Course}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{May 27, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\small
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item turned from models which predict to models which generate: a distribution $p_{\bm{\theta}}$ is fitted to data by minimizing the Kullback--Leibler divergence
+  \item trained restricted Boltzmann machines: model average minus data average, with the model average as the hard part
+  \item defined the quantum Boltzmann machine, the Gibbs state of a Hamiltonian with couplings to be learned,
+  \[
+  \mathcal{H}(\bm{\theta})=-\sum_\mu\theta_\mu\bm{\Lambda}_\mu,\qquad \rho(\bm{\theta})=\frac{e^{-\beta\mathcal{H}(\bm{\theta})}}{Z(\bm{\theta})} ,
+  \]
+  and recovered the eight couplings of a chain of three qubits from its thermal state
+\end{enumerate}
+\end{block}
+\begin{block}{Two questions were left for today}
+\begin{itemize}
+  \item What happens with classical data, where the gradient is no longer a difference of two averages?
+  \item How does a quantum computer prepare the Gibbs state which the training needs?
+\end{itemize}
+\end{block}
+We end with a summary of the course.
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday May 27, 10.15--12}
+\begin{enumerate}
+  \item Classical data in a quantum Boltzmann machine: hidden qubits, the exact gradient from Duhamel's formula and the clamped-state bound
+  \item What the transverse fields do for classical data
+  \item Preparing Gibbs states on a quantum computer: the free-energy principle, the thermofield double and the variational quantum thermalizer
+  \item Quantum neural networks and quantum Boltzmann machines compared
+  \item Summary of the course and perspectives
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday May 27, 12.15--14}
+\begin{itemize}
+  \item Work on the second project, with the exercises of this week (last slides) as a supplement
+  \item Run the notebook of the week, \texttt{week17.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{The second project}
+The deadline is June 1 at midnight.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Articles}
+\begin{itemize}
+  \item Amin et al., Quantum Boltzmann machine, Physical Review X \textbf{8}, 021050 (2018), \href{https://arxiv.org/abs/1601.02036}{arXiv:1601.02036}
+  \item Kieferov\'a and Wiebe, Tomography and generative training with quantum Boltzmann machines, Physical Review A \textbf{96}, 062327 (2017), \href{https://arxiv.org/abs/1612.05204}{arXiv:1612.05204}
+  \item Verdon et al., Quantum Hamiltonian-based models and the variational quantum thermalizer algorithm, \href{https://arxiv.org/abs/1910.02071}{arXiv:1910.02071}
+  \item Zoufal, Lucchi and Woerner, Variational quantum Boltzmann machines, Quantum Machine Intelligence \textbf{3}, 7 (2021), \href{https://arxiv.org/abs/2006.06004}{arXiv:2006.06004}
+  \item Preskill, Quantum computing in the NISQ era and beyond, Quantum \textbf{2}, 79 (2018), \href{https://arxiv.org/abs/1801.00862}{arXiv:1801.00862}
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 12: Sections 12.3 (the gradient, Duhamel's formula and the clamped-state bound), 12.4 (Boltzmann machines on classical data), 12.6 (preparing Gibbs states on a quantum computer) and 12.7 (connections)
+  \item Chapter 14 (summary and perspectives)
+  \item Programs: \texttt{qbm.py}, \texttt{classical\_data.py}, \texttt{gibbs.py} and \texttt{vqt.py} in \texttt{LectureMaterial/BookPrograms/chapter12}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Classical data in a quantum Boltzmann machine}
+%% ============================================================
+
+\begin{frame}{Classical data and hidden qubits}
+\small
+\begin{block}{The model distribution}
+The qubits are divided into $n_v$ visible and $n_h$ hidden ones. A measurement of the visible qubits gives the string $\bm{v}$ with the probability
+\[
+p_{\bm{\theta}}(\bm{v})=\mathrm{Tr}\bigl[\bm{\Pi}_{\bm{v}}\,\rho(\bm{\theta})\bigr],\qquad \bm{\Pi}_{\bm{v}}=\vert\bm{v}\rangle\langle\bm{v}\vert\otimes\bm{I}_h ,
+\]
+and the loss is the negative log-likelihood $\mathcal{L}=-\sum_{\bm{v}}\pi(\bm{v})\ln p_{\bm{\theta}}(\bm{v})$.
+\end{block}
+\begin{block}{The restricted quantum Boltzmann machine}
+\[
+\mathcal{H}=-\sum_{q}h_q\bm{Z}_q-\sum_{q}\Gamma_q\bm{X}_q-\sum_{i\in v}\sum_{j\in h}W_{ij}\bm{Z}_i\bm{Z}_j :
+\]
+fields and transverse fields on all qubits, couplings between visible and hidden qubits only. Without the transverse fields it is the restricted Boltzmann machine of last week.
+\end{block}
+\begin{block}{What is different from quantum data}
+Last week $\ln\rho$ was linear in the couplings. Now the logarithm is taken of $\mathrm{Tr}[\bm{\Pi}_{\bm{v}}e^{-\beta\mathcal{H}}]$, and $\bm{\Pi}_{\bm{v}}$ does not commute with the transverse fields.
+\end{block}
+\end{frame}
+
+\begin{frame}{The exact gradient: Duhamel's formula}
+\footnotesize
+\begin{block}{The derivative of an exponential of non-commuting operators}
+\[
+\frac{\partial}{\partial\theta_\mu}e^{-\beta\mathcal{H}(\bm{\theta})}=\beta\int_0^1ds\ e^{-s\beta\mathcal{H}}\,\bm{\Lambda}_\mu\,e^{-(1-s)\beta\mathcal{H}} .
+\]
+Under a trace the factors can be collected: this gave $\partial_\mu\ln Z=\beta\langle\bm{\Lambda}_\mu\rangle$. With a projector inside the trace they cannot.
+\end{block}
+\begin{block}{In the eigenbasis of $\mathcal{H}$}
+With $\mathcal{H}\vert a\rangle=E_a\vert a\rangle$ the integral is done for every matrix element,
+\[
+\langle a\vert\partial_\mu e^{-\beta\mathcal{H}}\vert b\rangle=\beta\,\langle a\vert\bm{\Lambda}_\mu\vert b\rangle\,K_{ab},\qquad
+K_{ab}=\frac{e^{-\beta E_a}-e^{-\beta E_b}}{\beta(E_b-E_a)},\quad K_{aa}=e^{-\beta E_a} .
+\]
+\end{block}
+\begin{block}{The gradient}
+\[
+\frac{\partial\mathcal{L}}{\partial\theta_\mu}=\beta\langle\bm{\Lambda}_\mu\rangle_{\rho}-\sum_{\bm{v}}\pi(\bm{v})\,\frac{\mathrm{Tr}\bigl[\bm{\Pi}_{\bm{v}}\,\partial_\mu e^{-\beta\mathcal{H}}\bigr]}{\mathrm{Tr}\bigl[\bm{\Pi}_{\bm{v}}\,e^{-\beta\mathcal{H}}\bigr]} .
+\]
+The first term is the model average. The second, the positive phase, is not an expectation value of $\bm{\Lambda}_\mu$ which a device could measure directly.
+\end{block}
+\end{frame}
+
+\begin{frame}{The clamped-state bound}
+\footnotesize
+\begin{block}{A bound on the likelihood (Amin et al., 2018)}
+The Golden--Thompson inequality, $\mathrm{Tr}\,e^{A}e^{B}\ge\mathrm{Tr}\,e^{A+B}$, gives
+\[
+p_{\bm{\theta}}(\bm{v})\ \ge\ \frac{\mathrm{Tr}\,e^{-\beta\mathcal{H}_{\bm{v}}}}{Z},\qquad \mathcal{H}_{\bm{v}}=\langle\bm{v}\vert\mathcal{H}\vert\bm{v}\rangle ,
+\]
+with the \emph{clamped} Hamiltonian $\mathcal{H}_{\bm{v}}$ of the hidden qubits, the visible ones fixed to $\bm{v}$. The loss has the upper bound $\tilde{\mathcal{L}}=-\sum_{\bm{v}}\pi(\bm{v})\ln(Z_{\bm{v}}/Z)\ge\mathcal{L}$.
+\end{block}
+\begin{block}{Its gradient is a difference of two averages again}
+\[
+\frac{\partial\tilde{\mathcal{L}}}{\partial\theta_\mu}=\beta\Bigl[\langle\bm{\Lambda}_\mu\rangle_{\text{model}}-\sum_{\bm{v}}\pi(\bm{v})\langle\bm{\Lambda}_\mu\rangle_{\text{clamped to }\bm{v}}\Bigr] ,
+\]
+one free and one clamped thermal average: the rule quoted in most of the literature.
+\end{block}
+\begin{alertblock}{What the bound cannot do}
+For a transverse field on a visible qubit the clamped average vanishes, $\langle\bm{v}\vert\bm{X}_i\vert\bm{v}\rangle=0$: the gradient of the bound is $\beta\langle\bm{X}_i\rangle_{\text{model}}$ whatever the data, and can only switch the field off. (The slides of 2026 gave this rule as the exact gradient.)
+\end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Code from last week}
+\begin{lstlisting}
+import os
+import functools
+import numpy as np
+import matplotlib.pyplot as plt
+os.makedirs("figures", exist_ok=True)
+
+PAULI = {"I": np.eye(2), "X": np.array([[0, 1], [1, 0]]),
+         "Y": np.array([[0, -1j], [1j, 0]]), "Z": np.diag([1.0, -1.0])}
+
+def bit_table(n):                             # row x holds the bits of the string x
+    return (np.arange(2**n)[:, None] >> np.arange(n - 1, -1, -1)) & 1
+
+def kl(pi, p):                                # Kullback-Leibler divergence KL(pi || p)
+    return float(np.sum(pi[pi > 0] * np.log(pi[pi > 0] / p[pi > 0])))
+
+def pauli(label):                             # "ZIX": Z on qubit 0 and X on qubit 2
+    return functools.reduce(np.kron, [PAULI[c] for c in label])
+
+def gibbs(H, beta=1.0):                       # exp(-beta H) / Z from the eigenvalues
+    energies, U = np.linalg.eigh(H)
+    weights = np.exp(-beta * (energies - energies.min()))
+    return (U * (weights / weights.sum())) @ U.conj().T
+
+def visible_distribution(rho, nv):            # p(v): diagonal of the reduced state
+    return np.real(np.diag(rho)).reshape(2**nv, -1).sum(axis=1)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the restricted quantum Boltzmann machine}
+\begin{lstlisting}
+class QBM:
+    """H = -sum_mu theta_mu Lambda_mu on nv visible qubits (first) and nh hidden qubits."""
+    def __init__(self, nv, nh, transverse=True):
+        n = nv + nh
+        one = lambda c, q: "I" * q + c + "I" * (n - q - 1)
+        self.labels = [one("Z", q) for q in range(n)]
+        self.labels += [one("X", q) for q in range(n)] if transverse else []
+        for i in range(nv):                   # couplings between visible and hidden qubits
+            self.labels += ["".join("Z" if q in (i, nv + j) else "I" for q in range(n))
+                            for j in range(nh)]
+        self.operators = np.array([pauli(label) for label in self.labels])
+        self.nv, self.hidden = nv, 2**nh
+
+    def hamiltonian(self, theta):
+        return -np.tensordot(theta, self.operators, axes=1)
+
+    def distribution(self, theta, beta=1.0):
+        return visible_distribution(gibbs(self.hamiltonian(theta), beta), self.nv)
+
+    def loss(self, theta, pi):                # the negative log-likelihood
+        return -pi[pi > 0] @ np.log(self.distribution(theta)[pi > 0])
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the exact gradient}
+\begin{lstlisting}
+def exact_gradient(model, theta, pi, beta=1.0):
+    """d(loss)/d(theta_mu), with the derivative of exp(-beta H) from Duhamel's formula."""
+    E, U = np.linalg.eigh(model.hamiltonian(theta))
+    w = np.exp(-beta * (E - E.min()))
+    dE = E[:, None] - E[None, :]
+    equal = np.abs(dE) < 1e-10                # divided differences of the exponential
+    slope = (w[None, :] - w[:, None]) / np.where(equal, 1, beta * dE)
+    K = np.where(equal, w[:, None], slope)
+    diagonal = np.real(np.einsum("xk,k,xk->x", U, w, U.conj()))           # of exp(-beta H)
+    ratio = pi / diagonal.reshape(len(pi), -1).sum(axis=1)    # pi(v) / Tr[Pi_v exp(-bH)]
+    A = (U.conj().T * np.repeat(ratio, model.hidden)) @ U     # the data, in the eigenbasis
+    gradient = []
+    for operator in model.operators:
+        L = U.conj().T @ operator @ U
+        data = np.real(np.sum(A.T * (L * K)))
+        gradient.append(beta * (np.real(np.diag(L)) @ w / w.sum() - data))
+    return np.array(gradient)
+\end{lstlisting}
+\small
+The matrix $K$ holds the divided differences of the exponential. The cost is one diagonalization and one change of basis for every operator of the model.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the gradient of the bound}
+\begin{lstlisting}
+def bound_gradient(model, theta, pi, beta=1.0):
+    """Gradient of the clamped-state bound: model averages minus clamped averages."""
+    H = model.hamiltonian(theta)
+    rho = gibbs(H, beta)
+    free = np.real(np.einsum("ij,mji->m", rho, model.operators))
+    clamped = np.zeros(len(free))
+    for v in np.nonzero(pi)[0]:               # the visible qubits are fixed to the string v
+        block = slice(v * model.hidden, (v + 1) * model.hidden)
+        rho_v = gibbs(H[block, block], beta)
+        blocks = model.operators[:, block, block]
+        clamped += pi[v] * np.real(np.einsum("ij,mji->m", rho_v, blocks))
+    return beta * (free - clamped)
+\end{lstlisting}
+\small
+The visible qubits come first in the tensor product, so the block $\bm{v}$ of a matrix is $\langle\bm{v}\vert\cdot\vert\bm{v}\rangle$, an operator on the hidden qubits. A visible $\bm{X}$ has no diagonal blocks.
+\end{frame}
+
+\begin{frame}[fragile]{Code and results: three gradients}
+\begin{lstlisting}
+agree = np.array([0.5, 0.0, 0.0, 0.5])        # two bits which always agree
+model = QBM(2, 2)                             # two visible, two hidden qubits: 12 couplings
+theta = np.random.default_rng(4).normal(0, 0.5, len(model.labels))
+exact, bound = exact_gradient(model, theta, agree), bound_gradient(model, theta, agree)
+eps = 1e-6
+numeric = np.array([model.loss(theta + d, agree) - model.loss(theta - d, agree)
+                    for d in eps * np.eye(theta.size)]) / (2 * eps)
+assert np.allclose(exact, numeric, atol=1e-8)
+print("term   exact (Duhamel)   finite difference   bound")
+for label, a, b, c in zip(model.labels, exact, numeric, bound):
+    print(f"{label}   {a:10.6f}       {b:10.6f}       {c:10.6f}")
+\end{lstlisting}
+\footnotesize
+\begin{center}
+\begin{tabular}{@{}lrr@{\qquad\qquad}lrr@{}}
+\toprule
+Term & exact & bound & Term & exact & bound \\
+\midrule
+$\bm{Z}_0$ (visible) & $-0.4553$ & $-0.5680$ & $\bm{X}_2$ (hidden) & $0.0341$ & $0.0389$ \\
+$\bm{Z}_1$ (visible) & $0.1671$ & $0.1671$ & $\bm{Z}_0\bm{Z}_2$ & $-0.2833$ & $-0.2757$ \\
+$\bm{X}_0$ (visible) & $0.1362$ & $-0.5411$ & $\bm{Z}_0\bm{Z}_3$ & $-0.6327$ & $-0.7833$ \\
+$\bm{X}_1$ (visible) & $0.00002$ & $-0.0022$ & $\bm{Z}_1\bm{Z}_2$ & $0.4388$ & $0.5348$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Two visible and two hidden qubits at random couplings, with the two bits which agree as the target. The exact gradient agrees with finite differences of the loss to $10^{-8}$. The bound is of the right size for most terms and has the wrong sign for the transverse field of the first visible qubit.
+\end{frame}
+
+\begin{frame}[fragile]{Code: training on bars and stripes}
+\begin{lstlisting}
+def adam(grad, x0, steps=400, rate=0.05, callback=None, b1=0.9, b2=0.999):
+    x, m, v = np.array(x0, dtype=float), 0.0, 0.0
+    for t in range(1, steps + 1):
+        g = grad(x)
+        m, v = b1 * m + (1 - b1) * g, b2 * v + (1 - b2) * g**2
+        x = x - rate * (m / (1 - b1**t)) / (np.sqrt(v / (1 - b2**t)) + 1e-8)
+        if callback is not None:
+            callback(x)
+    return x
+
+stripes = np.zeros(16)                        # bars and stripes: six of the 16 images
+stripes[[int(s, 2) for s in ("0000", "1111", "0011", "1100", "0101", "1010")]] = 1 / 6
+
+def train(transverse, gradient, steps=200, rate=0.05):
+    """Four visible and three hidden qubits; the transverse couplings start at one."""
+    model = QBM(4, 3, transverse)
+    fields = np.array(["X" in label for label in model.labels])
+    theta0 = np.where(fields, 1.0, np.random.default_rng(0).normal(0, 0.1, fields.size))
+    history = []
+    def record(theta):
+        largest = np.abs(theta[fields]).max() if transverse else 0.0
+        history.append((kl(stripes, model.distribution(theta)), largest))
+    adam(lambda theta: gradient(model, theta, stripes), theta0, steps, rate, record)
+    return np.array(history)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code and results: what the transverse fields do}
+\begin{lstlisting}
+histories = {"no transverse field": train(False, exact_gradient),
+             "exact gradient": train(True, exact_gradient),
+             "bound gradient": train(True, bound_gradient)}
+print("                      KL after 50, 100, 200 steps    largest transverse coupling")
+for name, history in histories.items():
+    print(f"{name:20s}  {history[49, 0]:.4f}  {history[99, 0]:.4f}  {history[199, 0]:.4f}"
+          f"         {history[49, 1]:.3f}  {history[99, 1]:.3f}  {history[199, 1]:.3f}")
+\end{lstlisting}
+\small
+\begin{center}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{$\mathrm{KL}(\pi\Vert p)$ after} & \multicolumn{3}{c}{largest transverse coupling after} \\
+Adam steps & 50 & 100 & 200 & 50 & 100 & 200 \\
+\midrule
+no transverse fields & $0.052$ & $0.018$ & $0.0070$ & & & \\
+transverse fields, exact gradient & $0.052$ & $0.017$ & $0.0067$ & $0.071$ & $0.007$ & $0.000$ \\
+transverse fields, bound gradient & $0.064$ & $0.020$ & $0.0079$ & $0.097$ & $0.009$ & $0.000$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Four visible and three hidden qubits (matrices of dimension $128$), all transverse couplings started at one.
+\end{frame}
+
+\begin{frame}{Reading the result}
+\small
+\begin{itemize}
+  \item The \emph{exact} gradient switches the transverse fields off, on the visible and on the hidden qubits. For these data the best quantum Boltzmann machine is the classical one
+  \item The bound gradient ends in the same place, a little later. It is good enough here because the likelihood wants the same thing
+  \item The three models reach the same divergence
+\end{itemize}
+\begin{block}{Why this is not a surprise}
+The data are diagonal: bit strings carry no information about coherences. A transverse field mixes the configurations, and a distribution with six sharp peaks is best described without mixing. Table 12.3 of the lecture notes shows the same for two targets.
+\end{block}
+\begin{block}{Where a quantum Boltzmann machine can do something new}
+\begin{itemize}
+  \item \textbf{Quantum data} (last week): the model contains operators which no classical energy function can represent, and there is no classical competitor
+  \item \textbf{Sampling}: if the Gibbs state of the model can be prepared faster on a device than a Markov chain mixes, the negative phase becomes cheap, also for a classical model
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Gibbs states on a quantum computer}
+%% ============================================================
+
+\begin{frame}{Preparing Gibbs states: the missing piece}
+\footnotesize
+\begin{block}{What the training assumes}
+Every step needs expectation values in the Gibbs state of the current model. So far we computed it from a matrix of dimension $2^n$.
+\end{block}
+\begin{block}{Routes on a quantum device}
+\begin{itemize}
+  \item \textbf{Let nature do it}: a device in contact with a bath relaxes towards its thermal state, the idea behind quantum annealers as samplers; temperature and Hamiltonian are then known only approximately
+  \item \textbf{Imaginary-time evolution}: $e^{-\beta\mathcal{H}/2}$ applied to one half of a maximally entangled state, projected on circuits as in week 15
+  \item \textbf{Quantum Metropolis and dissipative algorithms}: a quantum version of the Markov chain, for fault-tolerant machines
+  \item \textbf{Variational}: prepare a mixed state with a circuit and minimize its free energy (below)
+\end{itemize}
+\end{block}
+\begin{alertblock}{No free lunch}
+At low temperatures the Gibbs state approaches the ground state, which is hard to find in general, also for a quantum computer. The preparation is expected to be efficient at high temperatures and for systems which thermalize quickly.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{The free-energy principle}
+\small
+\begin{block}{A variational principle for mixed states}
+For any density matrix $\rho$,
+\[
+F[\rho]=\mathrm{Tr}(\rho\,\mathcal{H})-\frac{1}{\beta}S(\rho),\qquad S(\rho)=-\mathrm{Tr}(\rho\ln\rho) .
+\]
+Then
+\[
+F[\rho]-F[\rho_\beta]=\frac{1}{\beta}\,S(\rho\,\Vert\,\rho_\beta)\ \ge0,\qquad F[\rho_\beta]=-\frac{1}{\beta}\ln Z :
+\]
+the Gibbs state $\rho_\beta$ is the unique minimum, and the excess is the relative entropy to it.
+\end{block}
+\begin{block}{What it generalizes}
+For $\beta\to\infty$ the entropy term disappears and the principle is the Rayleigh--Ritz principle of the VQE. At a finite temperature, energy and entropy compete.
+\end{block}
+\begin{block}{What makes it harder than the VQE}
+The energy is an expectation value. The entropy is not: it is nonlinear in the state and expensive to estimate. A useful family of trial states has an entropy which is known by construction.
+\end{block}
+\end{frame}
+
+\begin{frame}{Purification and the thermofield double}
+\footnotesize
+\begin{block}{A mixed state as a part of a pure state}
+A circuit prepares pure states. A mixed state of $n$ qubits is the reduced state of a pure state of $2n$ qubits, a \emph{purification}. For the Gibbs state the standard choice is the thermofield double,
+\[
+\vert\mathrm{TFD}(\beta)\rangle=\sum_k\sqrt{\frac{e^{-\beta E_k}}{Z}}\ \vert k\rangle_S\otimes\vert\bar k\rangle_A ,\qquad
+\mathrm{Tr}_A\vert\mathrm{TFD}\rangle\langle\mathrm{TFD}\vert=\frac{e^{-\beta\mathcal{H}}}{Z} ,
+\]
+with the eigenstates $\vert k\rangle$ of $\mathcal{H}$ on the system $S$ and a copy $A$.
+\end{block}
+As a matrix with one index for the system and one for the copy, the amplitudes are the square root of the Gibbs state, $\vert\mathrm{TFD}\rangle=(\sqrt{\rho_\beta}\otimes\bm{I})\sum_j\vert j\rangle\vert j\rangle$. The thermal entropy is the entanglement entropy between system and copy (week 3).
+\begin{block}{One qubit, $\mathcal{H}=-h\bm{Z}-\Gamma\bm{X}$}
+\begin{center}
+\begin{quantikz}[column sep=0.5cm]
+\lstick{system $\vert 0\rangle$} & \gate{R_y(\alpha)} & \ctrl{1} & \gate{R_y(\varphi)} & \qw \\
+\lstick{copy $\vert 0\rangle$} & \qw & \targ{} & \qw & \qw
+\end{quantikz}
+\end{center}
+with $\cos^2(\alpha/2)=e^{\beta r}/(2\cosh\beta r)$, $r=\sqrt{h^2+\Gamma^2}$ and $\tan\varphi=\Gamma/h$: weights, entanglement, eigenbasis.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: free energy and thermofield double}
+\begin{lstlisting}
+def entropy(rho):
+    w = np.linalg.eigvalsh(rho)
+    return float(-np.sum(w[w > 1e-14] * np.log(w[w > 1e-14])))
+
+def free_energy(rho, H, beta):                # F = <H> - S / beta
+    return float(np.real(np.trace(rho @ H))) - entropy(rho) / beta
+
+def matrix_log(rho):
+    w, U = np.linalg.eigh(rho)
+    return (U * np.log(np.maximum(w, 1e-300))) @ U.conj().T
+
+def thermofield_double(H, beta):
+    """Amplitudes psi[s, a] of the purification: the square root of the Gibbs state."""
+    E, U = np.linalg.eigh(H)
+    p = np.exp(-beta * (E - E.min()))
+    return (U * np.sqrt(p / p.sum())) @ U.conj().T
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code and results: the free-energy principle at work}
+\begin{lstlisting}
+ising = -sum(pauli(label) for label in ("ZZI", "IZZ", "XII", "IXI", "IIX"))   # three qubits
+beta = 1.0
+rho, tfd = gibbs(ising, beta), thermofield_double(ising, beta)
+assert np.isclose(np.sum(np.abs(tfd)**2), 1)                  # a pure state of 3 + 3 qubits
+assert np.allclose(tfd @ tfd.conj().T, rho)                   # without the copy: Gibbs
+F_exact = -np.log(np.sum(np.exp(-beta * np.linalg.eigvalsh(ising)))) / beta
+assert np.isclose(free_energy(rho, ising, beta), F_exact)
+other = gibbs(ising + 0.5 * pauli("ZII"), 2.0)                # another state: a larger F
+excess = free_energy(other, ising, beta) - F_exact
+relative = np.real(np.trace(other @ (matrix_log(other) - matrix_log(rho))))
+assert np.isclose(excess, relative / beta)                    # the relative entropy / beta
+print(f"F = {F_exact:.4f}   entropy = {entropy(rho):.4f}   excess: {excess:.4f}")
+\end{lstlisting}
+\small
+The transverse-field Ising chain $\mathcal{H}=-\sum_q\bm{Z}_q\bm{Z}_{q+1}-\sum_q\bm{X}_q$ on three qubits at $\beta=1$: $F=-3.9442$ and $S=0.9951$. The assertions are the statements of the two previous slides: the thermofield double is a normalized pure state of six qubits whose reduced state is the Gibbs state, and the excess free energy of another state, here $0.3144$, is its relative entropy to the Gibbs state divided by $\beta$.
+\end{frame}
+
+\begin{frame}{The variational quantum thermalizer}
+\footnotesize
+\begin{block}{A family of mixed states with a known entropy (Verdon et al., 2019)}
+\[
+\rho(\bm{q},\bm{\theta})=W(\bm{\theta})\,D(\bm{q})\,W^\dagger(\bm{\theta}),\qquad D(\bm{q})=\bigotimes_{i}\bigl[(1-q_i)\vert 0\rangle\langle 0\vert+q_i\vert 1\rangle\langle 1\vert\bigr] :
+\]
+every qubit is prepared in $\vert 1\rangle$ with the probability $q_i$, a classical coin, and a circuit $W$ follows. The entropy is that of the coins,
+\[
+S=-\sum_i\bigl[q_i\ln q_i+(1-q_i)\ln(1-q_i)\bigr] .
+\]
+\end{block}
+\begin{block}{The algorithm}
+\begin{enumerate}
+  \item Draw a bit string $\bm{x}$ from the coins and run the circuit on $\vert\bm{x}\rangle$; measure the energy. The average over many strings is $\mathrm{Tr}(\rho\mathcal{H})$
+  \item Compute the entropy classically, and minimize $F=E-S/\beta$ over the coins and the angles
+\end{enumerate}
+No copy of the system is needed. The circuit has to map the basis states onto the eigenstates of $\mathcal{H}$, the coins have to give the Boltzmann weights.
+\end{block}
+In a quantum Boltzmann machine there are two nested loops: the inner one prepares the Gibbs state of the current Hamiltonian, the outer one updates the couplings.
+\end{frame}
+
+\begin{frame}[fragile]{Code: the layers of week 14, on all basis states}
+\begin{lstlisting}
+def ry(a):                                    # the gates and the layers of week 14
+    c, s = np.cos(a / 2), np.sin(a / 2)
+    return np.array([[c, -s], [s, c]])
+
+def rz(a):
+    return np.diag([np.exp(-0.5j * a), np.exp(0.5j * a)])
+
+def apply_gate(psi, gate, q, n):              # gate (2, 2) on qubit q of states (B, 2**n)
+    return (gate @ psi.reshape(len(psi), 2**q, 2, -1)).reshape(len(psi), -1)
+
+def circuit(theta, n, L):
+    """Row x: the state W(theta)|x>, for all basis states x. No data, L layers."""
+    theta = np.asarray(theta).reshape(L, 2, n)
+    psi = np.eye(2**n, dtype=complex)
+    after_ladder = np.cumsum(bit_table(n), axis=1) % 2 @ (2 ** np.arange(n - 1, -1, -1))
+    for l in range(L):
+        for q in range(n):
+            psi = apply_gate(psi, rz(theta[l, 1, q]) @ ry(theta[l, 0, q]), q, n)
+        psi = psi[:, np.argsort(after_ladder)]                # the CNOT ladder
+    return psi
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the thermalizer and its free energy}
+\begin{lstlisting}
+def thermalizer(params, n, L):
+    """rho = W D W^dagger: each qubit is 1 with probability q_i, then the circuit W."""
+    q = 1 / (1 + np.exp(-params[:n]))
+    D = np.prod(np.where(bit_table(n) == 1, q, 1 - q), axis=1)
+    states = circuit(params[n:], n, L)
+    return q, D, states
+
+def variational_free_energy(params, H, n, L, beta):
+    q, D, states = thermalizer(params, n, L)
+    energy = D @ np.real(np.einsum("xi,ij,xj->x", states.conj(), H, states))
+    return energy + np.sum(q * np.log(q) + (1 - q) * np.log(1 - q)) / beta   # E - S / beta
+
+def numerical_gradient(f, x, eps=1e-6):
+    return np.array([(f(x + d) - f(x - d)) / (2 * eps) for d in eps * np.eye(len(x))])
+\end{lstlisting}
+\small
+On a device the gradient with respect to the angles comes from the parameter-shift rule, and the one with respect to the coins from the measured energies of the strings. Here we take numerical derivatives of the exact free energy.
+\end{frame}
+
+\begin{frame}[fragile]{Code and results: the Ising chain at two temperatures}
+\begin{lstlisting}
+prepared = {}
+for beta in (1.0, 3.0):
+    F_exact = -np.log(np.sum(np.exp(-beta * np.linalg.eigvalsh(ising)))) / beta
+    for L in (1, 2):
+        f = lambda x: variational_free_energy(x, ising, 3, L, beta)
+        start = np.random.default_rng(0).uniform(-1, 1, 3 + 6 * L)
+        params = adam(lambda x: numerical_gradient(f, x), start, steps=300)
+        q, D, states = thermalizer(params, 3, L)
+        prepared[beta, L] = np.einsum("x,xi,xj->ij", D, states, states.conj())
+        S, S_exact = entropy(prepared[beta, L]), entropy(gibbs(ising, beta))
+        print(f"beta = {beta}  L = {L}  P = {params.size:2d}  F_exact = {F_exact:.4f}"
+              f"  excess = {f(params) - F_exact:.4f}  entropy = {S:.3f} ({S_exact:.3f})")
+\end{lstlisting}
+\footnotesize
+\begin{center}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$\beta$ & layers & parameters & $F_{\text{exact}}$ & $F-F_{\text{exact}}$ & entropy & exact entropy \\
+\midrule
+1 & 1 & 9 & $-3.9442$ & $0.256$ & $0.672$ & $0.995$ \\
+1 & 2 & 15 & $-3.9442$ & $0.088$ & $0.828$ & $0.995$ \\
+3 & 1 & 9 & $-3.5165$ & $0.051$ & $0.106$ & $0.245$ \\
+3 & 2 & 15 & $-3.5165$ & $0.023$ & $0.237$ & $0.245$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{Reading the table}
+\small
+\begin{itemize}
+  \item The excess free energy falls with the depth, by a factor of three at $\beta=1$ and of two at $\beta=3$. It is the relative entropy to the Gibbs state divided by $\beta$: $0.088$ and $0.069$ for two layers
+  \item The prepared state has too little entropy. Three independent coins give eight weights which are products, and the Boltzmann weights of an interacting chain are not products. The circuit cannot repair this: it does not change the weights
+  \item At the low temperature the task approaches the VQE: one state dominates, and the coins matter less
+  \item Table 12.6 of the lecture notes has the same experiment, also with a latent distribution which is not a product
+\end{itemize}
+\begin{block}{The pattern of the whole course}
+A hard quantity, here the Gibbs state, is replaced by a family of circuits and a classical optimization. The result is as good as the family, and the family is chosen by us.
+\end{block}
+\begin{alertblock}{For a quantum Boltzmann machine}
+The preparation of the Gibbs state is the bottleneck: it has to be repeated for every step of the training, and its error enters the gradient.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 3, figsize=(12, 3.4))
+for name, history in histories.items():
+    axes[0].semilogy(history[:, 0], label=name)
+    axes[1].plot(history[:, 1], label=name)
+axes[0].set_xlabel("Adam step"); axes[0].set_ylabel(r"KL$(\pi\,\|\,p)$, bars and stripes")
+axes[1].set_xlabel("Adam step"); axes[1].set_ylabel("largest transverse coupling")
+axes[0].legend(fontsize=8)
+energies, vectors = np.linalg.eigh(ising)
+weights = np.exp(-(energies - energies.min())); weights /= weights.sum()
+populations = np.real(np.einsum("ik,ij,jk->k", vectors.conj(), prepared[1.0, 2], vectors))
+axes[2].bar(np.arange(8) - 0.2, weights, 0.4, label="Gibbs state")
+axes[2].bar(np.arange(8) + 0.2, populations, 0.4, label="prepared, $L=2$")
+axes[2].set_xlabel(r"eigenstate of $\mathcal{H}$, $\beta=1$"); axes[2].legend(fontsize=8)
+fig.tight_layout(); fig.savefig("figures/qbm.png", dpi=150)
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Training on classical data, and a prepared Gibbs state}
+\begin{center}
+\includegraphics[width=\textwidth]{figures/qbm.png}
+\end{center}
+\footnotesize
+Left: the divergence during the training on bars and stripes. Middle: the largest transverse coupling, switched off by both gradients. Right: the populations of the eight eigenstates of the Ising chain in the state prepared by the thermalizer with two layers at $\beta=1$, against the Boltzmann weights.
+\end{frame}
+
+\begin{frame}{The two trainable quantum models of the last four weeks}
+\footnotesize
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Quantum neural network & Quantum Boltzmann machine \\
+\midrule
+model object & a unitary $W(\bm{\theta})$ & a Hamiltonian $\mathcal{H}(\bm{\theta})$ \\
+state & pure, $W S(\bm{x})\vert 0\rangle$ & thermal, $e^{-\beta\mathcal{H}}/Z$ \\
+parameters & rotation angles & couplings of Pauli strings \\
+output & an expectation value $f(\bm{x};\bm{\theta})$ & a distribution $p(\bm{v})$ or a state \\
+task & regression, classification, equations & generative modelling, learning states \\
+loss & square loss, residuals & log-likelihood, relative entropy \\
+gradient & parameter-shift rule & model average minus data average \\
+the device & runs the circuit & prepares and samples the Gibbs state \\
+hard part & barren plateaus, the function class & the Gibbs state, the positive phase \\
+classical counterpart & multilayer perceptron & restricted Boltzmann machine \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{block}{The many-body view}
+A quantum neural network is a variational wave function, trained as in the VQE. A quantum Boltzmann machine is quantum statistical mechanics run backwards: from measured averages to the Hamiltonian. The natural gradient of week 15 and the Fisher information of week 16 are the same geometry, for pure states and for distributions.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+h, gamma, beta = 0.8, 0.6, 1.0                   # one qubit: H = -h Z - gamma X
+H_one = -h * pauli("Z") - gamma * pauli("X")
+r, phi = np.hypot(h, gamma), np.arctan2(gamma, h)     # eigenstates R_y(phi)|0>, R_y(phi)|1>
+alpha = 2 * np.arccos(np.sqrt(np.exp(beta * r) / (2 * np.cosh(beta * r))))
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Statevector, partial_trace
+
+    qc = QuantumCircuit(2)                       # qubit 0: the system, qubit 1: the copy
+    qc.ry(alpha, 0)                              # the Boltzmann weights as amplitudes
+    qc.cx(0, 1)                                  # entangle with the copy
+    qc.ry(phi, 0)                                # rotate to the eigenbasis of H
+    rho_qiskit = partial_trace(Statevector(qc), [1]).data
+    assert np.allclose(rho_qiskit, gibbs(H_one, beta))
+    print("Qiskit: the reduced state is the Gibbs state, <Z> =",
+          np.real(np.trace(rho_qiskit @ pauli("Z"))).round(6))
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+\small
+The circuit of the thermofield double for one qubit with $h=0.8$, $\Gamma=0.6$ and $\beta=1$: the reduced state of the system is the Gibbs state, with $\langle\bm{Z}\rangle=(h/r)\tanh\beta r=0.609275$.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+    qsharp.init()
+    qsharp.eval("""
+        operation ThermofieldDouble(alpha : Double, phi : Double) : Unit {
+            use qs = Qubit[2];                               // system and copy
+            Ry(alpha, qs[0]);
+            CNOT(qs[0], qs[1]);
+            Ry(phi, qs[0]);
+            Std.Diagnostics.DumpMachine(); ResetAll(qs);
+        }""")
+    shot = qsharp.run(qdk.code.ThermofieldDouble, 1, float(alpha), float(phi),
+                      save_events=True)[0]
+    amplitudes = np.array(shot["dumps"][0].as_dense_state()).reshape(2, 2)   # [s, copy]
+    rho_qdk = amplitudes @ amplitudes.conj().T
+    assert np.allclose(rho_qdk, gibbs(H_one, beta))
+    print("QDK: <Z> =", np.real(np.trace(rho_qdk @ pauli("Z"))).round(6))
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Summary of the last lecture}
+\small
+\begin{block}{Today}
+\begin{itemize}
+  \item For classical data the exact gradient of a quantum Boltzmann machine needs Duhamel's formula. The rule of the literature is the gradient of a bound, and it cannot train transverse fields on visible qubits
+  \item On bars and stripes the exact gradient switched all transverse fields off: for classical data the best model was the classical one
+  \item The Gibbs state minimizes the free energy, and the excess is a relative entropy
+  \item The thermofield double purifies the Gibbs state; the variational quantum thermalizer prepares an approximation with a known entropy and no copy, to an excess free energy of $0.09$ and $0.02$ with two layers
+  \item Quantum neural networks train a unitary, quantum Boltzmann machines a Hamiltonian
+\end{itemize}
+\end{block}
+\begin{block}{And now}
+The summary of the whole course.
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{Summary of the course and perspectives}
+%% ============================================================
+
+\begin{frame}{The course: philosophy and structure}
+\small
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Two parts}
+\begin{itemize}
+  \item \textbf{Quantum computing} (weeks 1--11): states and measurements, gates and circuits, the many-body problem on qubits, the VQE, the quantum Fourier transform, phase estimation and the HHL algorithm
+  \item \textbf{Quantum machine learning} (weeks 12--17): the QAOA, quantum neural networks, differential equations, Boltzmann machines
+\end{itemize}
+\end{block}
+\begin{alertblock}{The central algorithm}
+The variational quantum eigensolver links the two parts: a circuit with parameters, expectation values from shots, a classical optimizer.
+\end{alertblock}
+\column{0.48\textwidth}
+\begin{block}{How we worked}
+\begin{itemize}
+  \item Every algorithm was written from scratch with NumPy, in the lectures and in the exercises
+  \item Qiskit and the QDK were used to check our own codes, not to replace them
+  \item The same model Hamiltonians all the way: the Lipkin and pairing models, the Ising and Heisenberg chains
+  \item Every result was compared with the exact answer, which the small systems allow
+\end{itemize}
+\end{block}
+\begin{block}{The aim}
+To be able to design, analyse and run a quantum algorithm, and to judge what it can and cannot do.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Road map, part 1: quantum computing}
+\footnotesize
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Week & Date & Topics \\
+\midrule
+1 & January 21 & Basic notions of quantum mechanics, Hilbert spaces, one qubit \\
+2 & January 28 & Composite systems, tensor products, measurements, density matrices \\
+3 & February 4 & Density matrices and measurements, entanglement and entropies \\
+4 & February 11 & Gates and circuits, Hamiltonians as sums of Pauli strings \\
+5 & February 18 & The variational quantum eigensolver: measurements and gradients \\
+6 & February 25 & The Lipkin model with the VQE and the ADAPT-VQE \\
+7 & March 4 & The pairing model; hardware-efficient circuits, barren plateaus, noisy shots \\
+8 & March 11 & The quantum Fourier transform \\
+9 & March 18 & Quantum phase estimation for the Lipkin and pairing models; first project \\
+10 & April 1 & Phase estimation for the Ising and Heisenberg models; start of the HHL algorithm \\
+11 & April 8 & The HHL algorithm and the Poisson equation \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{Road map, part 2: quantum machine learning}
+\footnotesize
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Week & Date & Topics \\
+\midrule
+12 & April 15 & The quantum approximate optimization algorithm, MaxCut \\
+13 & April 22 & The QAOA with applications: a portfolio, clustering; a first encounter with machine learning \\
+14 & April 29 & Loading data; the quantum neural network, its Fourier series and its training \\
+15 & May 13 & The quantum Fisher information, the natural gradient, barren plateaus, differential equations \\
+16 & May 20 & Generative models, Boltzmann machines, the quantum Boltzmann machine, learning a Hamiltonian \\
+17 & May 27 & Classical data, Gibbs states on a quantum computer, summary \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{block}{Threads which ran through both parts}
+\begin{itemize}
+  \item \textbf{The Poisson equation}: with the HHL algorithm (week 11) and with a quantum neural network (week 15)
+  \item \textbf{The Ising chain}: its spectrum from phase estimation (week 10), its ground state from the natural gradient (week 15), its thermal state as a model and as a target (weeks 16 and 17)
+  \item \textbf{The shift rule}: for the VQE (week 5), for shared angles (week 13), for the input (week 15)
+  \item \textbf{Barren plateaus and noisy shots}: weeks 7 and 15
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{What we have done: part 1}
+\footnotesize
+\begin{block}{The formalism}
+States and measurements, density matrices, entanglement and entropies, gates and circuits, Hamiltonians as sums of Pauli strings.
+\end{block}
+\begin{block}{The many-body problem on qubits}
+\begin{itemize}
+  \item The Lipkin and pairing models on qubits, with the VQE and the ADAPT-VQE, with exact gradients and with shots
+  \item The same models with phase estimation: as many bits as phase qubits, with a probability given by the overlap of the input state
+\end{itemize}
+\end{block}
+\begin{block}{Algorithms for fault-tolerant machines}
+\begin{itemize}
+  \item The quantum Fourier transform, phase estimation, and time evolution from product formulas with their gate counts
+  \item The HHL algorithm, and what its speedup assumes: a state which can be loaded, a small condition number, an answer which is an expectation value
+\end{itemize}
+\end{block}
+The variational methods are shallow and pay in measurements and training; phase estimation is exact and pays in depth and state preparation.
+\end{frame}
+
+\begin{frame}{What we have done: part 2}
+\small
+\begin{block}{One hybrid model, four uses}
+$f(\bm{x};\bm{\theta})=\langle 0\vert S^\dagger W^\dagger\bm{O}WS\vert 0\rangle$, and a classical loop around it.
+\begin{itemize}
+  \item \textbf{QAOA}: the data in the cost Hamiltonian. The optimum of small graphs, many local minima, no gain over classical heuristics
+  \item \textbf{Quantum neural networks}: a Fourier series whose frequencies are fixed by the encoding. A noisy cubic fitted at the noise floor with $18$ parameters, classifiers which match the classical ones, a Poisson equation solved to $10^{-10}$ when the solution is in the function class and not otherwise
+  \item \textbf{Geometry}: natural gradient, imaginary time and stochastic reconfiguration are one equation; barren plateaus
+  \item \textbf{Boltzmann machines}: statistical mechanics as a generative model. For classical data the transverse fields were switched off; for quantum data a Hamiltonian was recovered exactly from its thermal state
+\end{itemize}
+\end{block}
+\begin{alertblock}{The pattern}
+The quantum models work as their theory says. On classical data their gains are of economy and structure, not of accuracy, and each has a classical surrogate. On quantum data there is no classical competitor.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Where the difficulty went}
+\small
+Quantum computers do not remove the difficulty of the many-body problem. They move it, and different algorithms move it to different places.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Algorithm & where the difficulty lives \\
+\midrule
+phase estimation & the overlap of the input state with the eigenstate; the depth \\
+VQE, ADAPT-VQE & the choice of the circuit; the number of measurements; the training \\
+Hamiltonian simulation & the Trotter error and the depth; the initial state; the read-out \\
+HHL & loading the right-hand side; the condition number; the read-out \\
+QAOA & the depth; local minima; one qubit per variable \\
+quantum neural networks & loading the data; the function class; barren plateaus \\
+quantum Boltzmann machines & the preparation of Gibbs states \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{block}{The question behind an exponential advantage}
+In every case there is a quantity, an overlap, a number of shots, a depth, which is small for the systems of this course and whose behaviour for large systems is unknown, or known to be unfavourable in the worst case. For ground states the question is whether the overlap of a state which can be prepared efficiently falls polynomially or exponentially with the size of the system. For real-time dynamics the case is clearest: the evolution itself is efficient.
+\end{block}
+\end{frame}
+
+\begin{frame}{Perspectives: algorithms}
+\small
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Near-term machines}
+\begin{itemize}
+  \item Better circuits for the VQE: adaptive, and with the symmetries of the problem built in
+  \item Error mitigation: zero-noise extrapolation, probabilistic error cancellation
+  \item Remedies for barren plateaus: local costs, layer-wise training, initialization. With a caveat: circuits which are provably free of plateaus are often classically simulable
+  \item Honest benchmarks against the best classical methods, tensor networks among them
+\end{itemize}
+\end{block}
+\column{0.48\textwidth}
+\begin{block}{Fault-tolerant machines}
+\begin{itemize}
+  \item Quantum simulation beyond product formulas: qubitization and linear combinations of unitaries
+  \item Phase estimation with few extra qubits: iterative, randomized and Bayesian versions
+  \item Quantum linear algebra beyond HHL, the quantum singular value transformation, and the classical algorithms it has inspired
+  \item State preparation, for ground states and for Gibbs states, as the common bottleneck
+\end{itemize}
+\end{block}
+\end{columns}
+\begin{block}{The two meet}
+Early fault-tolerant machines, with some hundreds of logical qubits and a limited depth, ask for algorithms between the two columns: short phase estimation on states prepared variationally.
+\end{block}
+\end{frame}
+
+\begin{frame}{Perspectives: applications in the physical sciences}
+\small
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Nuclear physics and quantum chemistry}
+\begin{itemize}
+  \item Ground and excited states beyond the reach of coupled-cluster theory, with the VQE now and phase estimation later
+  \item Nuclear structure from model Hamiltonians, as the Lipkin and pairing models of this course, to the shell model and ab initio interactions
+  \item Real-time dynamics: reactions, response functions, scattering
+  \item Thermal states and properties at finite temperature
+\end{itemize}
+\end{block}
+\column{0.48\textwidth}
+\begin{block}{Condensed matter and high-energy physics}
+\begin{itemize}
+  \item Lattice gauge theories: quantum simulation of QED and QCD in real time
+  \item Strongly correlated electrons, the Hubbard model, topological phases
+  \item Quantum sensing: parameter estimation at the limit set by the quantum Fisher information of week 15
+  \item Learning Hamiltonians of devices and materials from measurements (week 16)
+\end{itemize}
+\end{block}
+\end{columns}
+\begin{alertblock}{Where to look first}
+Problems whose input and output are quantum: the dynamics of a many-body system, the characterization of a quantum device, data from a quantum sensor. Nothing has to be loaded, and little has to be read out.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Perspectives: quantum machine learning, hardware and open problems}
+\footnotesize
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Quantum machine learning}
+\begin{itemize}
+  \item Learning quantum states, processes and dynamics, where the data are quantum
+  \item Quantum measurements followed by classical learning: classical shadows
+  \item Models with structure: symmetries and the physics of the problem in the circuit
+  \item Reinforcement learning for quantum control and for the design of circuits
+\end{itemize}
+\end{block}
+\column{0.48\textwidth}
+\begin{block}{Hardware}
+\begin{itemize}
+  \item Platforms: superconducting circuits, trapped ions, neutral atoms, photons, spins in semiconductors
+  \item Error correction: surface codes and beyond, logical qubits below the threshold
+  \item The question of scale: how many logical qubits, and how many gates, for a problem which matters?
+\end{itemize}
+\end{block}
+\end{columns}
+\begin{block}{Open problems you can work on}
+\begin{itemize}
+  \item State preparation with a guaranteed overlap, for nuclei, molecules and materials
+  \item Variational families which are trainable and not classically simulable
+  \item Efficient Gibbs-state preparation, and what it would mean for machine learning
+\end{itemize}
+\end{block}
+An advantage needs better algorithms and better hardware together, and an honest classical competitor.
+\end{frame}
+
+\begin{frame}{The second project, and thank you}
+\small
+\begin{block}{The second project}
+\begin{itemize}
+  \item The deadline is June 1 at midnight
+  \item Use the exercise session of today, and the codes of weeks 12--17 as a starting point
+  \item Compare with exact results, and say what your method can and cannot do. A negative result which is understood is a good result
+\end{itemize}
+\end{block}
+\begin{block}{What you take with you}
+\begin{itemize}
+  \item Your own simulator of states, gates and measurements, and your own VQE, phase estimation, HHL, QAOA, quantum neural network and Boltzmann machine
+  \item The habit of checking a quantum algorithm against the exact answer and against the best classical method
+  \item A map of where the difficulty lives in each algorithm
+\end{itemize}
+\end{block}
+\begin{alertblock}{Thank you}
+Thank you for your work and your questions this semester, and good luck with the project and with what comes next.
+\end{alertblock}
+\end{frame}
+
+%% ============================================================
+\section{Exercises}
+%% ============================================================
+
+\begin{frame}{Exercises for the seventeenth week, exercise session May 27}
+The exercise session of today is first of all for the second project. The exercises below are a follow-up of the lecture and mix theory and computation. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1 and 2 are theoretical: the gradient of a quantum Boltzmann machine, and free energy and purification
+  \item Exercises 3 and 4 are computational: three gradients and a training, and a Gibbs state on a quantum computer
+\end{itemize}
+\end{block}
+The deadline of the second project is June 1 at midnight.
+\end{frame}
+
+\begin{frame}{Exercise 1: The gradient of a quantum Boltzmann machine (theory)}
+\begin{enumerate}
+  \item Derive Duhamel's formula from $\frac{d}{ds}\bigl[e^{-s\beta\mathcal{H}(\bm{\theta}')}e^{-(1-s)\beta\mathcal{H}(\bm{\theta})}\bigr]$, integrated from $0$ to $1$.
+  \item Do the integral in the eigenbasis of $\mathcal{H}$ and find $K_{ab}$. What is $K_{ab}$ for two equal energies?
+  \item Show that under a trace the formula reduces to $\partial_\mu\mathrm{Tr}\,e^{-\beta\mathcal{H}}=\beta\,\mathrm{Tr}[\bm{\Lambda}_\mu e^{-\beta\mathcal{H}}]$, and that the gradient of the loss reduces to the classical one when all $\bm{\Lambda}_\mu$ are diagonal.
+  \item Use the Golden--Thompson inequality to derive the clamped-state bound and its gradient.
+  \item Show that the gradient of the bound with respect to a transverse field on a visible qubit is $\beta\langle\bm{X}_i\rangle_{\text{model}}$, and that a gradient step always reduces the size of the field.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: Free energy and purification (theory)}
+\begin{enumerate}
+  \item Show that $F[\rho]-F[\rho_\beta]=S(\rho\Vert\rho_\beta)/\beta$, and that the Rayleigh--Ritz principle is the limit $\beta\to\infty$.
+  \item Show that the reduced state of the thermofield double is the Gibbs state, and that its entanglement entropy is the thermal entropy.
+  \item For one qubit with $\mathcal{H}=-h\bm{Z}-\Gamma\bm{X}$, derive the angles $\alpha$ and $\varphi$ of the circuit of the lecture and compute $\langle\bm{Z}\rangle$ and $\langle\bm{X}\rangle$ in the Gibbs state.
+  \item For the variational quantum thermalizer, show that the entropy of $WDW^\dagger$ is that of $D$. If the energy of the string $\bm{x}$ is $\sum_i\varepsilon_ix_i$, show that the optimal coins are $q_i=1/(1+e^{\beta\varepsilon_i})$.
+  \item A Hamiltonian is a sum of terms which act on single qubits. Show that the thermalizer with one layer of rotations and no entangling gates is exact. What goes wrong with interactions?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: Three gradients and a training (computation)}
+\begin{enumerate}
+  \item Implement the exact gradient with Duhamel's formula for a model with two visible and two hidden qubits, and verify it against finite differences.
+  \item Implement the gradient of the clamped-state bound and reproduce the comparison of the lecture. For which terms do the two differ most, and how does the difference depend on the size of the transverse fields?
+  \item Train the model on the two bits which agree, with the exact and with the bound gradient, from transverse couplings of $0.1$, $1$ and $3$. Where do the fields end?
+  \item Scan the transverse field of the trained model from $0$ to $2$ on all qubits, with the other couplings fixed, and plot the divergence.
+  \item Take as target the distribution of the measured bits of the Gibbs state of a transverse-field Ising chain of three qubits. Is the best model for these classical data a classical one?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: A Gibbs state on a quantum computer (computation)}
+\begin{enumerate}
+  \item Construct the thermofield double of the Ising chain of the lecture and verify the reduced state and the entanglement entropy for $\beta=0.5$, $1$ and $3$.
+  \item Implement the variational quantum thermalizer and reproduce the table of the lecture.
+  \item Replace the three coins by a general distribution over the eight basis states, parametrized by a softmax. How much of the excess free energy is removed?
+  \item Estimate the energy from $200$ sampled strings and $100$ shots each, and study the noise of the free energy.
+  \item Use the prepared states in the place of the exact Gibbs states in the learning of a Hamiltonian of last week. How does the error of the preparation show up in the learned couplings?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\begin{itemize}
+  \item M. H. Amin, E. Andriyash, J. Rolfe, B. Kulchytskyy and R. Melko, Quantum Boltzmann machine, Physical Review X \textbf{8}, 021050 (2018)
+  \item M. Kieferov\'a and N. Wiebe, Tomography and generative training with quantum Boltzmann machines, Physical Review A \textbf{96}, 062327 (2017)
+  \item G. Verdon, J. Marks, S. Nanda, S. Leichenauer and J. Hidary, Quantum Hamiltonian-based models and the variational quantum thermalizer algorithm, arXiv:1910.02071 (2019)
+  \item C. Zoufal, A. Lucchi and S. Woerner, Variational quantum Boltzmann machines, Quantum Machine Intelligence \textbf{3}, 7 (2021)
+  \item J. Wu and T. H. Hsieh, Variational thermal quantum simulation via thermofield double states, Physical Review Letters \textbf{123}, 220502 (2019)
+  \item M. Motta et al., Determining eigenstates and thermal states on a quantum computer using quantum imaginary time evolution, Nature Physics \textbf{16}, 205 (2020)
+  \item J. Preskill, Quantum computing in the NISQ era and beyond, Quantum \textbf{2}, 79 (2018)
+  \item S. Lee et al., Evaluating the evidence for exponential quantum advantage in ground-state quantum chemistry, Nature Communications \textbf{14}, 1952 (2023)
+  \item H.-Y. Huang et al., Power of data in quantum machine learning, Nature Communications \textbf{12}, 2631 (2021)
+  \item M. Cerezo et al., Does provable absence of barren plateaus imply classical simulability?, arXiv:2312.09121 (2023)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapters 12 and 14
+\end{itemize}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,963 @@
+%% ============================================================
+%%  FYS5419/9419 Quantum Computing and Quantum Machine Learning, spring 2027
+%%  Week 16, Thursday May 20, 2027
+%%  From quantum neural networks to generative models: Boltzmann machines
+%%  Sources: doc/src/week16/LatexNotes/week16.tex and fisherinfo.tex of the course
+%%  repository (2026), and chapter 12 (Sections 12.1-12.3.1 and 12.5) of the lecture notes.
+%%  The notebook week16.ipynb is generated from this file with ../beamer_to_notebook.py;
+%%  edit this file, not the notebook.
+%% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%% ── Theme & colours ─────────────────────────────────────────────
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usefonttheme[onlymath]{serif}
+
+\setbeamercolor{frametitle}{bg=blue!15!white,fg=blue!60!black}
+\setbeamercolor{title}{fg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!20!white,fg=blue!60!black}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{alerted text}{fg=red!60!black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.50\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}%
+      \insertframenumber{}/\inserttotalframenumber\hspace*{1ex}
+    \end{beamercolorbox}}%
+  \vskip0pt}
+
+%% ── Packages ────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb,bm,physics}
+\usepackage{braket}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,decorations.pathreplacing}
+\usepackage{quantikz}
+\usepackage{listings}
+\usepackage{hyperref}
+
+%% ── Python listing style ─────────────────────────────────────────
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{blue!3!white},
+  xleftmargin=4pt, xrightmargin=4pt
+}
+
+%% ── Convenience macros ──────────────────────────────────────────
+\newcommand{\Hilbert}{\mathcal{H}}
+\lstset{showstringspaces=false}
+
+%% ── Metadata ────────────────────────────────────────────────────
+\title[Week 16: Boltzmann machines]{From Quantum Neural Networks to Generative Models: Boltzmann Machines}
+\subtitle{FYS5419/9419 Quantum Computing and Quantum Machine Learning}
+\author[M.~Hjorth-Jensen]{Morten Hjorth-Jensen}
+\institute[UiO]{Department of Physics \& CCSE\\University of Oslo}
+\date{May 20, 2027}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents[hidesubsections]
+\end{frame}
+
+\begin{frame}{Summary from last week}
+\small
+\begin{block}{Last week we}
+\begin{enumerate}
+  \item introduced the quantum Fisher information $F$, the metric of the states a circuit can reach, and the natural gradient $\bm{\theta}\leftarrow\bm{\theta}-\eta F^{-1}\nabla\mathcal{L}$, which is projected imaginary-time evolution and stochastic reconfiguration
+  \item met barren plateaus: for generic deep circuits the variance of the gradient falls exponentially with the number of qubits
+  \item solved the Poisson equation with a quantum neural network, with all derivatives from shift rules: exact with two layers, impossible with one, worse with three
+\end{enumerate}
+\end{block}
+\begin{block}{What all our models had in common}
+From the VQE to the quantum neural network, the model was a \emph{pure state} prepared by a circuit, and the output an expectation value: a number for every input.
+\end{block}
+\begin{block}{The last two weeks}
+We change the task and the model. The task: not to predict but to \emph{generate}, to learn a probability distribution from samples. The model: not a circuit with angles but a \emph{Hamiltonian} with couplings, whose thermal state is the answer. This is the Boltzmann machine, where machine learning and statistical mechanics meet.
+\end{block}
+\end{frame}
+
+\begin{frame}{Plans for the week}
+\footnotesize
+\begin{block}{Lecture, Thursday May 20, 10.15--12}
+\begin{enumerate}
+  \item Models which predict and models which generate
+  \item Learning as the minimization of a divergence: the likelihood, the score function and the Fisher information
+  \item Energy-based models, the Boltzmann machine and the restricted Boltzmann machine
+  \item Gibbs sampling and contrastive divergence, with our own code
+  \item The quantum Boltzmann machine: a Hamiltonian with transverse fields and its Gibbs state
+  \item Quantum data: learning a Hamiltonian from a thermal state
+\end{enumerate}
+\end{block}
+\begin{block}{Exercise session, Thursday May 20, 12.15--14}
+\begin{itemize}
+  \item The exercises of this week (last slides): three theoretical and two computational exercises
+  \item Run the notebook of the week, \texttt{week16.ipynb}
+\end{itemize}
+\end{block}
+\begin{block}{Next week}
+May 27, the last lecture: quantum Boltzmann machines for classical data, the preparation of Gibbs states on a quantum computer, and the summary of the course. The deadline of the second project is June 1 at midnight.
+\end{block}
+\end{frame}
+
+\begin{frame}{Readings}
+\footnotesize
+\begin{block}{Articles}
+\begin{itemize}
+  \item Mehta et al., A high-bias, low-variance introduction to machine learning for physicists, Physics Reports \textbf{810}, 1 (2019), \href{https://arxiv.org/abs/1803.08823}{arXiv:1803.08823}, the sections on energy-based models
+  \item Hinton, Training products of experts by minimizing contrastive divergence, Neural Computation \textbf{14}, 1771 (2002)
+  \item Amari, Natural gradient works efficiently in learning, Neural Computation \textbf{10}, 251 (1998)
+  \item Amin et al., Quantum Boltzmann machine, Physical Review X \textbf{8}, 021050 (2018), \href{https://arxiv.org/abs/1601.02036}{arXiv:1601.02036}
+  \item Kieferov\'a and Wiebe, Tomography and generative training with quantum Boltzmann machines, Physical Review A \textbf{96}, 062327 (2017), \href{https://arxiv.org/abs/1612.05204}{arXiv:1612.05204}
+  \item Anshu et al., Sample-efficient learning of interacting quantum systems, Nature Physics \textbf{17}, 931 (2021), \href{https://arxiv.org/abs/2004.07266}{arXiv:2004.07266}
+\end{itemize}
+\end{block}
+\begin{block}{Lecture notes of the course}
+\begin{itemize}
+  \item Chapter 12 (quantum Boltzmann machines): Sections 12.1, 12.2 (energy-based models and the Boltzmann machine), 12.3.1 (the quantum Boltzmann machine) and 12.5 (learning quantum states)
+  \item Programs: \texttt{rbm.py}, \texttt{gibbs.py}, \texttt{qbm.py} and \texttt{quantum\_data.py} in \texttt{LectureMaterial/BookPrograms/chapter12}
+\end{itemize}
+\end{block}
+\end{frame}
+
+%% ============================================================
+\section{From prediction to generation}
+%% ============================================================
+
+\begin{frame}{Models which predict and models which generate}
+\small
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Discriminative (weeks 14 and 15)}
+\begin{itemize}
+  \item Data: pairs $(\bm{x}_i,y_i)$
+  \item Model: a function $f(\bm{x};\bm{\theta})$
+  \item Loss: the error of the predictions
+  \item Learns $y$ given $\bm{x}$
+\end{itemize}
+\end{block}
+\column{0.48\textwidth}
+\begin{block}{Generative (weeks 16 and 17)}
+\begin{itemize}
+  \item Data: samples $\bm{v}_i$ alone, from an unknown distribution $\pi(\bm{v})$
+  \item Model: a distribution $p_{\bm{\theta}}(\bm{v})$
+  \item Loss: a distance between $\pi$ and $p_{\bm{\theta}}$
+  \item Learns to produce new samples
+\end{itemize}
+\end{block}
+\end{columns}
+\begin{block}{Why a quantum computer is a natural generative model}
+A measurement of a quantum state \emph{is} a sample from a probability distribution, and for many states no efficient classical algorithm is known which produces the same samples. Three families of quantum generative models:
+\begin{itemize}
+  \item \textbf{Born machines}: the distribution $\vert\langle\bm{v}\vert\psi(\bm{\theta})\rangle\vert^2$ of a circuit state
+  \item \textbf{Quantum Boltzmann machines}: the distribution of a thermal state $e^{-\beta\mathcal{H}(\bm{\theta})}/Z$. This is our topic
+  \item Quantum versions of adversarial networks and of other classical generative models
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Learning as the minimization of a divergence}
+\small
+\begin{block}{The Kullback--Leibler divergence}
+\[
+\mathrm{KL}(\pi\,\Vert\,p_{\bm{\theta}})=\sum_{\bm{v}}\pi(\bm{v})\ln\frac{\pi(\bm{v})}{p_{\bm{\theta}}(\bm{v})}\ \ge0 ,
+\]
+with equality only for $p_{\bm{\theta}}=\pi$. It punishes a model which gives a small probability to something the data contain.
+\end{block}
+\begin{block}{Maximum likelihood}
+\[
+\mathrm{KL}(\pi\,\Vert\,p_{\bm{\theta}})=\underbrace{-\sum_{\bm{v}}\pi(\bm{v})\ln p_{\bm{\theta}}(\bm{v})}_{\mathcal{L}(\bm{\theta})}-S(\pi),\qquad S(\pi)=-\sum_{\bm{v}}\pi(\bm{v})\ln\pi(\bm{v}) .
+\]
+The entropy of the data does not depend on the model: minimizing the divergence is minimizing the negative log-likelihood $\mathcal{L}$, for $N$ samples $\mathcal{L}=-\frac{1}{N}\sum_i\ln p_{\bm{\theta}}(\bm{v}_i)$.
+\end{block}
+\begin{block}{Why the logarithm}
+The likelihood of independent samples is a product, its logarithm an average which can be estimated. And $-\ln p$ is the information content of an outcome, whose average is an entropy.
+\end{block}
+\end{frame}
+
+\begin{frame}{The score function and the Fisher information}
+\small
+\begin{block}{The score}
+\[
+s_\mu(\bm{v})=\frac{\partial\ln p_{\bm{\theta}}(\bm{v})}{\partial\theta_\mu}=\frac{1}{p_{\bm{\theta}}(\bm{v})}\frac{\partial p_{\bm{\theta}}(\bm{v})}{\partial\theta_\mu} ,
+\]
+is the \emph{relative} change of the probability. Its mean vanishes, $\mathbb{E}_{p}[s_\mu]=0$, since $\sum_{\bm{v}}p_{\bm{\theta}}(\bm{v})=1$.
+\end{block}
+\begin{block}{The Fisher information}
+Differentiating once more gives two equal expressions,
+\[
+F_{\mu\nu}=\mathbb{E}_p\bigl[s_\mu s_\nu\bigr]=-\mathbb{E}_p\Bigl[\frac{\partial^2\ln p_{\bm{\theta}}}{\partial\theta_\mu\partial\theta_\nu}\Bigr] ,
+\]
+the covariance of the score, and the curvature of the divergence between neighbours,
+\[
+\mathrm{KL}\bigl(p_{\bm{\theta}}\,\Vert\,p_{\bm{\theta}+d\bm{\theta}}\bigr)=\frac{1}{2}\,d\bm{\theta}^TF\,d\bm{\theta}+\cdots ,
+\]
+as $F$ was for the distance between states last week.
+\end{block}
+\end{frame}
+
+\begin{frame}{What the Fisher information is used for}
+\small
+\begin{block}{Consequences}
+\begin{itemize}
+  \item The natural gradient $\bm{\theta}\leftarrow\bm{\theta}-\eta F^{-1}\nabla\mathcal{L}$ is steepest descent in the space of distributions
+  \item The Cram\'er--Rao bound: from $N$ samples no unbiased estimate of the parameters has a covariance below $F^{-1}/N$. Directions with a small $F$ cannot be learned and should be damped
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{The same matrix in variational Monte Carlo}
+\footnotesize
+\begin{block}{The Born distribution}
+For a real wave function $\Psi_{\bm{\alpha}}(x)$ with $p(x)=\Psi^2(x)/\langle\Psi\vert\Psi\rangle$, the score is twice the centred logarithmic derivative, and the Fisher information four times the matrix of stochastic reconfiguration,
+\[
+s_k=2\bigl[O_k-\langle O_k\rangle\bigr],\quad O_k(x)=\frac{\partial\ln\Psi_{\bm{\alpha}}(x)}{\partial\alpha_k},\qquad
+F_{ij}=4S_{ij},\quad S_{ij}=\langle O_iO_j\rangle-\langle O_i\rangle\langle O_j\rangle .
+\]
+\end{block}
+\begin{block}{Three statements of one update}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+imaginary time, projected on the family of states & $S\,\delta\bm{\alpha}=-\delta\tau\,\bm{g}$ \\
+natural gradient in the space of distributions & $\delta\bm{\alpha}=-\eta\,F^{-1}\bm{g}$, with $\eta=4\,\delta\tau$ \\
+natural gradient in the space of quantum states & last week \\
+\bottomrule
+\end{tabular}
+\end{center}
+with $g_i=\langle O_iE_L\rangle-\langle O_i\rangle\langle E_L\rangle$ and the local energy $E_L=(\mathcal{H}\Psi)/\Psi$.
+\end{block}
+\begin{block}{Regularization, with a reason}
+$(S+\lambda\bm{I})^{-1}$ damps the directions which the samples cannot resolve (Cram\'er--Rao), and interpolates between stochastic reconfiguration and plain gradient descent.
+\end{block}
+\end{frame}
+
+\begin{frame}{Energy-based models}
+\footnotesize
+\begin{block}{A distribution from an energy}
+\[
+p_{\bm{\theta}}(\bm{v})=\frac{e^{-E_{\bm{\theta}}(\bm{v})}}{Z(\bm{\theta})},\qquad Z(\bm{\theta})=\sum_{\bm{v}}e^{-E_{\bm{\theta}}(\bm{v})} :
+\]
+a Boltzmann distribution at the temperature one, with the parameters as couplings.
+\end{block}
+\begin{block}{Energies which are linear in the parameters}
+For $E_{\bm{\theta}}(\bm{v})=-\sum_\mu\theta_\mu\phi_\mu(\bm{v})$ with fixed functions $\phi_\mu$ (spins and their products),
+\[
+\frac{\partial\ln Z}{\partial\theta_\mu}=\langle\phi_\mu\rangle_{\text{model}},\qquad
+s_\mu(\bm{v})=\phi_\mu(\bm{v})-\langle\phi_\mu\rangle_{\text{model}},\qquad
+F_{\mu\nu}=\mathrm{Cov}_{\text{model}}(\phi_\mu,\phi_\nu) ,
+\]
+and the gradient of the negative log-likelihood is a difference of two averages,
+\[
+\frac{\partial\mathcal{L}}{\partial\theta_\mu}=\langle\phi_\mu\rangle_{\text{model}}-\langle\phi_\mu\rangle_{\text{data}} .
+\]
+\end{block}
+\begin{itemize}
+  \item Learning stops when the model reproduces the averages of the data. $\ln Z$ is the generating function of statistical mechanics, and $F$ a matrix of susceptibilities
+  \item The data average is easy. The model average needs samples from $p_{\bm{\theta}}$, or the sum over all $2^n$ configurations
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: divergence and two target distributions}
+\begin{lstlisting}
+import os
+import functools
+import itertools
+import numpy as np
+import matplotlib.pyplot as plt
+os.makedirs("figures", exist_ok=True)
+
+def bit_table(n):                             # row x holds the bits of the string x
+    return (np.arange(2**n)[:, None] >> np.arange(n - 1, -1, -1)) & 1
+
+def kl(pi, p):                                # Kullback-Leibler divergence KL(pi || p)
+    support = pi > 0
+    return float(np.sum(pi[support] * np.log(pi[support] / p[support])))
+
+def distribution(strings, n):                 # uniform over a list of bit strings
+    pi = np.zeros(2**n)
+    pi[[int(s, 2) for s in strings]] = 1 / len(strings)
+    return pi
+
+xor = distribution(["00", "11"], 2)           # two bits which always agree
+stripes = distribution(["0000", "1111", "0011", "1100", "0101", "1010"], 4)   # 2 x 2 images
+print("entropies:", -np.log(1 / 2).round(4), -np.log(1 / 6).round(4))
+\end{lstlisting}
+\small
+The two targets of chapter 12 of the lecture notes: two bits which always agree, and the six images of $2\times2$ pixels whose rows or columns are constant (bars and stripes).
+\end{frame}
+
+\begin{frame}[fragile]{Code: a Boltzmann machine without hidden units}
+\begin{lstlisting}
+def features(n):
+    """phi_mu(v) for all strings: the spins z_i = 1 - 2 v_i and the products z_i z_j."""
+    z = 1 - 2 * bit_table(n)
+    pairs = [z[:, i] * z[:, j] for i, j in itertools.combinations(range(n), 2)]
+    return np.column_stack([z] + pairs)
+
+def boltzmann(theta, phi):                    # p(v) = exp(theta . phi(v)) / Z
+    weights = np.exp(phi @ theta - np.max(phi @ theta))
+    return weights / weights.sum()
+\end{lstlisting}
+\small
+\begin{itemize}
+  \item Spins $z_i=1-2v_i=\pm1$ with fields $\theta_i$ and couplings $\theta_{ij}$: the energy is that of an Ising model, $E(\bm{v})=-\sum_i\theta_iz_i-\sum_{i<j}\theta_{ij}z_iz_j$
+  \item All $2^n$ configurations are enumerated. This is possible for the small models of these two weeks, and it lets us compare every approximation with the exact answer
+  \item For three spins there are six parameters and eight configurations
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the score, the Fisher information and the gradient}
+\begin{lstlisting}
+rng = np.random.default_rng(2027)
+phi = features(3)                             # three spins: three fields, three couplings
+theta = rng.normal(0, 0.7, phi.shape[1])
+p = boltzmann(theta, phi)
+score = phi - p @ phi                         # d log p(v) / d theta_mu, one row per string
+assert np.allclose(p @ score, 0)              # the score has mean zero
+F = (score * p[:, None]).T @ score            # Fisher information: covariance of the score
+step = 1e-3 * rng.normal(size=theta.size)
+assert np.isclose(kl(p, boltzmann(theta + step, phi)), step @ F @ step / 2, rtol=1e-2)
+
+target = boltzmann(rng.normal(0, 0.7, phi.shape[1]), phi)     # "data" from the same family
+gradient = p @ phi - target @ phi             # d KL(target || p) / d theta
+eps = 1e-6
+numeric = [(kl(target, boltzmann(theta + d, phi)) - kl(target, boltzmann(theta - d, phi)))
+           / (2 * eps) for d in eps * np.eye(theta.size)]
+assert np.allclose(gradient, numeric, atol=1e-8)
+print("eigenvalues of F:", np.linalg.eigvalsh(F).round(3))
+\end{lstlisting}
+\small
+The three assertions are the three statements of the previous slides: the score has mean zero, the divergence between neighbours is $\frac{1}{2}d\bm{\theta}^TFd\bm{\theta}$, and the gradient is $\langle\phi\rangle_{\text{model}}-\langle\phi\rangle_{\text{data}}$. The eigenvalues of $F$ span two orders of magnitude, from $0.028$ to $2.4$.
+\end{frame}
+
+%% ============================================================
+\section{Boltzmann machines}
+%% ============================================================
+
+\begin{frame}{The Boltzmann machine}
+\footnotesize
+\begin{block}{Hidden units}
+A model with fields and pair couplings between the visible units reproduces means and pair correlations of the data, and nothing more. Hidden units $\bm{h}$, which are never observed, mediate correlations of higher order,
+\[
+p_{\bm{\theta}}(\bm{v})=\sum_{\bm{h}}\frac{e^{-E_{\bm{\theta}}(\bm{v},\bm{h})}}{Z} .
+\]
+\end{block}
+\begin{block}{The restricted Boltzmann machine}
+\begin{columns}[T]
+\column{0.58\textwidth}
+Couplings only between visible and hidden units,
+\[
+E(\bm{v},\bm{h})=-\sum_ia_iv_i-\sum_jb_jh_j-\sum_{ij}v_iW_{ij}h_j ,
+\]
+with binary units $v_i,h_j\in\{0,1\}$. Given the visible units the hidden ones are independent, and conversely,
+\[
+p(h_j=1\vert\bm{v})=\sigma\Bigl(b_j+\sum_iv_iW_{ij}\Bigr),\qquad \sigma(x)=\frac{1}{1+e^{-x}} .
+\]
+\column{0.36\textwidth}
+\begin{center}
+\begin{tikzpicture}[scale=0.8, every node/.style={circle, draw, minimum size=0.55cm, inner sep=0pt, font=\scriptsize}]
+\foreach \i in {0,1,2,3} { \node[fill=blue!15] (v\i) at (\i*1.1,0) {$v_\i$}; }
+\foreach \j in {0,1,2} { \node[fill=red!15] (h\j) at (\j*1.1+0.55,1.6) {$h_\j$}; }
+\foreach \i in {0,1,2,3} { \foreach \j in {0,1,2} { \draw (v\i) -- (h\j); } }
+\end{tikzpicture}
+\end{center}
+\end{columns}
+\end{block}
+With complex parameters the same model is the neural-network quantum state of Carleo and Troyer: a wave function instead of a probability.
+\end{frame}
+
+\begin{frame}{The gradient, and why sampling is needed}
+\small
+\begin{block}{Two phases}
+\[
+-\frac{\partial\mathcal{L}}{\partial W_{ij}}=\underbrace{\langle v_i\,p(h_j=1\vert\bm{v})\rangle_{\text{data}}}_{\text{positive phase}}-\underbrace{\langle v_ih_j\rangle_{\text{model}}}_{\text{negative phase}} ,
+\]
+and likewise for the biases: an average over the data, with the hidden units summed exactly, and an average over the model.
+\end{block}
+\begin{block}{Gibbs sampling}
+The model average is estimated from a Markov chain which alternates between the layers: all $\bm{h}$ given $\bm{v}$, then all $\bm{v}$ given $\bm{h}$. A sweep is cheap, but the chain needs many sweeps to forget where it started.
+\end{block}
+\begin{block}{Contrastive divergence (Hinton, 2002)}
+Start the chain at the data and stop after $k$ sweeps, often $k=1$: an average over configurations close to the data, not over the model.
+\begin{itemize}
+  \item cheap, the method which made these models usable, and biased: it does not follow the gradient of any function
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the restricted Boltzmann machine}
+\begin{lstlisting}
+def sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+class RBM:
+    """Binary units v, h in {0, 1} with the energy E(v, h) = -a.v - b.h - v.W.h."""
+    def __init__(self, nv, nh, rng):
+        self.a, self.b = np.zeros(nv), np.zeros(nh)
+        self.W = 0.1 * rng.normal(size=(nv, nh))
+        self.V, self.H = bit_table(nv), bit_table(nh)
+
+    def distribution(self):                   # exact p(v), from the sum over all h
+        minus_E = (self.V @ self.a)[:, None] + self.H @ self.b + self.V @ self.W @ self.H.T
+        joint = np.exp(minus_E - minus_E.max())
+        return joint.sum(axis=1) / joint.sum()
+
+    def hidden(self, v):                      # p(h_j = 1 | v) for every row of v
+        return sigmoid(self.b + v @ self.W)
+
+    def visible(self, h):                     # p(v_i = 1 | h)
+        return sigmoid(self.a + h @ self.W.T)
+
+    def statistics(self, v, weights):         # <v>, <h>, <v h>, with h from p(h | v)
+        ph = self.hidden(v)
+        return weights @ v, weights @ ph, (v * weights[:, None]).T @ ph
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: exact gradient and contrastive divergence}
+\begin{lstlisting}
+def train(rbm, pi, steps, rate, k=None, data=None, rng=None):
+    """Gradient descent on KL(pi || p): exact gradient (k = None) or CD with k sweeps."""
+    history = []
+    for step in range(steps):
+        if k is None:
+            positive = rbm.statistics(rbm.V, pi)
+            negative = rbm.statistics(rbm.V, rbm.distribution())
+        else:
+            uniform = np.full(len(data), 1 / len(data))
+            positive = rbm.statistics(data, uniform)
+            v = data
+            for sweep in range(k):            # block Gibbs sampling, started at the data
+                h = rng.random((len(v), rbm.b.size)) < rbm.hidden(v)
+                v = rng.random((len(v), rbm.a.size)) < rbm.visible(h)
+            negative = rbm.statistics(v.astype(float), uniform)
+        for name, plus, minus in zip("abW", positive, negative):
+            setattr(rbm, name, getattr(rbm, name) + rate * (plus - minus))
+        if step % 100 == 0:
+            history.append(kl(pi, rbm.distribution()))
+    return history + [kl(pi, rbm.distribution())]
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code and results: two targets, three gradients}
+\begin{lstlisting}
+curves, models = {}, {}
+for name, pi, nv, nh in (("XOR", xor, 2, 2), ("bars and stripes", stripes, 4, 4)):
+    rng = np.random.default_rng(3)
+    data = bit_table(nv)[rng.choice(2**nv, size=200, p=pi)].astype(float)   # 200 samples
+    row = []
+    for k in (None, 1, 10):
+        models[name, k] = RBM(nv, nh, np.random.default_rng(0))
+        curves[name, k] = train(models[name, k], pi, 3000, 0.5, k, data, rng)
+        row.append(curves[name, k][-1])
+    print(f"{name:17s} KL: exact {row[0]:.4f}   CD-1 {row[1]:.4f}   CD-10 {row[2]:.4f}")
+print("trained on XOR, exact gradient: p(v) =", models["XOR", None].distribution().round(4))
+\end{lstlisting}
+\small
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Target, $\mathrm{KL}(\pi\Vert p)$ after $3000$ steps & hidden units & exact gradient & CD-1 & CD-10 \\
+\midrule
+two bits which agree & $2$ & $0.0044$ & $0.049$ & $0.0067$ \\
+bars and stripes & $4$ & $0.021$ & $0.092$ & $0.054$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{Reading the table}
+\small
+\begin{itemize}
+  \item With the exact gradient the model approaches the target as far as $3000$ steps allow: the trained model for the two bits has $p(00)=p(11)=0.4978$
+  \item Contrastive divergence with one sweep stops at a divergence which is ten times larger for the two bits and four times larger for bars and stripes. More sweeps reduce the bias, at a cost which grows with $k$
+  \item The numbers are close to those of Table 12.1 of the lecture notes, which also has persistent contrastive divergence
+\end{itemize}
+\begin{block}{Where the difficulty sits}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+& classical data & what is hard \\
+\midrule
+positive phase & average over the data & nothing, for the restricted model \\
+negative phase & average over the model & sampling from $p_{\bm{\theta}}$: slow mixing of the Markov chain \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{block}
+\begin{alertblock}{The promise of a quantum device}
+A physical system in contact with a bath samples its own Boltzmann distribution. A device which prepares the thermal state of the model Hamiltonian replaces the Markov chain. This is the motivation of the quantum Boltzmann machine, and the topic of next week is how well a quantum computer can do it.
+\end{alertblock}
+\end{frame}
+
+%% ============================================================
+\section{The quantum Boltzmann machine}
+%% ============================================================
+
+\begin{frame}{The quantum Boltzmann machine}
+\small
+\begin{block}{From an energy function to a Hamiltonian}
+Replace the binary units by qubits and the energy by a sum of Pauli strings $\bm{\Lambda}_\mu$ with couplings $\theta_\mu$. The model is the Gibbs state,
+\[
+\mathcal{H}(\bm{\theta})=-\sum_\mu\theta_\mu\bm{\Lambda}_\mu,\qquad
+\rho(\bm{\theta})=\frac{e^{-\beta\mathcal{H}(\bm{\theta})}}{Z(\bm{\theta})},\qquad Z(\bm{\theta})=\mathrm{Tr}\,e^{-\beta\mathcal{H}(\bm{\theta})} .
+\]
+\end{block}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Boltzmann machine & quantum Boltzmann machine \\
+\midrule
+binary units & qubits \\
+energy $E_{\bm{\theta}}(\bm{v},\bm{h})$ & Hamiltonian $\mathcal{H}(\bm{\theta})$ \\
+Boltzmann distribution $e^{-E}/Z$ & Gibbs state $e^{-\beta\mathcal{H}}/Z$ \\
+sum over the hidden units & partial trace over the hidden qubits \\
+marginal $p(\bm{v})$ & diagonal of the reduced state, $p(\bm{v})=\langle\bm{v}\vert\mathrm{Tr}_h\rho\vert\bm{v}\rangle$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The parameters are couplings of a Hamiltonian, not angles of gates. How the state is prepared is a separate problem (next week).
+\end{frame}
+
+\begin{frame}{The Hamiltonian is a transverse-field Ising model}
+\small
+\[
+\mathcal{H}(\bm{\theta})=-\sum_ih_i\bm{Z}_i-\sum_{i<j}J_{ij}\bm{Z}_i\bm{Z}_j-\sum_i\Gamma_i\bm{X}_i-\cdots
+\]
+\begin{itemize}
+  \item $h_i$ and $J_{ij}$: longitudinal fields and Ising couplings, the biases and weights of the classical model
+  \item $\Gamma_i$: transverse fields, which do not commute with the rest and have no classical counterpart
+\end{itemize}
+\begin{block}{The classical limit}
+Without the transverse terms the Gibbs state is diagonal, with the Boltzmann distribution of the Ising energy on the diagonal: the classical machine is the special case $\Gamma=0$.
+\end{block}
+\begin{block}{Machine learning as an inverse problem of statistical mechanics}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+statistical mechanics & machine learning \\
+\midrule
+given the couplings, find the thermal state and its correlations & the model average \\
+given measured correlations, find the couplings & the training \\
+\bottomrule
+\end{tabular}
+\end{center}
+The spin Hamiltonians of week 10 return, now at a finite temperature and with couplings to be learned.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Code: Pauli strings, Gibbs states and marginals}
+\begin{lstlisting}
+PAULI = {"I": np.eye(2), "X": np.array([[0, 1], [1, 0]]),
+         "Y": np.array([[0, -1j], [1j, 0]]), "Z": np.diag([1.0, -1.0])}
+
+def pauli(label):                             # "ZIX": Z on qubit 0 and X on qubit 2
+    return functools.reduce(np.kron, [PAULI[c] for c in label])
+
+def hamiltonian(theta, labels):               # H = - sum_mu theta_mu Lambda_mu
+    return -sum(t * pauli(label) for t, label in zip(theta, labels))
+
+def gibbs(H, beta=1.0):                       # exp(-beta H) / Z from the eigenvalues
+    energies, U = np.linalg.eigh(H)
+    weights = np.exp(-beta * (energies - energies.min()))
+    return (U * (weights / weights.sum())) @ U.conj().T
+
+def visible_distribution(rho, nv):            # p(v): diagonal of the reduced state
+    return np.real(np.diag(rho)).reshape(2**nv, -1).sum(axis=1)
+
+def entropy(rho):
+    w = np.linalg.eigvalsh(rho)
+    return float(-np.sum(w[w > 1e-14] * np.log(w[w > 1e-14])))
+\end{lstlisting}
+\small
+Everything is exact, from the eigenvalues of matrices of dimension $2^n$: the models of these two weeks have a handful of qubits.
+\end{frame}
+
+\begin{frame}[fragile]{Code and results: switching on a transverse field}
+\begin{lstlisting}
+diagonal = ["ZII", "IZI", "IIZ", "ZZI", "ZIZ", "IZZ"]         # the classical features
+rho = gibbs(hamiltonian(theta, diagonal))
+assert np.allclose(rho, np.diag(boltzmann(theta, phi)))       # no X: the Boltzmann machine
+for field in (0.0, 0.5, 1.0, 2.0):                            # a transverse field
+    rho = gibbs(hamiltonian(np.r_[theta, [field] * 3], diagonal + ["XII", "IXI", "IIX"]))
+    off = np.abs(rho - np.diag(np.diag(rho))).max()
+    change = kl(p, visible_distribution(rho, 3))
+    print(f"field {field:.1f}:  KL(classical || p) = {change:.4f}"
+          f"   largest off-diagonal = {off:.3f}   entropy = {entropy(rho):.3f}")
+\end{lstlisting}
+\small
+\begin{center}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+transverse field $\Gamma$ & $\mathrm{KL}(p_{\Gamma=0}\Vert p_\Gamma)$ & largest off-diagonal element & entropy of $\rho$ \\
+\midrule
+$0$ & $0$ & $0$ & $1.064$ \\
+$0.5$ & $0.012$ & $0.079$ & $1.021$ \\
+$1$ & $0.093$ & $0.136$ & $0.867$ \\
+$2$ & $0.383$ & $0.169$ & $0.358$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item The assertion: without $\bm{X}$ terms the Gibbs state is the classical Boltzmann machine of the first part
+  \item The field changes the distribution of the measured bits, and the state is no longer diagonal: its coherences are not seen by a measurement in the computational basis
+\end{itemize}
+\end{frame}
+
+%% ============================================================
+\section{Quantum data: learning a Hamiltonian}
+%% ============================================================
+
+\begin{frame}{Two kinds of data}
+\footnotesize
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Classical data}
+Bit strings $\bm{v}$ with the distribution $\pi(\bm{v})$. The model distribution is the diagonal of the reduced state, and the loss is the negative log-likelihood,
+\[
+\mathcal{L}=-\sum_{\bm{v}}\pi(\bm{v})\ln\mathrm{Tr}\bigl[\bm{\Pi}_{\bm{v}}\,\rho(\bm{\theta})\bigr] .
+\]
+The projector $\bm{\Pi}_{\bm{v}}$ does not commute with the Hamiltonian. The gradient is no longer a difference of two simple averages: next week.
+\end{block}
+\column{0.48\textwidth}
+\begin{block}{Quantum data}
+A quantum state $\eta$, for example the thermal state of a system in the laboratory. The loss is the quantum relative entropy,
+\[
+S(\eta\,\Vert\,\rho)=\mathrm{Tr}\bigl[\eta\,(\ln\eta-\ln\rho)\bigr]\ge0 ,
+\]
+zero only for $\rho=\eta$. For diagonal states it is the Kullback--Leibler divergence.
+\end{block}
+\end{columns}
+\begin{block}{For quantum data the gradient is simple, and exact}
+Since $\ln\rho(\bm{\theta})=\beta\sum_\mu\theta_\mu\bm{\Lambda}_\mu-\ln Z$ is linear in the couplings and $\partial_\mu\ln Z=\beta\langle\bm{\Lambda}_\mu\rangle_{\rho}$,
+\[
+\frac{\partial}{\partial\theta_\mu}S\bigl(\eta\,\Vert\,\rho(\bm{\theta})\bigr)=\beta\Bigl[\langle\bm{\Lambda}_\mu\rangle_{\rho(\bm{\theta})}-\langle\bm{\Lambda}_\mu\rangle_{\eta}\Bigr] :
+\]
+model average minus data average, the rule of the classical Boltzmann machine, with expectation values of Pauli strings in the place of correlations of bits.
+\end{block}
+\end{frame}
+
+\begin{frame}{Learning a Hamiltonian from its thermal state}
+\small
+\begin{block}{The task}
+Given copies of a Gibbs state $\eta=e^{-\beta\mathcal{H}^\star}/Z$ of an unknown Hamiltonian $\mathcal{H}^\star=-\sum_\mu\theta^\star_\mu\bm{\Lambda}_\mu$, find the couplings: the characterization of a quantum device or of a material from measurements.
+\end{block}
+\begin{block}{What the training needs}
+\begin{itemize}
+  \item From the data: the expectation values $\langle\bm{\Lambda}_\mu\rangle_\eta$, polynomially many few-body observables. No tomography of the state
+  \item From the model: the same expectation values in its own Gibbs state, the hard part on a large system
+\end{itemize}
+\end{block}
+\begin{block}{Two properties which the quantum neural network does not have}
+\begin{itemize}
+  \item The loss is convex in the couplings ($\ln Z$ is convex): there are no local minima
+  \item If the operators of the model are those of $\mathcal{H}^\star$, the minimum is unique and gives $\bm{\theta}^\star$. A number of copies which is polynomial in the size of the system suffices (Anshu et al., 2021)
+\end{itemize}
+\end{block}
+Our example: three qubits with random fields, transverse fields and Ising couplings, at $\beta=1$.
+\end{frame}
+
+\begin{frame}[fragile]{Code: relative entropy and Adam}
+\begin{lstlisting}
+def expectations(rho, labels):                # <Lambda_mu> = Tr(rho Lambda_mu)
+    return np.array([np.real(np.trace(rho @ pauli(label))) for label in labels])
+
+def matrix_log(rho):
+    w, U = np.linalg.eigh(rho)
+    return (U * np.log(np.maximum(w, 1e-300))) @ U.conj().T
+
+def relative_entropy(eta, rho):               # S(eta || rho) = Tr eta (log eta - log rho)
+    return float(np.real(np.trace(eta @ (matrix_log(eta) - matrix_log(rho)))))
+
+def adam(grad, x0, steps=400, rate=0.05, b1=0.9, b2=0.999, callback=None):
+    x, m, v = np.array(x0, dtype=float), 0.0, 0.0
+    for t in range(1, steps + 1):
+        g = grad(x)
+        m, v = b1 * m + (1 - b1) * g, b2 * v + (1 - b2) * g**2
+        x = x - rate * (m / (1 - b1**t)) / (np.sqrt(v / (1 - b2**t)) + 1e-8)
+        if callback is not None:
+            callback(x)
+    return x
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Code: learning the couplings}
+\begin{lstlisting}
+labels = ["ZII", "IZI", "IIZ", "XII", "IXI", "IIX", "ZZI", "IZZ"]     # an Ising chain
+theta_target = np.random.default_rng(12).normal(0, 0.8, len(labels))
+eta = gibbs(hamiltonian(theta_target, labels))                # the state we are given
+data = expectations(eta, labels)                              # eight measured numbers
+
+def model_state(theta):
+    return gibbs(hamiltonian(theta, labels))
+
+def record(theta):
+    history.append(relative_entropy(eta, model_state(theta)))
+
+history = []
+theta_learned = adam(lambda t: expectations(model_state(t), labels) - data, np.zeros(8),
+                     callback=record)
+print("relative entropy: from", round(relative_entropy(eta, model_state(np.zeros(8))), 4),
+      "to", f"{history[-1]:.1e}")
+for label, target_value, learned in zip(labels, theta_target, theta_learned):
+    print(f"{label}  target {target_value:8.4f}   learned {learned:8.4f}")
+print("largest error of a coupling:", f"{np.abs(theta_learned - theta_target).max():.1e}")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Hamiltonian learning: results}
+\small
+\begin{center}
+\begin{tabular}{@{}lrr@{\qquad\qquad}lrr@{}}
+\toprule
+Term & target & learned & Term & target & learned \\
+\midrule
+$\bm{Z}_0$ & $-0.0055$ & $-0.0055$ & $\bm{X}_1$ & $1.2950$ & $1.2950$ \\
+$\bm{Z}_1$ & $0.8369$ & $0.8369$ & $\bm{X}_2$ & $-0.9644$ & $-0.9644$ \\
+$\bm{Z}_2$ & $0.5933$ & $0.5933$ & $\bm{Z}_0\bm{Z}_1$ & $-0.5016$ & $-0.5016$ \\
+$\bm{X}_0$ & $0.5792$ & $0.5792$ & $\bm{Z}_1\bm{Z}_2$ & $-1.0565$ & $-1.0565$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item $400$ steps of Adam from $\bm{\theta}=0$: the relative entropy falls from $0.96$ to $10^{-15}$, and the couplings are recovered to $5\times10^{-10}$
+  \item The training used eight numbers from the data, the expectation values of the eight operators
+  \item The same experiment is in Section 12.5 of the lecture notes, together with a target outside the model family: an XXZ chain, which a model without $\bm{X}\bm{X}$ and $\bm{Y}\bm{Y}$ terms cannot reproduce
+\end{itemize}
+\begin{alertblock}{Where a quantum advantage is most plausible}
+The data are quantum, the model is a quantum state, and the quantity which is hard to compute classically, the thermal average of a Hamiltonian with non-commuting terms, is what a quantum device provides. This is a task in which nothing has to be loaded and nothing has to be read out beyond few-body observables.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Code: the figure}
+\begin{lstlisting}
+fig, axes = plt.subplots(1, 3, figsize=(12, 3.4))
+steps = np.r_[np.arange(0, 3000, 100), 3000]
+for k, name in ((None, "exact gradient"), (1, "CD-1"), (10, "CD-10")):
+    axes[0].semilogy(steps, curves["bars and stripes", k], label=name)
+axes[0].set_xlabel("step"); axes[0].set_ylabel(r"KL$(\pi\,\|\,p)$, bars and stripes")
+axes[0].legend(fontsize=8)
+strings = [format(x, "04b") for x in range(16)]
+axes[1].bar(np.arange(16) - 0.2, stripes, 0.4, label="target")
+axes[1].bar(np.arange(16) + 0.2, models["bars and stripes", None].distribution(), 0.4,
+            label="RBM")
+axes[1].set_xticks(range(16), strings, rotation=90, fontsize=6); axes[1].legend(fontsize=8)
+axes[2].semilogy(np.maximum(history, 1e-16))
+axes[2].set_xlabel("Adam step"); axes[2].set_ylabel("relative entropy, quantum data")
+fig.tight_layout(); fig.savefig("figures/boltzmann.png", dpi=150)
+plt.show()
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Classical and quantum data}
+\begin{center}
+\includegraphics[width=\textwidth]{figures/boltzmann.png}
+\end{center}
+\footnotesize
+Left: the divergence for bars and stripes during the training with the exact gradient and with contrastive divergence. Middle: the target and the model trained with the exact gradient. Right: the relative entropy during the learning of the Hamiltonian.
+\end{frame}
+
+\begin{frame}{A circuit which samples the model}
+\small
+\begin{block}{The Born machine}
+With a distribution in the amplitudes of a pure state, $\vert\psi\rangle=\sum_{\bm{v}}\sqrt{p(\bm{v})}\,\vert\bm{v}\rangle$, every measurement is one sample. For two bits:
+\begin{center}
+\begin{quantikz}[column sep=0.5cm]
+\lstick{$\vert 0\rangle$} & \gate{R_y(\alpha)} & \ctrl{1} & \meter{} \\
+\lstick{$\vert 0\rangle$} & \gate{R_y(\beta_0)} & \gate{R_y(\beta_1-\beta_0)} & \meter{}
+\end{quantikz}
+\end{center}
+with $\cos^2(\alpha/2)=p(v_0=0)$, and $\cos^2(\beta_{0,1}/2)$ the probabilities of $v_1=0$ given $v_0=0$ and $v_0=1$.
+\end{block}
+\begin{block}{Two ways to a quantum generative model}
+\begin{itemize}
+  \item \textbf{Born machine}: a circuit with angles is trained on the samples, a quantum neural network without input
+  \item \textbf{Boltzmann machine}: a Hamiltonian is trained, and the device has to prepare its thermal state
+\end{itemize}
+\end{block}
+We use this circuit for the checks with Qiskit and the QDK: it samples the machine which we trained on the two bits.
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with Qiskit}
+\begin{lstlisting}
+p_model = models["XOR", None].distribution()     # p(00), p(01), p(10), p(11) of the RBM
+first = p_model[:2].sum()                        # probability that the first bit is 0
+alpha = 2 * np.arccos(np.sqrt(first))
+beta0 = 2 * np.arccos(np.sqrt(p_model[0] / first))
+beta1 = 2 * np.arccos(np.sqrt(p_model[2] / (1 - first)))
+try:
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Statevector, SparsePauliOp
+
+    qc = QuantumCircuit(2)                       # amplitudes sqrt(p(v)): a Born machine
+    qc.ry(alpha, 0)
+    qc.ry(beta0, 1)
+    qc.cry(beta1 - beta0, 0, 1)
+    state = Statevector(qc).reverse_qargs()      # our qubit order
+    assert np.allclose(state.probabilities(), p_model)
+    state.seed(1)
+    counts = state.sample_counts(1000)
+    print("1000 shots:", {str(v): int(counts[v]) for v in sorted(counts)})
+    terms = [(label, -coupling) for label, coupling in zip(labels, theta_target)]
+    assert np.allclose(SparsePauliOp.from_list(terms).to_matrix(),
+                       hamiltonian(theta_target, labels))
+    print("the Hamiltonian of the quantum Boltzmann machine agrees with SparsePauliOp")
+except ImportError:
+    print("Qiskit is not installed: pip install qiskit")
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Checking our code with the QDK}
+\begin{lstlisting}
+try:
+    os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")     # before the import
+    import qdk
+    from qdk import qsharp
+    qsharp.init()
+    qsharp.eval("""
+        operation Born(alpha : Double, beta0 : Double, delta : Double) : Unit {
+            use qs = Qubit[2];
+            Ry(alpha, qs[0]);                                // the first bit
+            Ry(beta0, qs[1]);                                // the second bit, first is 0
+            Controlled Ry([qs[0]], (delta, qs[1]));          // and if the first is 1
+            Std.Diagnostics.DumpMachine(); ResetAll(qs);
+        }""")
+    arguments = float(alpha), float(beta0), float(beta1 - beta0)
+    shot = qsharp.run(qdk.code.Born, 1, *arguments, save_events=True)[0]
+    P_qdk = np.abs(np.array(shot["dumps"][0].as_dense_state()))**2
+    assert np.allclose(P_qdk, p_model)
+    print("QDK:", P_qdk.round(4))
+except ImportError:
+    print("The QDK is not installed: pip install qdk")
+\end{lstlisting}
+\small
+Both circuits give the distribution $(0.4978, 0.0022, 0.0022, 0.4978)$ of the trained model, and $1000$ shots give $504$, $3$, $2$ and $491$ counts. The matrix of the Hamiltonian agrees with the one Qiskit builds from the same Pauli strings.
+\end{frame}
+
+%% ============================================================
+\section{Summary and exercises}
+%% ============================================================
+
+\begin{frame}{Summary}
+\small
+\begin{block}{Today}
+\begin{itemize}
+  \item A generative model minimizes the Kullback--Leibler divergence, the negative log-likelihood
+  \item The covariance of the score is the Fisher information; the natural gradient is stochastic reconfiguration
+  \item Energy-based models: the gradient is the model average minus the data average
+  \item Contrastive divergence is cheap and biased: $0.092$ against $0.021$ for bars and stripes
+  \item The quantum Boltzmann machine is the Gibbs state of a transverse-field Ising Hamiltonian
+  \item For quantum data the gradient is exact and the loss convex: eight couplings recovered to $5\times10^{-10}$
+\end{itemize}
+\end{block}
+\begin{block}{Next week, May 27, the last lecture}
+\begin{itemize}
+  \item Classical data in a quantum Boltzmann machine, and hidden qubits
+  \item Preparing Gibbs states on a quantum computer
+  \item Summary of the course and perspectives
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Exercises for the sixteenth week, exercise session May 20}
+The exercises are a follow-up of the lecture and are worked on in the exercise session of the same day. They mix theoretical and computational exercises. The computational exercises are solved with your own code, without Qiskit or the QDK; these tool sets are used afterwards, to check your own code.
+\begin{block}{This week}
+\begin{itemize}
+  \item Exercises 1--3 are theoretical: likelihood and Fisher information, the restricted Boltzmann machine, and the quantum Boltzmann machine
+  \item Exercises 4 and 5 are computational: a restricted Boltzmann machine, and learning a Hamiltonian
+\end{itemize}
+\end{block}
+The deadline of the second project is June 1 at midnight.
+\end{frame}
+
+\begin{frame}{Exercise 1: Likelihood, score and Fisher information (theory)}
+\begin{enumerate}
+  \item Show that $\mathrm{KL}(\pi\Vert p)\ge0$ with equality only for $p=\pi$, and give an example which shows that it is not symmetric.
+  \item Show that the score has mean zero and derive the two forms of the Fisher information.
+  \item Expand $\mathrm{KL}(p_{\bm{\theta}}\Vert p_{\bm{\theta}+d\bm{\theta}})$ to second order and show that the first-order term vanishes.
+  \item For $E_{\bm{\theta}}=-\sum_\mu\theta_\mu\phi_\mu$, derive the gradient of the negative log-likelihood and show that the Fisher information is the covariance matrix of the $\phi_\mu$. Why is the loss convex?
+  \item For a real wave function, show that the score of the Born distribution is $2(O_k-\langle O_k\rangle)$ and that $F=4S$.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 2: The restricted Boltzmann machine (theory)}
+\begin{enumerate}
+  \item Derive $p(h_j=1\vert\bm{v})=\sigma(b_j+\sum_iv_iW_{ij})$ and show that the hidden units are independent given the visible ones.
+  \item Sum over the hidden units and show that $p(\bm{v})\propto e^{\bm{a}\cdot\bm{v}}\prod_j\bigl[1+e^{b_j+\sum_iv_iW_{ij}}\bigr]$.
+  \item Derive the gradient with respect to $W_{ij}$ with its two phases.
+  \item A model without hidden units has fields and pair couplings only. Show that it can represent the two bits which agree, in the limit of a large coupling. Can it represent the distribution of three bits with $v_2=v_0\oplus v_1$ and $v_0$, $v_1$ uniform? Compute the means and the pair correlations of this distribution.
+  \item Why is contrastive divergence with one sweep biased? What does the chain converge to when the number of sweeps grows?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 3: The quantum Boltzmann machine (theory)}
+\begin{enumerate}
+  \item For one qubit with $\mathcal{H}=-h\bm{Z}-\Gamma\bm{X}$, compute the Gibbs state, the probability of measuring $0$, and the purity, as functions of $h$, $\Gamma$ and $\beta$.
+  \item Show that without transverse terms the Gibbs state is diagonal, with the Boltzmann distribution of the Ising energy on the diagonal.
+  \item Show that $\partial\ln Z/\partial\theta_\mu=\beta\langle\bm{\Lambda}_\mu\rangle$, also when the $\bm{\Lambda}_\mu$ do not commute. Which property of the trace is used?
+  \item Derive the gradient of the relative entropy $S(\eta\Vert\rho(\bm{\theta}))$. Why does the same derivation fail for the log-likelihood of classical data?
+  \item Show that $\ln Z$ is a convex function of the couplings, and conclude that Hamiltonian learning has no local minima.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 4: A restricted Boltzmann machine (computation)}
+\begin{enumerate}
+  \item Write your own restricted Boltzmann machine with the exact distribution, and verify the exact gradient against finite differences of the Kullback--Leibler divergence.
+  \item Train it on bars and stripes with two, three, four and six hidden units. How does the final divergence depend on the number of hidden units?
+  \item Implement contrastive divergence with $k=1$, $3$ and $10$ sweeps, and persistent contrastive divergence, where the chains are not restarted at the data. Compare the final divergences.
+  \item Train on the distribution of three bits with $v_2=v_0\oplus v_1$, first without hidden units (Boltzmann machine with pair couplings), then with two hidden units.
+  \item Use the natural gradient with the Fisher information of the model without hidden units. How many steps are saved?
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Exercise 5: Learning a Hamiltonian (computation)}
+\begin{enumerate}
+  \item Reproduce the learning of the eight couplings of the lecture.
+  \item Estimate the expectation values of the data from $1000$ and from $100000$ measurements each. How accurate are the learned couplings?
+  \item Vary the inverse temperature of the data state from $\beta=0.1$ to $\beta=5$. For which temperatures are the couplings easy to learn, and why?
+  \item Take as target the Gibbs state of an XXZ chain of three qubits and train three models: with $\bm{Z}$ and $\bm{Z}\bm{Z}$ terms only, with transverse fields in addition, and with $\bm{X}\bm{X}$ and $\bm{Y}\bm{Y}$ terms. Compare the final relative entropies.
+  \item Sample the Born-machine circuit of the lecture for the trained model of the two bits, with your own code and with Qiskit or the QDK.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\begin{itemize}
+  \item D. H. Ackley, G. E. Hinton and T. J. Sejnowski, A learning algorithm for Boltzmann machines, Cognitive Science \textbf{9}, 147 (1985)
+  \item G. E. Hinton, Training products of experts by minimizing contrastive divergence, Neural Computation \textbf{14}, 1771 (2002)
+  \item S. Amari, Natural gradient works efficiently in learning, Neural Computation \textbf{10}, 251 (1998)
+  \item S. Sorella, Green function Monte Carlo with stochastic reconfiguration, Physical Review Letters \textbf{80}, 4558 (1998)
+  \item G. Carleo and M. Troyer, Solving the quantum many-body problem with artificial neural networks, Science \textbf{355}, 602 (2017)
+  \item P. Mehta et al., A high-bias, low-variance introduction to machine learning for physicists, Physics Reports \textbf{810}, 1 (2019)
+  \item M. H. Amin, E. Andriyash, J. Rolfe, B. Kulchytskyy and R. Melko, Quantum Boltzmann machine, Physical Review X \textbf{8}, 021050 (2018)
+  \item M. Kieferov\'a and N. Wiebe, Tomography and generative training with quantum Boltzmann machines, Physical Review A \textbf{96}, 062327 (2017)
+  \item A. Anshu, S. Arunachalam, T. Kuwahara and M. Soleimanifar, Sample-efficient learning of interacting quantum systems, Nature Physics \textbf{17}, 931 (2021)
+  \item M. Benedetti et al., A generative modeling approach for benchmarking and training shallow quantum circuits, npj Quantum Information \textbf{5}, 45 (2019)
+  \item M. Hjorth-Jensen, \emph{Quantum Computing and Quantum Machine Learning}, lecture notes of FYS5419/9419, chapter 12
+\end{itemize}
+\end{frame}
+
+\end{document}
