@@ -1,7 +1,7 @@
 # Guidelines for Declaring the Use of Large Language Models in Project Reports
 
 **Course:** FYS5419/9419 University of Oslo **  
-**Applies to:** All projects and their  reports and submitted codes
+**Applies to:** All projects and their  reports and submitted codes. The first project for this course does not require any scientific report while the second project has to be written as a scientific report. For coding we allow the usage of generative models while for the writing, analysis etc we do not allow the usage of generative methods.
 
 ---
 
@@ -122,7 +122,7 @@ Conclusion           | 1                      | Minor language corrections
 
 Note: The purpose of this course is to provide the opportunity for
 students to learn how to analyze and draw meaningful insights from the
-methods used. This includes the formulation and writing of the project
+methods used. This includes the formulation and writing of the 
 reports. For the writing of the projects we allow only at most a level 1
 contribution from generative AI models on the writing of the report.
 
