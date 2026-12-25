@@ -1,4 +1,4 @@
-"""FYS5419, Chapter 13. Six imperfect pulses and a measured feedback policy.
+"""FYS5419, Chapter 14. Six imperfect pulses and a measured feedback policy.
 
 Run python3 pulse_control.py. Only the terminal measurement is a reward.
 The actuator reports which pulse was applied. Training never sees exact
@@ -205,7 +205,7 @@ def plot(results):
     for ax in axes:
         ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
-    savefig(fig, 13, "pulse_control")
+    savefig(fig, 14, "pulse_control")
 
 
 def main():

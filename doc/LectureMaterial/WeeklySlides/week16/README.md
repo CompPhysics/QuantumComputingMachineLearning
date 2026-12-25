@@ -20,7 +20,7 @@ Numbers: KL divergence after 3000 steps with the exact gradient, CD-1 and CD-10:
 
 ## Material
 
-- Lecture notes: Chapter 12, Sections 12.1, 12.2, 12.3.1 and 12.5
+- Lecture notes: Chapter 13, Sections 13.1, 13.2, 13.3.1 and 13.5
 - Material of spring 2026: `doc/src/week16/LatexNotes/week16.tex` (from discriminative to generative models, the restricted Boltzmann machine, the quantum Boltzmann machine, its Hamiltonian, training objective, many-body physics) and `doc/src/week16/LatexNotes/fisherinfo.tex` (the logarithm of the likelihood, the score function, the Fisher information, natural gradient and stochastic reconfiguration) in the course repository
 
 ## Files

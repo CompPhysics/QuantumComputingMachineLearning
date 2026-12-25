@@ -1,4 +1,4 @@
-"""Independent checks for Chapter 13. Run python3 validate_pulse.py."""
+"""Independent checks for Chapter 14. Run python3 validate_pulse.py."""
 from itertools import product
 from pathlib import Path
 import sys

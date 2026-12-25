@@ -76,7 +76,7 @@ def main():
         ax.legend(frameon=False)
     axes[0].set_ylabel("Root-mean-square energy error")
     fig.tight_layout()
-    savefig(fig, 14, "assumption_check")
+    savefig(fig, 15, "assumption_check")
 
 
 if __name__ == "__main__":

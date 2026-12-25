@@ -10,7 +10,7 @@ chapter programs.
 The converter of the quantum-computing book (doc/Book/BookPrograms/
 tex_to_notebook.py, 8 November 2026) with the additions of the copy used by
 the quantum-machine-learning book: the root file is bookfys5419.tex
-(chapters 1..14 and Appendices A and B, appendix1.tex -> Notebooks/appendixA,
+(chapters 1..15 and Appendices A and B, appendix1.tex -> Notebooks/appendixA,
 appendix2.tex -> Notebooks/appendixB),
 accented names in prose are converted, and a
 \multicolumn group heading inside a table row keeps the column count.
@@ -48,7 +48,7 @@ SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 BOOK_TEX = "bookfys5419.tex"       # the root file with \chapter{} and \abstract{}
 
-CHAPTERS = list(range(1, 15))
+CHAPTERS = list(range(1, 16))
 
 # Appendices are named rather than numbered; the second entry is the letter
 # used when numbering their equations, tables and figures.

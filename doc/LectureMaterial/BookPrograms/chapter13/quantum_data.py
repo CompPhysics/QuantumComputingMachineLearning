@@ -1,19 +1,19 @@
-"""Chapter 12, Sec. 12.5: learning a quantum state with a QBM.
+"""Chapter 13, Sec. 13.5: learning a quantum state with a QBM.
 
 The target is a density matrix rho_t on three qubits and the model the
 Gibbs state of a fully visible QBM; the objective is the quantum relative
-entropy S(rho_t || rho_theta), Eq. (12-relent), whose gradient
-beta(<Lambda_mu>_theta - <Lambda_mu>_target), Eq. (12-relentgrad), needs
+entropy S(rho_t || rho_theta), Eq. (13-relent), whose gradient
+beta(<Lambda_mu>_theta - <Lambda_mu>_target), Eq. (13-relentgrad), needs
 only expectation values of the model and of the target.
 
 Two targets:
   1. the Gibbs state of a transverse-field Ising chain with random couplings
-     (inside the model family: the couplings are recovered, Table 12-hamlearn);
+     (inside the model family: the couplings are recovered, Table 13-hamlearn);
   2. the Gibbs state of a Heisenberg XXZ chain in a tilted field with a
      next-nearest-neighbour coupling (outside every family used) learned by
      three models of growing operator content: Z + ZZ (classical), Z + X + ZZ
      (the transverse-field QBM), and Z + X + ZZ + XX + YY, nearest neighbours only.
-Produces Fig. 12-quantumdata.  Runtime about 10 s.
+Produces Fig. 13-quantumdata.  Runtime about 10 s.
 """
 import sys, pathlib
 root = pathlib.Path(__file__).resolve().parents[1]      # BookPrograms/
@@ -40,7 +40,7 @@ if __name__ == "__main__":
     rho_t = model.gibbs(theta_star)
     t0 = time.time()
     theta, hist = model.fit(np.zeros(model.n_params), rho_t, "relent", steps=400, lr=0.05)
-    print("Table 12-hamlearn: couplings of the target Hamiltonian and of the trained QBM (3 qubits, beta = 1)")
+    print("Table 13-hamlearn: couplings of the target Hamiltonian and of the trained QBM (3 qubits, beta = 1)")
     print(f"{'term':>6}  {'target':>8}  {'learned':>8}")
     for nm, a, b in zip(names, theta_star, theta):
         print(f"{nm:>6}  {a:>8.4f}  {b:>8.4f}")
@@ -82,5 +82,5 @@ if __name__ == "__main__":
     axes[1].set_xlabel("target coupling $\\theta^\\star_\\mu$"); axes[1].set_ylabel("learned coupling $\\theta_\\mu$")
     axes[1].set_title("Hamiltonian learning", fontsize=10)
     fig.tight_layout()
-    bookplot.savefig(fig, 12, "quantumdata")
+    bookplot.savefig(fig, 13, "quantumdata")
     print("figure quantumdata written")

@@ -1,4 +1,4 @@
-"""Chapter 12, Sec. 12.4: Boltzmann machines on classical data.
+"""Chapter 13, Sec. 13.4: Boltzmann machines on classical data.
 
 The XOR (even-parity) distribution on two bits and the 2x2 bars-and-stripes
 distribution are learned by
@@ -6,12 +6,12 @@ distribution are learned by
   (b) the restricted QBM without transverse fields (a classical Boltzmann
       machine written with spins, exact gradient),
   (c) the restricted QBM with transverse fields and the exact Duhamel
-      gradient of Eq. (12-exactgrad),
+      gradient of Eq. (13-exactgrad),
   (d) the same model trained with the clamped-state (bound) gradient of
-      Eq. (12-boundgrad),
+      Eq. (13-boundgrad),
 all with n_h = 2 (XOR, 300 Adam steps, lr 0.1) or n_h = 3 (bars and
 stripes, 200 steps, lr 0.05) hidden units.
-Produces Table 12-classical and Fig. 12-classical (training curves, the
+Produces Table 13-classical and Fig. 13-classical (training curves, the
 dependence of the XOR likelihood on a common transverse field, the
 learned bars-and-stripes distribution).  Runtime about 100 s.
 """
@@ -45,7 +45,7 @@ if __name__ == "__main__":
 
     rng = np.random.default_rng(0)
     targets = {"XOR": (parity(2), 2, 2, 300, 0.1), "bars and stripes": (bars_and_stripes(), 4, 3, 200, 0.05)}
-    print("Table 12-classical: NLL - entropy of the target = KL(target || model) after training with Adam")
+    print("Table 13-classical: NLL - entropy of the target = KL(target || model) after training with Adam")
     print(f"{'target':>17}  {'n_v':>3}  {'n_h':>3}  {'steps':>5}  {'lr':>4}  {'RBM (1000 steps)':>16}  {'QBM, no X':>10}  {'QBM exact':>10}  {'QBM bound':>10}  {'time':>6}")
     results = {}
     for name, (target, n_v, n_h, steps, lr) in targets.items():
@@ -107,5 +107,5 @@ if __name__ == "__main__":
     axes[2].set_xticks(x16); axes[2].set_xticklabels([format(i, "04b") for i in x16], rotation=90, fontsize=6)
     axes[2].set_ylabel("$p(v)$"); axes[2].legend(fontsize=7); axes[2].set_title("bars and stripes", fontsize=9)
     fig.tight_layout()
-    bookplot.savefig(fig, 12, "classical")
+    bookplot.savefig(fig, 13, "classical")
     print("figure classical written")

@@ -1,10 +1,10 @@
-"""Chapter 12, Secs. 12.3-12.5: the quantum Boltzmann machine
+"""Chapter 13, Secs. 13.3-13.5: the quantum Boltzmann machine
 
     H(theta) = - sum_mu theta_mu Lambda_mu,   rho(theta) = exp(-beta H) / Z,
 
-Eq. (12-qbmham), with Pauli strings Lambda_mu on n_v visible and n_h hidden
+Eq. (13-qbmham), with Pauli strings Lambda_mu on n_v visible and n_h hidden
 qubits.  The model distribution over visible bit strings is
-p(v) = Tr[Pi_v rho] with Pi_v = |v><v| x I_h, Eq. (12-visible).
+p(v) = Tr[Pi_v rho] with Pi_v = |v><v| x I_h, Eq. (13-visible).
 
     QBM(n_visible, n_hidden, terms, beta)
         terms: list of dicts {qubit: "X"/"Y"/"Z"}, one per parameter; the
@@ -12,11 +12,11 @@ p(v) = Tr[Pi_v rho] with Pi_v = |v><v| x I_h, Eq. (12-visible).
         between layers) and `ising_terms` build the usual sets
         .hamiltonian(theta), .gibbs(theta), .visible_probabilities(theta)
         .nll(theta, target)              -sum_v pi(v) ln p(v)
-        .gradient_exact(theta, target)   the Duhamel gradient, Eq. (12-exactgrad)
+        .gradient_exact(theta, target)   the Duhamel gradient, Eq. (13-exactgrad)
         .gradient_bound(theta, target)   the clamped-state gradient of Amin et al.,
-                                         Eq. (12-boundgrad): <Lambda>_clamped - <Lambda>_model
+                                         Eq. (13-boundgrad): <Lambda>_clamped - <Lambda>_model
         .relative_entropy(theta, rho_t)  S(rho_target || rho(theta)) for a quantum target
-        .gradient_relent(theta, rho_t)   beta (<Lambda>_theta - <Lambda>_target), Eq. (12-relentgrad)
+        .gradient_relent(theta, rho_t)   beta (<Lambda>_theta - <Lambda>_target), Eq. (13-relentgrad)
         .fit(...)                        gradient descent / Adam on either objective
 
 Everything is exact (dense matrices, 2^(n_v+n_h) <= 64), so that the
@@ -94,7 +94,7 @@ class QBM:
 
     # ---- gradients for a classical target distribution
     def gradient_exact(self, theta, target):
-        """d NLL / d theta_mu by the Duhamel formula, Eq. (12-exactgrad):
+        """d NLL / d theta_mu by the Duhamel formula, Eq. (13-exactgrad):
         d p(v) = Tr[Pi_v d(e^{-beta H})]/Z - p(v) d ln Z, with d ln Z = beta <Lambda_mu>."""
         H = self.hamiltonian(theta)
         rho = gibbs_state(H, self.beta)
@@ -110,7 +110,7 @@ class QBM:
 
     def clamped_state(self, theta, v):
         """Gibbs state of the hidden qubits with the visible ones clamped to v:
-        Z_i -> (1 - 2 v_i), X_i -> 0 on the visible qubits, Eq. (12-clamped)."""
+        Z_i -> (1 - 2 v_i), X_i -> 0 on the visible qubits, Eq. (13-clamped)."""
         Hh = np.zeros((2 ** self.n_h, 2 ** self.n_h), complex)
         for t, term in zip(theta, self.terms):
             factor, hidden = 1.0, {}
@@ -138,7 +138,7 @@ class QBM:
         return out
 
     def gradient_bound(self, theta, target):
-        """Gradient of the upper bound on the NLL (Golden-Thompson), Eq. (12-boundgrad):
+        """Gradient of the upper bound on the NLL (Golden-Thompson), Eq. (13-boundgrad):
         beta [ <Lambda>_model - sum_v pi(v) <Lambda>_clamped(v) ]."""
         model = self.expectations(self.gibbs(theta))
         clamped = sum(target[k] * self.clamped_expectations(theta, self.V[k])
@@ -151,7 +151,7 @@ class QBM:
         return relative_entropy(rho_target, self.gibbs(theta))
 
     def gradient_relent(self, theta, rho_target):
-        """d S(rho_t || rho_theta) / d theta_mu = beta (<Lambda_mu>_theta - <Lambda_mu>_target), Eq. (12-relentgrad)."""
+        """d S(rho_t || rho_theta) / d theta_mu = beta (<Lambda_mu>_theta - <Lambda_mu>_target), Eq. (13-relentgrad)."""
         return self.beta * (self.expectations(self.gibbs(theta)) - self.expectations(rho_target))
 
     # ---- training

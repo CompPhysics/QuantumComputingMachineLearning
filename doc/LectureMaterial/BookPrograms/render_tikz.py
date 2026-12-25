@@ -67,7 +67,7 @@ def render_chapter(chapter, dpi=160, source_path=None, outdir=None):
 
 
 if __name__ == "__main__":
-    for c in sys.argv[1:] or range(1, 15):
+    for c in sys.argv[1:] or range(1, 16):
         if os.path.exists(f"{SRC}/chapter{c}.tex"):
             for f in render_chapter(int(c)):
                 print(f)

@@ -17,7 +17,7 @@ Modules imported by the programs of several chapters. Every chapter program star
 | `jordanwigner.py` | `JordanWigner(n)`: `create/annihilate/number` as `PauliSum`s with the parity string, `map_hamiltonian(h, v)`; `ParityMapping` and `BravyiKitaev` for comparison | chapter 3, Sec. 3.7 |
 | `datasets.py` | Labelled toy data with labels ±1, NumPy only: `two_blobs`, `two_moons`, `two_circles`, `xor`, `iris` (from `iris.csv`), `train_test_split`, `Scaler` (standard or into `[0, pi]`), `accuracy` | chapter 9 |
 | `iris.csv` | Fisher's Iris data (150 rows: sepal length/width, petal length/width, species 0/1/2) | chapter 9 |
-| `neuralnet.py` | `MLP`: a small fully connected network in NumPy (tanh units, backpropagation, Adam), the classical reference model of chapter 11 | chapter 11 |
+| `neuralnet.py` | `MLP`: a small fully connected network in NumPy (tanh units, backpropagation, Adam), the classical reference model of chapters 11 and 12 | chapter 11 |
 
 This folder merges `doc/Book/BookPrograms/common` (quantum-computing book) and `doc/Book/BookQML/BookPrograms/common` (quantum-machine-learning book): `gates.py` and `statevector.py` were identical up to their docstrings, and `optimize.py` and `bookplot.py` are the QML book's versions, which contain the quantum-computing book's as a subset.
 

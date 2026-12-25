@@ -6,7 +6,7 @@
 
 Start with [Chapter 1](chapter1/chapter1). Measure a pair of spins,
 use the same observations to estimate an energy and to make a decision,
-then test the assumptions behind both answers in [Chapter 14](chapter14/chapter14).
+then test the assumptions behind both answers in [Chapter 15](chapter15/chapter15).
 The notebooks combine the text of the lectures with runnable experiments
 and stored results. The printed notes give the derivations and citations.
 
@@ -23,7 +23,7 @@ estimators under finite sampling. Each includes its own instructions.
 - [Hubbard](chapter7/hubbard_comparison) repeats the growth experiment with fermions.
 
 Part II considers data encoding, kernels, optimization, neural networks,
-thermal states and feedback. Compare the observations available to each
+autoencoders, thermal states and feedback. Compare the observations available to each
 method before comparing its score.
 
 | Chapter | Topic | Notebook |
@@ -39,9 +39,10 @@ method before comparing its score.
 | 9 | Quantum support vector machines: SVM theory, kernels, quantum feature maps and kernels, kernel estimation, QSVM, kernel-target alignment | [chapter 9](chapter9/chapter9) |
 | 10 | The quantum approximate optimization algorithm: QUBO and Ising, the circuit, gradients, a double-quantum-dot register, portfolio selection, clustering | [chapter 10](chapter10/chapter10) |
 | 11 | Quantum neural networks: the model and its Fourier series, shift rules, quantum Fisher information and the natural gradient, barren plateaus, regression and classification, physics-informed QNNs for differential equations | [chapter 11](chapter11/chapter11) |
-| 12 | Quantum Boltzmann machines: energy-based models and the RBM, contrastive divergence, the QBM and its gradient, classical versus quantum data, Hamiltonian learning, the free-energy principle and the variational quantum thermalizer | [chapter 12](chapter12/chapter12) |
-| 13 | Qubit control with feedback, exact planning, Q-learning and a measured policy with a classical equivalent | [chapter 13](chapter13/chapter13) |
-| 14 | Summary and perspectives: what the two parts have shown, the reassessment of variational circuits, a priority list, hardware, alternatives to the gate model, a test for preparation bias and a final project | [chapter 14](chapter14/chapter14) |
+| 12 | Classical and quantum autoencoders: principal component analysis and nonlinear networks, the trash-qubit cost and its lower bound, training with exact gradients and with finite shots, ground states of the Lipkin model, the relation to DMRG and matrix product states, a latent Hamiltonian | [chapter 12](chapter12/chapter12) |
+| 13 | Quantum Boltzmann machines: energy-based models and the RBM, contrastive divergence, the QBM and its gradient, classical versus quantum data, Hamiltonian learning, the free-energy principle and the variational quantum thermalizer | [chapter 13](chapter13/chapter13) |
+| 14 | Qubit control with feedback, exact planning, Q-learning and a measured policy with a classical equivalent | [chapter 14](chapter14/chapter14) |
+| 15 | Summary and perspectives: what the two parts have shown, the reassessment of variational circuits, a priority list, hardware, alternatives to the gate model, a test for preparation bias and a final project | [chapter 15](chapter15/chapter15) |
 | A | Quantum computing tools and tutorials: the examples of the notes in Qiskit and in the QDK (Q#), the quantum neural network of chapter 11 in Qiskit, Q# and PennyLane, running on quantum computers, other software | [appendix A](appendixA/appendix1) |
 | B | Mathematical background: norms and the condition number, linear systems (LU, conjugate gradients), the Hermitian eigenvalue problem, Householder and Lanczos, the singular value decomposition and the generalized eigenvalue problem of noisy subspace methods | [appendix B](appendixB/appendix2) |
 

@@ -1,29 +1,24 @@
-# Programs for chapter 12, Quantum Boltzmann Machines
+# Programs for chapter 12, Classical and Quantum Autoencoders
 
 All programs are NumPy + matplotlib only and import the shared modules of
-`../common/` (`optimize.py` with `Adam` and `numerical_gradient`,
-`bookplot.py`) and the `QNN` class of `../chapter11/qnn.py` (for the
-variational thermalizer).  Everything is exact: the models have at most
-seven qubits (dense matrices of dimension 128), so every approximation
-discussed in the text (contrastive divergence, the clamped-state bound,
-the variational Gibbs state) is measured against the truth.  Figures go to
-`../../BookFigures/chapter12/` (PDF + PNG).  Every number quoted in
-`chapter12.tex` is printed by one of them.
+`../common/` (`optimize.py` with BFGS and `Adam`, `neuralnet.py`,
+`models.py`, `bookplot.py`).  The circuits are simulated without noise with
+real amplitudes; only `shots_training.py` includes the statistical error of
+a finite number of runs.  Figures go to `../../BookFigures/chapter12/`
+(PDF + PNG).  Every number quoted in `chapter12.tex` is printed by one of
+them.
 
 | Program | What it computes | Output | Runtime |
 |---|---|---|---|
-| `gibbs.py` | Pauli strings, Gibbs states, partial traces, entropies, free energy, relative entropy, fidelity, the Duhamel derivative of `exp(-beta H)` by divided differences in the eigenbasis, the thermofield double | checks of Klein's inequality, Duhamel vs finite differences, TFD; Fig. 12-freeenergy | 2 s |
-| `rbm.py` | The classical `RBM` with binary units: exact marginal and gradient, block Gibbs sampling, CD-k, persistent CD; the XOR and bars-and-stripes targets | Table 12-cd, Fig. 12-rbm | 10 s |
-| `qbm.py` | The `QBM` class: Hamiltonian from Pauli-string terms, visible marginal, NLL, exact (Duhamel) gradient, clamped-state bound gradient, quantum relative entropy and its gradient, Adam training | self-test, Table 12-gradients | 1 s |
-| `classical_data.py` | XOR and bars and stripes learned by the RBM, the QBM without transverse fields, the QBM with the exact gradient and with the bound gradient; transverse-field scan of the trained XOR model | Table 12-classical, Fig. 12-classical | 100 s |
-| `quantum_data.py` | Hamiltonian learning from a Gibbs state inside the family; the XXZ target learned by three families of growing operator content | Table 12-hamlearn, Fig. 12-quantumdata | 3 s |
-| `vqt.py` | The variational quantum thermalizer: product or full latent distribution followed by the chapter-11 circuit, free-energy gradient (analytic + parameter shift), transverse-field Ising chain at beta = 1 and 3 | Table 12-vqt, Fig. 12-vqt | 15 s |
+| `lipkin_family.py` | The class `LipkinFamily`: ground states of the Lipkin model at 81 couplings, compact (three qubits) and physical (eight qubits) encodings, training and test sets; ensemble density matrix, discarded weights, entropy, larger particle numbers | Tables 12-spectrum and 12-sizes, Fig. 12-spectrum | 3 s |
+| `classical_autoencoder.py` | Linear autoencoder by gradient descent against PCA; the class `NonlinearAutoencoder` with one latent number | Fig. 12-classical | 4 s |
+| `quantum_autoencoder.py` | The classes `RealCircuit` and `QuantumAutoencoder`: global and local trash cost, gradients by a backward sweep, encoding isometry, fidelities; checks of the equality with the linear loss, of the bound and of the fidelity inequalities; training from four starts | Table 12-training, Fig. 12-training | 40 s |
+| `shots_training.py` | Training with parameter shifts from S = 100, 1000 and 10000 runs per circuit | Table 12-shots | 35 s |
+| `reconstruction.py` | Unseen couplings, the latent Hamiltonian and the comparison with the span of selected ground states | Tables 12-reconstruction and 12-energies, Fig. 12-reconstruction | 10 s |
+| `staircase.py` | An encoder built from a matrix product state without training; the autoencoder on a block of one state against the DMRG truncation | Tables 12-staircase and 12-block | 3 s |
 
-Conventions: qubit 0 is the leftmost tensor factor; the visible qubits
-come first and the hidden ones last; the Hamiltonian is
-`H = -sum_mu theta_mu Lambda_mu` with Pauli strings `Lambda_mu` given as
-dicts `{qubit: "X"/"Y"/"Z"}`; the visible bit `v_i = 0, 1` corresponds to
-the `Z_i` eigenvalue `1 - 2 v_i`; bit strings are ordered by their integer
-value with bit 0 most significant.  `classical_data.py` is the slow one
-(the bars-and-stripes model has seven qubits and the exact gradient needs
-one eigendecomposition per parameter and step).
+Conventions: qubit 0 is the leftmost tensor factor; the latent qubits come
+first and the trash qubits last; data matrices hold one state per column,
+weighted by the square root of its probability, so that `A @ A.T` is the
+density matrix of the ensemble.  The bond dimension is called `D` because
+`chi` is the coupling of the Lipkin model.

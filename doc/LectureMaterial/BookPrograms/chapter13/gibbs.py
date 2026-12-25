@@ -1,19 +1,19 @@
-"""Chapter 12, Secs. 12.3 and 12.6: Gibbs states and the tools around them.
+"""Chapter 13, Secs. 13.3 and 13.6: Gibbs states and the tools around them.
 
     pauli_string(ops, n)            e.g. pauli_string({0: "Z", 2: "X"}, 3) = Z x I x X
-    gibbs_state(H, beta)            rho = exp(-beta H) / Tr exp(-beta H), Eq. (12-gibbs)
+    gibbs_state(H, beta)            rho = exp(-beta H) / Tr exp(-beta H), Eq. (13-gibbs)
     partial_trace(rho, n_v, n_h)    the reduced state of the first n_v qubits
     von_neumann_entropy(rho)        S = -Tr rho ln rho
-    free_energy(rho, H, beta)       F = Tr[H rho] - S/beta, Eq. (12-freeenergy)
+    free_energy(rho, H, beta)       F = Tr[H rho] - S/beta, Eq. (13-freeenergy)
     relative_entropy(rho, sigma)    S(rho || sigma) = Tr rho (ln rho - ln sigma)
     fidelity(rho, sigma)            (Tr sqrt(sqrt(rho) sigma sqrt(rho)))^2
     exp_derivative(H, dH, beta)     d/dt exp(-beta (H + t dH)) at t = 0 (Duhamel),
-                                    Eq. (12-duhamel), exactly in the eigenbasis of H
-    thermofield_double(H, beta)     the purification of Eq. (12-tfd) on 2n qubits
+                                    Eq. (13-duhamel), exactly in the eigenbasis of H
+    thermofield_double(H, beta)     the purification of Eq. (13-tfd) on 2n qubits
 
 The script checks the identities of the text (Klein's inequality, the
 Duhamel derivative against finite differences, the thermofield double)
-and draws the single-qubit free-energy landscape, Fig. 12-freeenergy.
+and draws the single-qubit free-energy landscape, Fig. 13-freeenergy.
 Runtime 2 s.
 """
 import sys, pathlib
@@ -72,7 +72,7 @@ def _logm(rho):
 
 
 def relative_entropy(rho, sigma):
-    """S(rho || sigma) = Tr rho (ln rho - ln sigma), Eq. (12-relent); non-negative
+    """S(rho || sigma) = Tr rho (ln rho - ln sigma), Eq. (13-relent); non-negative
     by Klein's inequality, so rounding below zero is clipped."""
     return max(float(np.trace(rho @ (_logm(rho) - _logm(sigma))).real), 0.0)
 
@@ -102,7 +102,7 @@ def exp_derivative(H, dH, beta=1.0):
 
 
 def thermofield_double(H, beta=1.0):
-    """|TFD> = Z^{-1/2} sum_k e^{-beta e_k/2} |e_k>_S |e_k>_A, Eq. (12-tfd);
+    """|TFD> = Z^{-1/2} sum_k e^{-beta e_k/2} |e_k>_S |e_k>_A, Eq. (13-tfd);
     returned as a vector on system x ancilla (system qubits first)."""
     e, U = np.linalg.eigh(H)
     w = np.exp(-beta * (e - e.min()) / 2)
@@ -175,5 +175,5 @@ if __name__ == "__main__":
     axes[1].set_xlabel(r"Bloch angle $\vartheta/\pi$"); axes[1].set_ylabel("Bloch radius $r$")
     axes[1].set_title("von Neumann entropy $S(\\rho)$", fontsize=10)
     fig.tight_layout()
-    bookplot.savefig(fig, 12, "freeenergy")
+    bookplot.savefig(fig, 13, "freeenergy")
     print("figure freeenergy written")

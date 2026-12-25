@@ -19,7 +19,7 @@ Numbers: bars and stripes with four visible and three hidden qubits, KL after 20
 
 ## Material
 
-- Lecture notes: Chapter 12, Sections 12.3, 12.4, 12.6 and 12.7; chapter 14
+- Lecture notes: Chapter 13, Sections 13.3, 13.4, 13.6 and 13.7; chapter 15
 - Material of spring 2026: `doc/src/week17/week17.tex` (quantum Boltzmann machines: gradient, Gibbs-state preparation, thermofield double, variational quantum Boltzmann machine, connections) and `doc/src/week17/LatexFiles/summary.tex` (summary of the course and perspectives) in the course repository
 
 ## Files

@@ -1,11 +1,11 @@
-"""Chapter 12, Sec. 12.2: the classical restricted Boltzmann machine.
+"""Chapter 13, Sec. 13.2: the classical restricted Boltzmann machine.
 
     RBM(n_visible, n_hidden, rng)
-        energy E(v, h) = -a.v - b.h - v.W h, Eq. (12-rbmenergy), binary units in {0, 1}
+        energy E(v, h) = -a.v - b.h - v.W h, Eq. (13-rbmenergy), binary units in {0, 1}
         .log_probabilities()           ln p(v) for all 2^n_v patterns (exact, small n_v)
         .nll(target)                   -sum_v pi(v) ln p(v)
-        .gradient_exact(target)        d NLL / d(a, b, W): data term minus model term, Eq. (12-rbmgrad)
-        .gradient_cd(data, k, rng)     contrastive divergence CD-k, Eq. (12-cd)
+        .gradient_exact(target)        d NLL / d(a, b, W): data term minus model term, Eq. (13-rbmgrad)
+        .gradient_cd(data, k, rng)     contrastive divergence CD-k, Eq. (13-cd)
         .gradient_pcd(data, chains, rng)  persistent contrastive divergence
         .gibbs_step(v, rng)            one block Gibbs step v -> h -> v'
         .fit(target, method, ...)      training loop (plain gradient descent)
@@ -14,7 +14,7 @@
 
 All parameters live in one flat vector theta = (a, b, W.ravel()).  The
 script trains on the two toy distributions with the exact gradient, CD-1,
-CD-10 and PCD and produces Table 12-cd and Fig. 12-rbm.  Runtime about 20 s.
+CD-10 and PCD and produces Table 13-cd and Fig. 13-rbm.  Runtime about 20 s.
 """
 import sys, pathlib
 root = pathlib.Path(__file__).resolve().parents[1]      # BookPrograms/
@@ -74,7 +74,7 @@ class RBM:
 
     # ---- exact quantities (enumeration over the visible patterns)
     def log_probabilities(self, theta=None):
-        """ln p(v) = a.v + sum_j ln(1 + e^{b_j + (W^T v)_j}) - ln Z, Eq. (12-rbmmarginal)."""
+        """ln p(v) = a.v + sum_j ln(1 + e^{b_j + (W^T v)_j}) - ln Z, Eq. (13-rbmmarginal)."""
         a, b, W = self.unpack(theta)
         f = self.V @ a + np.sum(np.logaddexp(0.0, b + self.V @ W), axis=1)   # -F(v)
         return f - np.logaddexp.reduce(f)
@@ -95,7 +95,7 @@ class RBM:
         return np.concatenate([weights @ V, weights @ Hm, ((V.T * weights) @ Hm).ravel()])
 
     def gradient_exact(self, target):
-        """d NLL / d theta = <stats>_model - <stats>_data, Eq. (12-rbmgrad)."""
+        """d NLL / d theta = <stats>_model - <stats>_data, Eq. (13-rbmgrad)."""
         return self._statistics(self.V, self.probabilities()) - self._statistics(self.V, target)
 
     # ---- sampling
@@ -106,7 +106,7 @@ class RBM:
 
     def gradient_cd(self, data, k, rng):
         """CD-k: the model statistics are replaced by those of the k-step
-        reconstructions started from the data, Eq. (12-cd)."""
+        reconstructions started from the data, Eq. (13-cd)."""
         Vk = data.copy()
         for _ in range(k):
             Vk = self.gibbs_step(Vk, rng)
@@ -155,7 +155,7 @@ if __name__ == "__main__":
     print(f"exact RBM gradient against finite differences: max |diff| = {np.max(np.abs(g - gn)):.1e}")
     assert np.max(np.abs(g - gn)) < 1e-6
 
-    print("\nTable 12-cd: KL(target || model) after 3000 gradient steps, lr = 0.5 (PCD: 0.2, 50 chains)")
+    print("\nTable 13-cd: KL(target || model) after 3000 gradient steps, lr = 0.5 (PCD: 0.2, 50 chains)")
     print(f"{'target':>18}  {'n_h':>3}  {'exact':>8}  {'CD-1':>8}  {'CD-10':>8}  {'PCD':>8}  {'time':>6}")
     targets = {"XOR (parity, n=2)": (parity(2), 2), "bars and stripes": (bars_and_stripes(), 4)}
     curves = {}
@@ -184,5 +184,5 @@ if __name__ == "__main__":
     axes[1].set_xticks(x); axes[1].set_xticklabels([format(i, "04b") for i in x], rotation=90, fontsize=7)
     axes[1].set_ylabel("$p(v)$"); axes[1].legend(fontsize=8)
     fig.tight_layout()
-    bookplot.savefig(fig, 12, "rbm")
+    bookplot.savefig(fig, 13, "rbm")
     print("figure rbm written")

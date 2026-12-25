@@ -1,4 +1,4 @@
-"""Chapter 12, Sec. 12.6: variational preparation of a Gibbs state (the
+"""Chapter 13, Sec. 13.6: variational preparation of a Gibbs state (the
 variational quantum thermalizer of Verdon et al.).
 
 The ansatz is a classical latent distribution over the computational basis
@@ -7,20 +7,20 @@ with s_q = sigma(w_q) (latent="product", n parameters) or a general
 distribution p = softmax(w) over the 2^n basis states (latent="full") --
 followed by the unitary U(phi) of the QNN of chapter 11 (no data encoding),
 
-    rho(w, phi) = sum_i p(i; w) U(phi) |i><i| U(phi)^dagger,   Eq. (12-vqtansatz),
+    rho(w, phi) = sum_i p(i; w) U(phi) |i><i| U(phi)^dagger,   Eq. (13-vqtansatz),
 
 and the objective is the free energy F = sum_i p_i E_i(phi) - S(w)/beta with
-E_i = <i|U^dagger H U|i> and S(w) the entropy of p, Eq. (12-vqtfree).  The
+E_i = <i|U^dagger H U|i> and S(w) the entropy of p, Eq. (13-vqtfree).  The
 gradient with respect to w is analytic and the one with respect to phi is
 the parameter-shift rule applied to the energies E_i.  The Gibbs state of
-H is the unique minimiser of F (Sec. 12.6), so F - F_exact and the fidelity
+H is the unique minimiser of F (Sec. 13.6), so F - F_exact and the fidelity
 with the exact Gibbs state measure the quality of the preparation.
 
     VQT(H, n_qubits, n_layers, beta, latent="product"|"full")
         .free_energy(params), .gradient(params), .state(params), .fit(...)
 
 Target: the transverse-field Ising chain on 3 qubits at beta = 1 and 3.
-Produces Fig. 12-vqt and the numbers of the text.  Runtime about 30 s.
+Produces Fig. 13-vqt and the numbers of the text.  Runtime about 30 s.
 """
 import sys, pathlib
 root = pathlib.Path(__file__).resolve().parents[1]      # BookPrograms/
@@ -127,7 +127,7 @@ if __name__ == "__main__":
     print(f"free-energy gradient against finite differences: max |diff| = {np.max(np.abs(g - gn)):.1e}")
     assert np.max(np.abs(g - gn)) < 1e-6
 
-    print(f"\nTable 12-vqt: variational Gibbs states of the transverse-field Ising chain, n = {n}, h = 1 (300 Adam steps, lr 0.05)")
+    print(f"\nTable 13-vqt: variational Gibbs states of the transverse-field Ising chain, n = {n}, h = 1 (300 Adam steps, lr 0.05)")
     print(f"{'beta':>5}  {'latent':>7}  {'L':>2}  {'P':>3}  {'F_exact':>9}  {'F_vqt':>9}  {'F - F_exact':>11}  {'fidelity':>9}  {'S_vqt':>6}  {'S_exact':>7}  {'time':>5}")
     curves = {}
     for beta in (1.0, 3.0):
@@ -158,5 +158,5 @@ if __name__ == "__main__":
     ax.set_xlabel("Adam step"); ax.set_ylabel("$F(w,\\phi) - F_{\\mathrm{exact}}$"); ax.legend(fontsize=7, ncol=2)
     ax.set_title("variational Gibbs state, transverse-field Ising chain, 3 qubits, $\\beta=1$", fontsize=9)
     fig.tight_layout()
-    bookplot.savefig(fig, 12, "vqt")
+    bookplot.savefig(fig, 13, "vqt")
     print("figure vqt written")

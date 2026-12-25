@@ -1,7 +1,7 @@
 """A small BFGS minimiser with a backtracking line search, for the variational
 calculations of the lecture notes (no SciPy needed): the unitary coupled-cluster
 amplitudes of chapter 3, the variational algorithms of chapter 6 and the
-models of chapters 10-12.
+models of chapters 10-13.
 
 minimize(f, x0, grad=None, tol=1e-10, maxiter=500, history=None) -> (x, f(x), n_iter)
 The gradient is taken by central differences when none is supplied; a list

@@ -1,32 +1,29 @@
-# Chapter 13 · Reinforcement learning and quantum reinforcement learning
+# Programs for chapter 13, Quantum Boltzmann Machines
 
-Run both programs from this directory, or run all cells in the chapter notebook. The simulator requires NumPy. The figure also uses Matplotlib through `../common/bookplot.py`. All experiments run locally on the CPU.
+All programs are NumPy + matplotlib only and import the shared modules of
+`../common/` (`optimize.py` with `Adam` and `numerical_gradient`,
+`bookplot.py`) and the `QNN` class of `../chapter11/qnn.py` (for the
+variational thermalizer).  Everything is exact: the models have at most
+seven qubits (dense matrices of dimension 128), so every approximation
+discussed in the text (contrastive divergence, the clamped-state bound,
+the variational Gibbs state) is measured against the truth.  Figures go to
+`../../BookFigures/chapter13/` (PDF + PNG).  Every number quoted in
+`chapter13.tex` is printed by one of them.
 
-```sh
-python3 pulse_control.py
-python3 validate_pulse.py
-```
+| Program | What it computes | Output | Runtime |
+|---|---|---|---|
+| `gibbs.py` | Pauli strings, Gibbs states, partial traces, entropies, free energy, relative entropy, fidelity, the Duhamel derivative of `exp(-beta H)` by divided differences in the eigenbasis, the thermofield double | checks of Klein's inequality, Duhamel vs finite differences, TFD; Fig. 13-freeenergy | 2 s |
+| `rbm.py` | The classical `RBM` with binary units: exact marginal and gradient, block Gibbs sampling, CD-k, persistent CD; the XOR and bars-and-stripes targets | Table 13-cd, Fig. 13-rbm | 10 s |
+| `qbm.py` | The `QBM` class: Hamiltonian from Pauli-string terms, visible marginal, NLL, exact (Duhamel) gradient, clamped-state bound gradient, quantum relative entropy and its gradient, Adam training | self-test, Table 13-gradients | 1 s |
+| `classical_data.py` | XOR and bars and stripes learned by the RBM, the QBM without transverse fields, the QBM with the exact gradient and with the bound gradient; transverse-field scan of the trained XOR model | Table 13-classical, Fig. 13-classical | 100 s |
+| `quantum_data.py` | Hamiltonian learning from a Gibbs state inside the family; the XXZ target learned by three families of growing operator content | Table 13-hamlearn, Fig. 13-quantumdata | 3 s |
+| `vqt.py` | The variational quantum thermalizer: product or full latent distribution followed by the chapter-11 circuit, free-energy gradient (analytic + parameter shift), transverse-field Ising chain at beta = 1 and 3 | Table 13-vqt, Fig. 13-vqt | 15 s |
 
-| Program | Result |
-|---|---|
-| `pulse_control.py` | Bellman optimum, all 64 fixed command strings, Q-learning, measured policy and matching classical sampler. Recreates the chapter table and `../../BookFigures/chapter13/pulse_control.{pdf,png}` in about two seconds. |
-| `validate_pulse.py` | Eight independent checks. Includes enumeration of applied signs with explicit state vectors, actuator limits, a finite-difference derivative, measured episodes and paired replay. |
-
-## Interpreting the comparison
-
-The actuator makes an independent sign error with probability 0.15. Its report identifies the sign actually applied. The target is measured only at the end of six pulses. The controller sees no probability or state vector. Evaluation by exact backward induction is separate from training.
-
-The seed is 5419, with independent streams for Q-learning, policy optimization and the two test sets. The classical sine policy replays the policy stream to check its equality with the circuit. Those paired rows are one experiment expressed in two ways. Uncertainty is the standard error across 100 trained policies and their fresh test sets. In each run, each method receives 4,096 training episodes followed by 512 test episodes. The measured policy adds 27,648 policy-qubit preparations and measurements. The target simulator uses ideal rotations interrupted only by the specified actuator errors.
-
-## Varying the observation budget
-
-```python
-from pulse_control import bellman, open_loop
-
-for p in (0.0, 0.05, 0.15, 0.30, 0.50):
-    feedback = bellman(flip=p)
-    fixed = open_loop(flip=p)[1].max()
-    print(p, feedback, fixed, feedback - fixed)
-```
-
-These functions change the actuator error during planning. To rerun the full learning experiment at a different error rate, change `FLIP` at the top of `pulse_control.py` and start the script again. The fixed-string and feedback optima coincide when every pulse is ideal and when the applied sign is a fair coin.
+Conventions: qubit 0 is the leftmost tensor factor; the visible qubits
+come first and the hidden ones last; the Hamiltonian is
+`H = -sum_mu theta_mu Lambda_mu` with Pauli strings `Lambda_mu` given as
+dicts `{qubit: "X"/"Y"/"Z"}`; the visible bit `v_i = 0, 1` corresponds to
+the `Z_i` eigenvalue `1 - 2 v_i`; bit strings are ordered by their integer
+value with bit 0 most significant.  `classical_data.py` is the slow one
+(the bars-and-stripes model has seven qubits and the exact gradient needs
+one eigendecomposition per parameter and step).
