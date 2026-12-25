@@ -20,7 +20,7 @@ Numbers: first-order Trotter error of the energy, r = 1, 2, 4, 8: Lipkin 6.2e-2,
 
 ## Material
 
-- Lecture notes: Chapter 5, Sections 5.3.3, 5.4.2, 5.6 (5.6.2, 5.6.3), 5.7.1 and 5.7.3; chapter 4, Sections 4.3 and 4.6; Section 3.8.1
+- Lecture notes: Chapter 5, Sections 5.3.3, 5.4.2, 5.6 (5.6.2, 5.6.3), 5.7.1 and 5.7.3; chapter 4, Sections 4.4 and 4.7; Section 3.8.1
 - Material of spring 2026: `doc/src/week11/Latexfiles/week11.tex` and `doc/src/week12/Latexfiles/week12.tex` (HHL part) in the course repository
 
 ## Files

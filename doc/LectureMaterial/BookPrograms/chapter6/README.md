@@ -5,7 +5,7 @@ Run from any working directory with Python, NumPy and matplotlib; no quantum fra
 | Program | Purpose | Approximate runtime |
 |---|---|---:|
 | `vqe.py` | Ansatz classes, exact/sampled energy, shift rules, BFGS, gradient descent and SPSA | 2 s |
-| `vqe_measurement.py` | Local rotations, covariance-aware shot-noise prediction and marginal-reconstruction counterexamples | 4 s |
+| `vqe_measurement.py` | Local rotations, covariance-aware shot-noise prediction, selection bias, a squared-loss gradient check and marginal-reconstruction counterexamples | 4 s |
 | `gradients.py` | Shift rules, finite-size gradient concentration and optimizer evaluation counts | 12 s |
 | `vqe_models.py` | Small examples and four many-body models; recomputed Chapter 5 QPE grid errors | 55 s |
 | `adapt_vqe.py` | Adaptive pools, model benchmarks and explicit stopping reasons | 18 s |
@@ -19,7 +19,7 @@ python3 BookPrograms/chapter6/validation.py
 python3 BookPrograms/chapter6/vqe_models.py
 ```
 
-Use these commands from `doc/Book/BookFYS5419`; alternatively give absolute paths. The numbered results refer to equation/table labels in `chapter6.tex`.
+Use these commands from `doc/LectureMaterial` of the course repository (`doc/Book/BookFYS5419` in the source tree of the notes); alternatively give absolute paths. The numbered results refer to equation/table labels in `chapter6.tex`.
 
 ## Interpretation and implementation limits
 

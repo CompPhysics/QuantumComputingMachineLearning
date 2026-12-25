@@ -14,7 +14,7 @@ NumPy and Matplotlib are the only numerical/plotting dependencies. The common mo
 |---|---|
 | `dirac_algebra.py` | Inner/outer products, projectors, Pauli algebra, tensor products, spectral decomposition, and a matrix-exponential power series without factorial-induced object arrays. |
 | `bloch_sphere.py` | Bloch angles and vectors, global-phase invariance, both poles, signed Larmor precession, Table 2.1 and Fig. 2.1. Azimuth is conventionally zero at the poles. |
-| `measurement.py` | Born rule, guarded single-qubit measurement, impossible postselection, degenerate Luders measurement versus refinement, X-basis and joint Pauli measurements, register marginals, Fig. 2.2. |
+| `measurement.py` | Born rule, guarded single-qubit measurement, impossible postselection, degenerate Luders measurement versus refinement, X-basis and joint Pauli measurements, register marginals, a zero-count confidence limit, Fig. 2.2. |
 | `decoherence.py` | Phase-flip and amplitude-damping Kraus maps, p=0, 1/2, 1 limits, state-dependent purity, and the independent Markovian T1/T2/Tphi model; Fig. 2.3. |
 | `entanglement.py` | Bell states, partial traces, separable versus entangled correlations, complex rectangular Schmidt decompositions, discarded-weight/squared-overlap identities, Table 2.2 and Fig. 2.4. |
 | `protocols.py` | Four superdense-coding messages; all four teleportation branches for each of 200 random states, exact correction phases, and Bob's unconditioned maximally mixed state. |

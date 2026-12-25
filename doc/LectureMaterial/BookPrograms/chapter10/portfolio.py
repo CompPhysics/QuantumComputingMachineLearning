@@ -3,8 +3,8 @@
 Select K of n assets so as to minimise -mu^T x + lam x^T Sigma x subject to
 sum_i x_i = K, Eq. (10-markowitz), with the budget enforced by a quadratic
 penalty, Eq. (10-portfolioqubo).  Two data sets: four synthetic assets
-(Table 10-synthetic) and 164 weekly closing prices of AAPL, MSFT, AMZN and
-GOOG, 2020-2023, in sp500_weekly.csv (Fig. 10-sp500data).  The script
+(Table 10-synthetic) and 164 undated price observations for AAPL,
+MSFT, AMZN and GOOG in sp500_weekly.csv (Fig. 10-sp500data).  The script
 
   * builds the QUBO, the Ising coefficients and the cost Hamiltonian, and
     lists every feasible (budget-K) portfolio with its cost (Table 10-portfolio);
@@ -37,8 +37,8 @@ TICKERS_SP = ["AAPL", "MSFT", "AMZN", "GOOG"]
 
 
 def sp500():
-    """Weekly log returns from sp500_weekly.csv, and their annualised mean
-    and covariance (52 weeks per year)."""
+    """Log returns, mean and covariance assuming 52 equal intervals a year.
+    The file has no dates with which to check this assumption."""
     prices = np.loadtxt(HERE / "sp500_weekly.csv", delimiter=",", comments="#")
     r = np.diff(np.log(prices), axis=0)
     return prices, r, 52 * r.mean(0), 52 * np.cov(r.T)
@@ -72,10 +72,23 @@ def thermal_energy(energies, beta_th):
     return float((energies * w).sum() / w.sum())
 
 
+def penalty_threshold(mu, Sigma, lam, K):
+    """Exhaustive small-instance check. Strictly exceed this value to exclude ties."""
+    x = bitstrings(len(mu))
+    f = -(x @ mu) + lam * np.sum((x @ Sigma) * x, axis=1)
+    distance = (x.sum(axis=1) - K)**2
+    ok = distance == 0
+    if not ok.any() or ok.all():
+        raise ValueError("Need both feasible and infeasible portfolios")
+    return np.max((f[ok].min() - f[~ok]) / distance[~ok])
+
+
 def run(mu, Sigma, lam, A, K, tickers, name, restarts=6, depths=(1, 2, 3, 4)):
     q = QUBO.portfolio(mu, Sigma, lam, A, K)
     ising = q.to_ising()
     print(f"\n{name}: lambda = {lam}, A = {A}, K = {K}")
+    threshold = penalty_threshold(mu, Sigma, lam, K)
+    print(f"  Exact threshold for feasibility: A > {threshold:.6f}")
     print("  QUBO diagonal:", np.round(np.diag(q.Q), 5))
     print("  Ising h:", np.round(ising.h, 5), " J (upper):", np.round(ising.J[np.triu_indices(4, 1)], 5),
           f" const {ising.const:.5f}")
@@ -110,7 +123,7 @@ if __name__ == "__main__":
 
     # ------------------------------------------------------------ data
     prices, returns, mu_sp, Sigma_sp = sp500()
-    print(f"S&P data: {len(prices)} weekly closes, {len(returns)} returns")
+    print(f"S&P data: {len(prices)} undated prices, {len(returns)} returns (assume 52 periods/year)")
     print("  annualised mean return (%):", np.round(mu_sp * 100, 2))
     print("  annualised volatility (%):", np.round(np.sqrt(np.diag(Sigma_sp)) * 100, 2))
     corr = Sigma_sp / np.sqrt(np.outer(np.diag(Sigma_sp), np.diag(Sigma_sp)))
@@ -118,7 +131,7 @@ if __name__ == "__main__":
     fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.3))
     for k, t in enumerate(TICKERS_SP):
         axes[0].plot(prices[:, k] / prices[0, k], label=t, lw=1.2)
-    axes[0].set_xlabel("week"); axes[0].set_ylabel("price / initial price"); axes[0].legend(fontsize=8)
+    axes[0].set_xlabel("observation index"); axes[0].set_ylabel("price / initial price"); axes[0].legend(fontsize=8)
     im = axes[1].imshow(corr, cmap="RdBu_r", vmin=-1, vmax=1)
     plt.colorbar(im, ax=axes[1])
     axes[1].set_xticks(range(4)); axes[1].set_yticks(range(4))
@@ -146,7 +159,7 @@ if __name__ == "__main__":
     L = np.array([[q1.energy([g, b]) for b in bs] for g in gs])
     cp = axes[0].contourf(gs / np.pi, bs / np.pi, L.T, levels=24, cmap="viridis")
     plt.colorbar(cp, ax=axes[0], label=r"$E(\gamma,\beta)$")
-    axes[0].plot(np.mod(resB[1]["params"][0], 2 * np.pi) / np.pi, np.mod(resB[1]["params"][1], np.pi) / np.pi, "r*", ms=11)
+    axes[0].plot(resB[1]["params"][0] / np.pi, np.mod(resB[1]["params"][1], np.pi) / np.pi, "r*", ms=11)
     axes[0].set_xlabel(r"$\gamma/\pi$"); axes[0].set_ylabel(r"$\beta/\pi$"); axes[0].set_title("S&P data, $p=1$")
     labels = ["+".join(t for t, v in zip(TICKERS_SP, x) if v) if x.sum() == 2 else "".join(map(str, x)) for x in bitstrings(4)]
     for ax, p in zip(axes[1:], (1, 2, 4)):

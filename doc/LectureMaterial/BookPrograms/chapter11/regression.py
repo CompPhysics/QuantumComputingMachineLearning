@@ -29,6 +29,14 @@ def data(n_train=150, n_test=100, noise=0.15, rng=42):
     return x[:n_train], y[:n_train], x[n_train:], y[n_train:]
 
 
+def design_matrix(x, order):
+    """Real Fourier basis at the circuit frequencies, or a cubic for order=None."""
+    if order is None:
+        return np.vander(x, 4)
+    angles = np.pi * np.asarray(x)[:, None] * np.arange(1, order + 1) / 4
+    return np.column_stack((np.ones(len(x)), np.sin(angles), np.cos(angles)))
+
+
 if __name__ == "__main__":
     import time
     import matplotlib.pyplot as plt
@@ -40,6 +48,15 @@ if __name__ == "__main__":
     xs = np.linspace(-2, 2, 400)
     print("Table 11-regression: mean squared error on the test set (original units)")
     print(f"{'model':>22}  {'parameters':>10}  {'train MSE':>10}  {'test MSE':>9}  {'time':>6}")
+    # Select the basis before looking at test data. Fit on training points only.
+    for order in (None, 4, 8):
+        t0 = time.time()
+        name = "Cubic" if order is None else f"Fourier degree {order}"
+        design = design_matrix(x_tr, order)
+        w = np.linalg.lstsq(design, y_tr, rcond=None)[0]
+        train = np.mean((design @ w - y_tr)**2)
+        test = np.mean((design_matrix(x_te, order) @ w - y_te)**2)
+        print(f"{name:>22}  {len(w):>10}  {train:>10.4f}  {test:>9.4f}  {time.time()-t0:>5.1f}s")
     fits, spectra = {}, {}
     for L in (1, 2, 4, 6):
         t0 = time.time()

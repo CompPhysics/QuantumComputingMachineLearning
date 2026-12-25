@@ -9,7 +9,8 @@ HHL algorithm of Sec. 5.7.
 The test matrix is the discretized second derivative of Eq. (5.poissonmatrix),
 symmetric, positive definite and tridiagonal, with condition number
 kappa ~ 4 (N+1)^2 / pi^2.  Table B.cg: iterations of the conjugate gradient
-method against sqrt(kappa), Eq. (B.cgbound).  NumPy only; three seconds.
+method with a residual test. Eq. (B.cgbound) concerns the A-norm error.
+NumPy only.
 """
 import sys, pathlib
 root = pathlib.Path(__file__).resolve().parents[1]
@@ -86,6 +87,18 @@ def conjugate_gradient(matvec, b, tol=1e-10, max_iter=None):
     return x, np.array(history)
 
 
+def cg_estimates(kappa, tol=1e-10):
+    """Sufficient iterations in exact arithmetic for two different criteria.
+
+    The relative residual is at most sqrt(kappa) times the relative
+    A-norm error. The tabulated scale (before rounding) uses the latter.
+    """
+    root = np.sqrt(kappa)
+    energy = 0.5 * root * np.log(2 / tol)
+    residual = 0.5 * root * np.log(2 * root / tol)
+    return int(np.ceil(energy)), int(np.ceil(residual))
+
+
 def poisson_matrix(N):
     """(1/h^2) tridiag(-1, 2, -1), h = 1/(N+1): Eq. (5.poissonmatrix)."""
     h = 1.0 / (N + 1)
@@ -132,7 +145,9 @@ if __name__ == "__main__":
     print("this right-hand side is an eigenvector of the matrix: one conjugate-gradient step is exact")
 
     print("\n=== Table B.cg: conjugate gradient on the Poisson matrix, random right-hand side, tolerance 1e-10")
-    print(f"{'N':>6} {'kappa':>12} {'sqrt(kappa)':>12} {'iterations':>11} {'bound':>8} {'iter/sqrt(kappa)':>17} {'error':>9}")
+    print("Stopping test uses the relative recursive residual. A-bound concerns relative A-norm error.")
+    print(f"{'N':>6} {'kappa':>12} {'sqrt(kappa)':>12} {'iterations':>11} {'A-bound':>9} "
+          f"{'r-bound':>9} {'iter/sqrt(kappa)':>17} {'rel 2-error':>12}")
     for N in (16, 64, 256, 1024, 4096):
         kappa = 1.0 / np.tan(np.pi / (2 * (N + 1))) ** 2          # lambda_max / lambda_min exactly
         b = rng.normal(size=N)
@@ -140,15 +155,23 @@ if __name__ == "__main__":
         h2 = (N + 1) ** 2
         exact = thomas(-h2 * np.ones(N - 1), 2 * h2 * np.ones(N), -h2 * np.ones(N - 1), b)
         err = np.linalg.norm(x - exact) / np.linalg.norm(exact)
-        bound = int(np.ceil(0.5 * np.sqrt(kappa) * np.log(2e10)))
-        print(f"{N:6d} {kappa:12.1f} {np.sqrt(kappa):12.1f} {len(hist) - 1:11d} {bound:8d} "
-              f"{(len(hist) - 1) / np.sqrt(kappa):17.2f} {err:9.1e}")
+        a_bound, r_bound = cg_estimates(kappa)
+        print(f"{N:6d} {kappa:12.1f} {np.sqrt(kappa):12.1f} {len(hist) - 1:11d} "
+              f"{a_bound:9d} {r_bound:9d} {(len(hist) - 1) / np.sqrt(kappa):17.2f} {err:12.1e}")
         assert len(hist) - 1 <= N + 5
 
-    print("\n=== A matrix with a clustered spectrum: iterations follow sqrt(kappa), not n")
+    print("\n=== Uniformly spaced spectrum, relative residual tolerance 1e-10")
     n = 2000
-    print(f"{'kappa':>8} {'iterations':>11} {'sqrt(kappa) ln(2/eps)/2':>24}")
+    print(f"{'kappa':>8} {'iterations':>11} {'A-error scale':>16} {'r-bound':>10}"
+          f" {'rel A-error':>14} {'rel residual':>14}")
     for kappa in (10, 100, 1000, 10000):
         eig = np.linspace(1.0, kappa, n)                           # diagonal matrix, eigenvalues in [1, kappa]
-        x, hist = conjugate_gradient(lambda v: eig * v, rng.normal(size=n), tol=1e-10)
-        print(f"{kappa:8d} {len(hist) - 1:11d} {0.5 * np.sqrt(kappa) * np.log(2e10):24.0f}")
+        b = rng.normal(size=n)
+        x, hist = conjugate_gradient(lambda v: eig * v, b, tol=1e-10)
+        a_bound, r_bound = cg_estimates(kappa)
+        exact = b/eig
+        rel_a = np.linalg.norm(np.sqrt(eig)*(x-exact)) / np.linalg.norm(np.sqrt(eig)*exact)
+        rel_r = np.linalg.norm(b-eig*x) / np.linalg.norm(b)
+        assert a_bound <= r_bound and rel_r <= np.sqrt(kappa)*rel_a + 1e-14
+        print(f"{kappa:8d} {len(hist) - 1:11d} {0.5 * np.sqrt(kappa) * np.log(2e10):16.0f}"
+              f" {r_bound:10d} {rel_a:14.3e} {rel_r:14.3e}")

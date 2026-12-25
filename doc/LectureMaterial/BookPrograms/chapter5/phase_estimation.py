@@ -93,7 +93,8 @@ def phase_to_energy(k, m, t):
 
 def choose_time(H, s=0.9):
     """t = pi s / Lambda with Lambda the Pauli 1-norm of the traceless part of the
-    PauliSum H, so that |E| t < pi for every eigenvalue, Eq. (5.timechoice)."""
+    PauliSum H. This ensures |E - h_I| t < pi. Evolve H - h_I I and
+    restore h_I when decoding the energy, Eq. (5.timechoice)."""
     if not np.isfinite(s) or not 0 < s < 1:
         raise ValueError("s must lie strictly between zero and one")
     if any(abs(np.imag(c)) > 1e-12 for c in H.terms.values()):
@@ -140,9 +141,11 @@ class PhaseEstimation:
         """Any unitary matrix, e.g. a Trotterised evolution; powers by repeated squaring."""
         U = qubit_matrix(U, "U", unitary=True)
         n = int(round(np.log2(U.shape[0])))
-        cache = {1: U}
+        cache = {0: np.eye(U.shape[0], dtype=complex), 1: U}
 
         def power(p):
+            if not isinstance(p, (int, np.integer)) or p < 0:
+                raise ValueError("the exponent must be a nonnegative integer")
             if p not in cache:
                 half = power(p // 2)
                 cache[p] = half @ half if p % 2 == 0 else half @ half @ U
@@ -264,6 +267,7 @@ if __name__ == "__main__":
     phi = 5 / 8
     U = np.diag([1, np.exp(2j * np.pi * phi)])
     qpe = PhaseEstimation.from_unitary(U, 3)
+    assert np.allclose(qpe.power(0), np.eye(2))
     qpe.run([0, 1])
     k, est, p = qpe.estimate()
     print(f"  outcome |{format(k, '03b')}> with probability {p:.6f}, estimate {est:.6f}")
@@ -281,6 +285,18 @@ if __name__ == "__main__":
         if method == "circuit": ref = q.state.psi.copy()
     assert np.allclose(ref, q.state.psi)
     print("  circuit and spectral implementations agree on a random two-qubit Hamiltonian")
+
+    # Exact phases can be unaliased even when rounding crosses the branch cut.
+    print("\n=== Three clock qubits and an eigenvalue of -0.49")
+    H = np.diag([-0.49, 0.10])
+    for origin, expected_k, expected_E in [(0., 4, .50), (-.25, 2, -.50)]:
+        q = PhaseEstimation.from_hamiltonian(H - origin * np.eye(2), 2 * np.pi, 3)
+        q.run([1, 0])
+        k, _, pk = q.estimate()
+        energy = q.energies()[k] + origin
+        assert k == expected_k and np.isclose(energy, expected_E)
+        assert np.isclose(pk, dirichlet_probability(.49 + origin, 3, k))
+        print(f"  origin {origin:+.2f}   k={k}   p={pk:.6f}   energy {energy:+.2f}")
 
     # ----------------------------------------------- inexact: phi = 0.3
     print("\n=== Inexact case: phi = 0.3 = 0.0100110011..., increasing the register (Table 5.inexact)")

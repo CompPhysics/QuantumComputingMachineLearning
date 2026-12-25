@@ -26,10 +26,12 @@ def strip_comments(s):
     return "\n".join(re.sub(r"(?<!\\)%.*$", "", l) for l in s.split("\n"))
 
 
-def render_chapter(chapter, dpi=160, source_path=None):
+def render_chapter(chapter, dpi=160, source_path=None, outdir=None):
+    """Render the TikZ figures of one source.  For an appendix pass its LaTeX
+    file and its figure folder (BookFigures/appendixA, ...)."""
     source_path = source_path or f"{SRC}/chapter{chapter}.tex"
     tex = strip_comments(open(source_path).read())
-    outdir = f"{SRC}/BookFigures/chapter{chapter}"
+    outdir = outdir or f"{SRC}/BookFigures/chapter{chapter}"
     os.makedirs(outdir, exist_ok=True)
     done = []
     for fm in re.finditer(r"\\begin\{figure\}(.*?)\\end\{figure\}", tex, re.S):

@@ -5,7 +5,7 @@ orthogonalization with a threshold, Eqs. (B.geneig)-(B.canonical).
 The basis is the one of quantum subspace (Krylov) diagonalization: the states
 |phi_k> = exp(-i H k dt)|phi_0>, k = 0..K-1, which a quantum computer prepares
 by time evolution and whose overlaps S_kl = <phi_k|phi_l> and matrix elements
-H_kl = <phi_k|H|phi_l> it measures with Hadamard tests (Sec. 4.7).  The model
+H_kl = <phi_k|H|phi_l> it measures with Hadamard tests (Sec. 4.8).  The model
 is the pairing Hamiltonian with twelve levels and six pairs (dimension 924),
 |phi_0> the uncorrelated reference state.  Measurement noise is imitated by
 Gaussian noise on every matrix element.  Produces Table B.subspace.

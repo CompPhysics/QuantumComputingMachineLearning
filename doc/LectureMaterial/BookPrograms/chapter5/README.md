@@ -1,6 +1,6 @@
 # Programs for Chapter 5
 
-Run from `doc/Book/BookFYS5419`, with Python 3, NumPy and matplotlib:
+Run from `doc/LectureMaterial` of the course repository (`doc/Book/BookFYS5419` in the source tree of the notes), with Python 3, NumPy and matplotlib:
 
 ```sh
 python BookPrograms/chapter5/qft.py
@@ -21,7 +21,7 @@ The generator also renders the TikZ circuits when a TeX installation and a PDF-t
 | Program | Scope |
 |---|---|
 | `qft.py` | Positive-phase Fourier matrix, gate circuit, product-state identity, inverse and no-swap conventions, gate counts and approximate QFT. |
-| `phase_estimation.py` | Controlled-matrix and spectral QPE, stable Dirichlet probabilities, signed energy conversion, safe Pauli-norm time choice, recycled-control QPE. The spectral method uses an FFT instead of allocating a dense clock Fourier matrix. |
+| `phase_estimation.py` | Controlled-matrix and spectral QPE, stable Dirichlet probabilities, signed energy conversion including a branch-cut example, safe Pauli-norm time choice, recycled-control QPE. The spectral method uses an FFT instead of allocating a dense clock Fourier matrix. |
 | `qpe_models.py` | One- and two-qubit examples; Lipkin, pairing, Hubbard and Heisenberg energies; Trotter budget; overlaps and spectroscopy. Histogram windows use their stated energy width. Sector diagonalization checks that the sector is invariant. |
 | `hhl.py` | Signed Hermitian linear systems, uniform/sine clocks, explicit reciprocal cutoff, exact and inexact examples, Poisson and real-frequency resolvents. |
 | `validation.py` | Independent complete-unitary and conditional-state checks, complex eigenbases, iterative superpositions, global phases under control, HHL normalization, mixed-source Poisson, complex-frequency Hermitian embedding and invalid inputs. |

@@ -20,7 +20,7 @@ Numbers (those of chapter 10 of the lecture notes): ring C4: E = -3 (ratio 0.75,
 
 ## Material
 
-- Lecture notes: Chapter 10, Sections 10.1-10.4; Section 6.9; Section 4.8
+- Lecture notes: Chapter 10, Sections 10.1-10.4; Section 6.9; Section 4.9
 - Material of spring 2026: `doc/src/week13/Latexfiles/week13.tex` (QUBO, Ising, MaxCut, QAOA definition, adiabatic origin, circuits, the analytic solution for one layer, performance, the Python implementation) and `doc/src/week14/LatexFiles/week14.tex` (the QAOA frames) in the course repository
 
 ## Files

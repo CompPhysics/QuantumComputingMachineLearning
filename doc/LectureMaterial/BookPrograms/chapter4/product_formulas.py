@@ -1,4 +1,4 @@
-"""Chapter 4, Secs. 4.2-4.4: product formulas for exp(-iHt) and their errors.
+"""Chapter 4, Secs. 4.3-4.5: product formulas for exp(-iHt) and their errors.
 
 The class ``ProductFormula`` approximates the propagator of H = sum_j H_j by
 the Lie-Trotter product (order 1, Eq. 4.first), the Strang product (order 2,

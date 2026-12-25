@@ -1,11 +1,11 @@
-"""Chapter 4, Sec. 4.7: energies from a time series of the Loschmidt amplitude.
+"""Chapter 4, Sec. 4.8: energies from a time series of the Loschmidt amplitude.
 
 The amplitude g(t) = <psi| exp(-iHt) |psi> = sum_j p_j exp(-i E_j t) is
 measured with one ancilla by the Hadamard test (Fig. 4.hadamard, Eq.
 4.hadamard): the real and the imaginary part are the biases of two
 single-qubit measurements.  A windowed Fourier sum of K samples
-(Eq. 4.fouriersum) has a peak of height p_j at every eigenvalue E_j on
-which the state has weight.
+(Eq. 4.fouriersum) has a contribution p_j at E_j. Other levels may
+shift a maximum or mask a weak line. Peak selection uses no eigenvalues.
 
 The program does this for the Lipkin model on four qubits (one qubit per
 doublet, Eq. 3.lipkinlevel) and the reference state |0000>:
@@ -40,6 +40,8 @@ def hadamard_test(U, psi, part="real"):
     H on the ancilla, controlled-U on the system, S^dagger on the ancilla for
     the imaginary part, H, measurement.  P(0) = (1 + Re g)/2 or (1 + Im g)/2
     with g = <psi|U|psi>, Eq. (4.hadamard)."""
+    if part not in ("real", "imag"):
+        raise ValueError("part must be 'real' or 'imag'")
     n = int(np.log2(len(psi)))
     sv = StateVector(n + 1, np.kron([1.0, 0.0], psi))
     sv.h(0)
@@ -64,8 +66,14 @@ def amplitudes(step, psi, K):
 
 def sampled(g, shots, rng):
     """Estimates of g from `shots` Hadamard tests for each real and imaginary part."""
-    re = 2 * rng.binomial(shots, (1 + g.real) / 2) / shots - 1
-    im = 2 * rng.binomial(shots, (1 + g.imag) / 2) / shots - 1
+    g = np.asarray(g)
+    if not np.all(np.isfinite(g)) or np.any(np.abs(g) > 1 + 1e-10):
+        raise ValueError("Loschmidt amplitudes must be finite and bounded by one")
+    if isinstance(shots, bool) or not isinstance(shots, (int, np.integer)) or shots < 1:
+        raise ValueError("shots must be a positive integer")
+    # Admit tiny norm drift from a long sequence of unitary multiplications.
+    re = 2 * rng.binomial(shots, np.clip((1 + g.real) / 2, 0, 1)) / shots - 1
+    im = 2 * rng.binomial(shots, np.clip((1 + g.imag) / 2, 0, 1)) / shots - 1
     return re + 1j * im
 
 
@@ -94,7 +102,8 @@ if __name__ == "__main__":
     psi = np.zeros(2 ** n); psi[0] = 1.0                      # |0000>, every particle in the lower level
     p = np.abs(V.conj().T @ psi) ** 2
     levels = [(E[j], p[j]) for j in range(len(E)) if p[j] > 1e-10]
-    strong = [(e, w) for e, w in levels if w > 0.02]          # the levels a peak search can see
+    count = 2   # ask for the two strongest local maxima in the stated window
+    strong = sorted(levels, key=lambda q: -q[1])[:count]  # for comparison only
     print("=== Lipkin model on four qubits, reference |0000>: eigenvalues with weight in the reference")
     for e, w in levels:
         print(f"   E = {e:10.6f}   p = {w:.6f}")
@@ -138,9 +147,18 @@ if __name__ == "__main__":
     for name, g in cases.items():
         F = fourier_sum(g, tau, grid)
         pk = peaks(F, grid)
-        row = [min(pk, key=lambda q: abs(q[0] - e)) for e, w in strong]
+        # Rank by measured height, independently of the exact eigenvalues.
+        row = sorted(pk, key=lambda q: -q[1])[:count]
+        if len(row) < count:
+            raise RuntimeError("Fewer than two peaks exceed the threshold")
         found[name] = row
         print(f"{name:>22s} " + " ".join(f"{e:9.4f} {a:7.4f}" for e, a in row))
+    # An isolated line has known unit weight. It still produces side lobes.
+    single = np.ones(K, dtype=complex)
+    isolated = sorted(peaks(fourier_sum(single, tau, grid), grid), key=lambda q: -q[1])
+    assert abs(isolated[0][0]) < 1e-10 and np.isclose(isolated[0][1], 1.)
+    print(f"Single-line test: secondary maximum at |E|={abs(isolated[1][0]):.4f}"
+          f" with height {isolated[1][1]:.5f}")
     noise = np.abs(fourier_sum(cases[f"{shots} shots"] - cases["exact"], tau, grid)).max()
     print(f"largest |F| of the shot noise alone: {noise:.4f}; the third level, of weight {levels[2][1]:.4f}, is below it")
     print("shifts of the lowest peak under the product formula against the effective Hamiltonian:")

@@ -1,4 +1,4 @@
-"""Chapter 7, Sec. 7.7: circuits, gate counts and the depth budget.
+"""Chapter 7, Sec. 7.8: circuits, gate counts and the depth budget.
 
 Gate counts use an explicit uncancelled construction from the Pauli
 rotation of Fig. 3.gadget: a string of weight w costs 2(w-1) CNOTs and one

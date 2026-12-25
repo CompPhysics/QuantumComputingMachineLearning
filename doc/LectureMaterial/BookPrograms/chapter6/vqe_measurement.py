@@ -6,10 +6,10 @@
 * shot noise, Table 6.shots and Fig. 6.shotnoise: the standard error of the
   sampled energy of a fixed trial state of the two-mode Hamiltonian against
   the number of shots, and the 1/sqrt(N) law;
-* the marginal trap, Theorem 7.marginal: the two Bell states with identical
+* the marginal trap, Theorem 6.marginal: the two Bell states with identical
   single-qubit statistics, the flat and the fictitious energy landscape of
-  Fig. 6.fakelandscape, and a VQE run with marginal read-out on the two-mode
-  Hamiltonian, Table 6.marginal.
+  Fig. 6.fakelandscape, and a VQE run with marginal read-out on the two-level
+  pairing Hamiltonian, Table 6.marginal.
 
 About ten seconds (the repeated shot experiments dominate).
 """
@@ -95,8 +95,34 @@ if __name__ == "__main__":
     ax.set_xlabel("shots per measurement setting $N$"); ax.set_ylabel("standard error of the energy"); ax.legend(fontsize=8)
     savefig(fig, 6, "shotnoise")
 
+    # Select the lowest of m noisy estimates of the SAME ground state.
+    from math import comb
+    n, m, trials = 100, 20, 20000
+    p_plus = (1 - 1 / np.sqrt(2)) / 2
+    prob = np.array([comb(2*n, k) * p_plus**k * (1-p_plus)**(2*n-k)
+                     for k in range(2*n+1)])
+    tail = np.r_[np.cumsum(prob[::-1])[::-1], 0.]
+    energies = np.sqrt(2) * (np.arange(2*n+1) / n - 1)
+    expected_min = energies @ (-np.diff(tail**m))
+    assert np.isclose(energies @ prob, -1)
+    rng_sel = np.random.default_rng(7)
+    lowest = rng_sel.binomial(2*n, p_plus, (trials, m)).min(axis=1)
+    selected = np.sqrt(2) * (lowest / n - 1)
+    fresh = np.sqrt(2) * (rng_sel.binomial(2*n, p_plus, trials) / n - 1)
+    print(f"\nMinimum of {m}: predicted {expected_min:.6f}, simulated {selected.mean():.6f}")
+    print(f"Independent remeasurement: {fresh.mean():.6f}, exact energy -1")
+    assert abs(selected.mean() - expected_min) < .004 and abs(fresh.mean() + 1) < .004
+
+    # Transfer to supervised learning: shift the expectation and use the chain rule.
+    angle = np.pi / 4
+    plus, minus = np.cos(angle + np.pi/2), np.cos(angle - np.pi/2)
+    direct = (plus**2 - minus**2) / 2
+    chain = 2 * np.cos(angle) * (plus - minus) / 2
+    print(f"Shifting the squared loss: {direct:.4f}, chain rule: {chain:.4f}")
+    assert np.isclose(direct, 0) and np.isclose(chain, -np.sin(2 * angle))
+
     # ------------------------------------------------ the marginal trap
-    print("\n=== Marginals do not determine correlators (Theorem 7.marginal)")
+    print("\n=== Marginals do not determine correlators (Theorem 6.marginal)")
     phi_plus = StateVector(2, [1, 0, 0, 1]); psi_plus = StateVector(2, [0, 1, 1, 0])
     for name, st in (("Phi+", phi_plus), ("Psi+", psi_plus)):
         singles = [st.expectation(G.PAULIS[c], q) for q in range(2) for c in "XYZ"]

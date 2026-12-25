@@ -184,6 +184,15 @@ operation SampleAnsatz(thetas : Double[]) : Result[] {
     MResetEachZ(qs)
 }
 
+/// The Hartree-Fock determinant on eight physical qubits, with an explicit
+/// reset: the unencoded reference of the error-detection experiment.
+operation SampleHF() : Result[] {
+    use qs = Qubit[8];
+    ResetAll(qs);
+    PrepareHF(2, qs);
+    MResetEachZ(qs)
+}
+
 /// Rodeo cycles applied to the Hartree-Fock determinant.
 operation HFAndFilter(times : Double[], E : Double, dtMax : Double, g : Double) : Result[] {
     use qs = Qubit[8];

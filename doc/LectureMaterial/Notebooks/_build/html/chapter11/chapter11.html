@@ -186,7 +186,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../chapter4/chapter4.html">Chapter 4: Hamiltonian Simulation and Time Evolution</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../chapter5/chapter5.html">Chapter 5: Quantum Fourier Transform and Phase Estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../chapter6/chapter6.html">Chapter 6: Variational Quantum Algorithms for Many-Body Systems</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../chapter7/chapter7.html">Chapter 7: Advanced Eigenstate Algorithms: The Rodeo Algorithm and Filtering</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../chapter7/chapter7.html">Chapter 7: Eigenstate Preparation: Nucleation and the Rodeo Algorithm</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/pairing_comparison.html">Six estimates of the pairing ground energy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/lipkin_comparison.html">Six estimates of the Lipkin ground energy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/heisenberg_comparison.html">Six ways to measure the energy of a four-site Heisenberg ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/hubbard_comparison.html">Six ways to measure the energy of a four-site Hubbard ring</a></li>
+</ul>
+</details></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Part II: Quantum machine learning</span></p>
 <ul class="current nav bd-sidenav">
@@ -441,7 +447,7 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="chapter-11-quantum-neural-networks">
 <h1>Chapter 11: Quantum Neural Networks<a class="headerlink" href="#chapter-11-quantum-neural-networks" title="Link to this heading">#</a></h1>
-<p><em>A quantum neural network is the full hybrid model of Chapter 8: a data-encoding circuit, a trainable circuit of rotations and entangling gates, and a measured expectation value as the output, trained by a classical optimizer on a classical loss. This chapter defines the model and its data re-uploading form, shows that its output is a trigonometric polynomial in the encoded data whose frequencies are fixed by the encoding and whose coefficients are set by the trainable angles, and uses this single fact to read every experiment that follows. Training rests on the parameter-shift rule, which we derive together with its second-order and general forms; the same shift rules give the quantum Fisher information, the metric of the manifold of circuit states, from which the natural gradient, imaginary-time evolution, the time-dependent variational principle and the stochastic reconfiguration of variational Monte Carlo follow as one equation. Barren plateaus, the concentration of measure that flattens the loss of random deep circuits, are reproduced numerically with their exponential laws for local and global costs. The model is then trained on regression and classification problems against the kernel machines of Chapter 9 and a classical network, and as a scoring function for the portfolio problem of Chapter 10. The last part of the chapter turns to differential equations: the physics-informed quantum neural network, whose loss is the residual of an equation and whose derivatives with respect to the input come from the same shift rules, with boundary and initial conditions built into the trial function, applied to the Poisson equation in strong and Ritz form, to an initial-value problem and to the wave equation.</em></p>
+<p><em>An encoding fixes which frequencies a circuit can represent. We derive the Fourier description of a quantum neural network, the parameter-shift rules and the geometry of a variational state. We connect gradient calculations to the Fisher information, natural gradients and time evolution. A regression study includes a cubic polynomial, Fourier least squares and a classical neural network on the same split as the quantum circuit. Classification and portfolio scoring provide further tests. In the last part we use differential equations to define the loss and examine the roles of boundary conditions, derivatives and the trial space.</em></p>
 <!-- Macro definitions for MathJax, mirroring bookfys5419.tex -->
 <div class="math notranslate nohighlight">
 \[
@@ -474,7 +480,7 @@ document.write(`
 \]</div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Put every BookPrograms/chapter*/ and BookPrograms/common/ on sys.path</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Put every BookPrograms/chapter*/ and BookPrograms/common/ on sys.path</span>
 <span class="kn">import</span> <span class="nn">sys</span><span class="o">,</span> <span class="nn">pathlib</span>
 <span class="n">root</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="o">.</span><span class="n">cwd</span><span class="p">()</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
 <span class="k">while</span> <span class="ow">not</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="ow">and</span> <span class="n">root</span><span class="o">.</span><span class="n">parent</span> <span class="o">!=</span> <span class="n">root</span><span class="p">:</span>
@@ -601,7 +607,7 @@ The class <code class="docutils literal notranslate"><span class="pre">QNN</span
 Eqs. (11.2)–(11.4) on batches of inputs,
 with the parameter order <span class="math notranslate nohighlight">\(\theta_{lrq}\)</span>, layer first, then the rotation
 axis (<span class="math notranslate nohighlight">\(y\)</span>, then <span class="math notranslate nohighlight">\(z\)</span>), then the qubit.</p>
-<p><img alt="The two-qubit, two-layer QNN of Eqs. 11.3 and 11.4 qubit  on the top w" src="../BookFigures/chapter11/11-circuit.png" /></p>
+<p><img alt="The two-qubit, two-layer QNN of Eqs. 11.3 and 11.4 qubit  on the top w" src="../_images/11-circuit.png" /></p>
 <p><em>Figure 11.1: The two-qubit, two-layer QNN of Eqs. (11.3) and (11.4) (qubit <span class="math notranslate nohighlight">\(0\)</span> on the top wire). The data enter through the angles <span class="math notranslate nohighlight">\(\phi_0,\phi_1\)</span> of the encoding rotations, which are re-uploaded before every layer; each layer rotates every qubit by trainable angles and entangles the qubits with the CNOT ladder; the output <span class="math notranslate nohighlight">\(f=\langle Z_1\rangle\)</span> is the expectation value of <span class="math notranslate nohighlight">\(Z\)</span> on the last qubit. The circuit has <span class="math notranslate nohighlight">\(P=8\)</span> parameters.</em></p>
 <p><strong>What the circuit computes.</strong></p>
 <p>It is worth asking, before any training, what function of the data a
@@ -681,7 +687,7 @@ cannot be represented. Conversely the <span class="math notranslate nohighlight"
 exactly from <span class="math notranslate nohighlight">\(2G+1\)</span> evaluations of the circuit at equidistant angles,
 a discrete Fourier transform, which is how <code class="docutils literal notranslate"><span class="pre">QNN.fourier_coefficients</span></code>
 computes them.</p>
-<p><img alt="Left the output of two-qubit circuits with random parameters and L1,2," src="../BookFigures/chapter11/fourier.png" /></p>
+<p><img alt="Left the output of two-qubit circuits with random parameters and L1,2," src="../_images/fourier.png" /></p>
 <p><em>Figure 11.2: Left: the output of two-qubit circuits with random parameters and <span class="math notranslate nohighlight">\(L=1,2,4\)</span> re-uploading layers over one period of the input, <span class="math notranslate nohighlight">\(\phi=\pi x\)</span>. Right: the magnitudes of their Fourier coefficients <span class="math notranslate nohighlight">\(c_k\)</span>, Eq. (11.8); the highest frequency is <span class="math notranslate nohighlight">\(G=nL=2L\)</span> in every case. The single layer has no <span class="math notranslate nohighlight">\(k=1\)</span> component, a consequence of the product form Eq. (11.7). From <code class="docutils literal notranslate"><span class="pre">qnn.py</span></code>.</em></p>
 <p><strong>What this means for design.</strong>
 Figure 11.2 shows the spectra of random two-qubit
@@ -788,7 +794,7 @@ a batch of inputs; <code class="docutils literal notranslate"><span class="pre">
 parameter sets in a single call.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 <span class="kn">from</span> <span class="nn">qnn</span> <span class="kn">import</span> <span class="n">QNN</span>
 
 <span class="n">qnn</span> <span class="o">=</span> <span class="n">QNN</span><span class="p">(</span><span class="n">n_qubits</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">n_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>          <span class="c1"># R_y, R_z per qubit and layer; CNOT ladder; &lt;Z_1&gt;</span>
@@ -810,7 +816,7 @@ parameter sets in a single call.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>[-0.69285 -0.10851 -0.05527  0.01891 -0.9636  -0.70929 -0.      -0.     ]
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>[-0.69285 -0.10851 -0.05527  0.01891 -0.9636  -0.70929  0.       0.     ]
 [-0.69285 -0.10851 -0.05527  0.01891 -0.9636  -0.70929  0.       0.     ]
 </pre></div>
 </div>
@@ -923,7 +929,9 @@ F_{jk}=4\,\mathrm{Re}\Bigl(\langle\partial_j\psi\vert\partial_k\psi\rangle
 \]</div>
 <p>four times the real part of the quantum geometric tensor
 <span class="math notranslate nohighlight">\(\chi_{jk}=\langle\partial_j\psi\vert(I-\vert\psi\rangle\langle\psi\vert)\vert\partial_k\psi\rangle\)</span>,
-whose imaginary part is the Berry curvature. It is, up to a
+with Berry curvature <span class="math notranslate nohighlight">\(-2\,\mathrm{Im}\,\chi_{jk}\)</span> for the connection
+<span class="math notranslate nohighlight">\(A_j=i\langle\psi\vert\partial_j\psi\rangle\)</span> and curvature
+<span class="math notranslate nohighlight">\(\partial_j A_k-\partial_k A_j\)</span>. The matrix <span class="math notranslate nohighlight">\(F\)</span> is, up to a
 conventional factor <span class="math notranslate nohighlight">\(4\)</span>, the Fubini–Study metric on the manifold of
 circuit states, <span class="math notranslate nohighlight">\(ds^2=\tfrac14\sum_{jk}F_{jk}d\theta_jd\theta_k\)</span>
 being the squared distance between <span class="math notranslate nohighlight">\(\vert\psi(\vec{\theta})\rangle\)</span> and
@@ -978,7 +986,7 @@ compares the two formulas and shows what the matrix knows about a
 circuit.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 <span class="kn">from</span> <span class="nn">qnn</span> <span class="kn">import</span> <span class="n">QNN</span>
 
 <span class="k">def</span> <span class="nf">qfi_matrix</span><span class="p">(</span><span class="n">qnn</span><span class="p">,</span> <span class="n">angles</span><span class="p">,</span> <span class="n">theta</span><span class="p">):</span>
@@ -1127,7 +1135,7 @@ the natural gradient, is projected imaginary-time evolution, and is
 the TDVP in imaginary time, three names for one equation. The QFI of
 a circuit and the SR matrix of a neural-network wave function are the
 same object computed in two bases.</p>
-<p><img alt="Variational ground-state search for the transverse-field Ising chain H" src="../BookFigures/chapter11/natgrad.png" /></p>
+<p><img alt="Variational ground-state search for the transverse-field Ising chain H" src="../_images/natgrad.png" /></p>
 <p><em>Figure 11.3: Variational ground-state search for the transverse-field Ising chain <span class="math notranslate nohighlight">\(H=-\sum_iZ_iZ_{i+1}-\sum_iX_i\)</span> on four qubits with a three-layer <span class="math notranslate nohighlight">\(R_y\)</span> circuit (12 parameters) and the parameter-shift gradient: energy error against iteration for gradient descent (<span class="math notranslate nohighlight">\(\eta=0.2\)</span>), Adam (<span class="math notranslate nohighlight">\(\eta=0.1\)</span>) and the natural gradient Eq. (11.22) (<span class="math notranslate nohighlight">\(\eta=0.2\)</span>, <span class="math notranslate nohighlight">\(\lambda=10^{-3}\)</span>) from the same start. From <code class="docutils literal notranslate"><span class="pre">qfi.py</span></code>.</em></p>
 <p>Figure 11.3 shows the three optimizers on the problem
 for which the natural gradient was designed, the ground state of the
@@ -1141,9 +1149,12 @@ three orders of magnitude, from <span class="math notranslate nohighlight">\(0.0
 anisotropy the metric corrects for. On the data-driven losses of
 Section <em>Quantum neural networks at work</em> the advantage is smaller: there the
 metric of the state is not the metric of the loss, which also depends
-on the observable and the data, and the Gauss–Newton approximation
-of the loss Hessian (the <em>neural tangent kernel</em> below) is the
-more relevant geometry.</p>
+on the observable and the data. For predictions <span class="math notranslate nohighlight">\(f_i\)</span> let
+<span class="math notranslate nohighlight">\(J_{ij}=\partial f_i/\partial\theta_j\)</span>. For half the sum of squared
+errors the Gauss–Newton approximation to the Hessian is <span class="math notranslate nohighlight">\(J^T J\)</span> in
+parameter space. The neural tangent kernel <span class="math notranslate nohighlight">\(JJ^T\)</span> acts in sample
+space. The two matrices share their nonzero eigenvalues, the squared
+singular values of <span class="math notranslate nohighlight">\(J\)</span>, even when their dimensions differ.</p>
 <p><strong>Effective dimension.</strong></p>
 <p>Abbas et al. [Abbas2021] use the Fisher information to compare
 the capacity of quantum and classical models. Their <em>effective
@@ -1154,47 +1165,47 @@ samples, counts the parameters that the data can actually resolve;
 redundant and flat directions do not count. Some QNNs reach a higher
 effective dimension than classical networks with the same number of
 parameters, that is, their Fisher spectrum is flatter, with fewer
-nearly-zero eigenvalues. The same flat spectrum is, however, what a
-random deep circuit loses entirely, as we now show.</p>
+nearly-zero eigenvalues. The next section asks a different question. Even a
+state sensitive to its parameters can yield very small gradients for a
+particular measured cost.</p>
 </section>
 <section id="barren-plateaus">
 <h2>Barren plateaus<a class="headerlink" href="#barren-plateaus" title="Link to this heading">#</a></h2>
 <p><strong>The phenomenon.</strong>
-McClean et al. [McClean2018] discovered that for random
-parametrized circuits of sufficient depth the gradient of any cost
-<span class="math notranslate nohighlight">\(C(\vec{\theta})=\langle\psi(\vec{\theta})\vert O\vert\psi(\vec{\theta})\rangle\)</span>
-vanishes exponentially in the number of qubits: averaged over the
-parameters,</p>
+The question is how the gradient varies over an ensemble of
+initializations as we add qubits. For a cost
+<span class="math notranslate nohighlight">\(C=\langle\psi(\vec{\theta})\vert O\vert\psi(\vec{\theta})\rangle\)</span>,
+a characteristic result for sufficiently random circuits and bounded
+generators and observables is [McClean2018]</p>
 <div class="math notranslate nohighlight">
 \[
 \mathbb{E}_{\vec{\theta}}\bigl[\partial_jC\bigr]=0,\qquad
 \mathrm{Var}_{\vec{\theta}}\bigl[\partial_jC\bigr]=O\bigl(b^{-n}\bigr),\quad b&gt;1 .\tag{11.26}
 \]</div>
-<p>The landscape is then flat almost everywhere, a <em>barren plateau</em>:
-not a landscape with many minima, but one with no slope, on which a
-gradient estimated from a polynomial number of shots is pure noise.
-The origin is concentration of measure. A circuit whose parameters
-are random enough samples the unitary group approximately uniformly
-(it forms a <em>unitary 2-design</em>, a set of unitaries whose first
-two moments match the Haar measure), and for a Haar-random state the
-expectation value of any observable is, with overwhelming probability,
-within <span class="math notranslate nohighlight">\(O(2^{-n/2})\)</span> of its average <span class="math notranslate nohighlight">\(\mathrm{Tr}\,O/2^n\)</span> (Lévy’s
-lemma). Explicitly, for the derivative with respect to a gate in the
-middle of the circuit, with 2-designs on both sides of it,</p>
+<p>Then most initializations yield a very small derivative. Estimating
+its sign may require many repetitions.</p>
+<p>A unitary 2-design matches the first two unitary moments of Haar
+measure. Suppose the circuits on either side of a single Pauli
+rotation are independent 2-designs. Write <span class="math notranslate nohighlight">\(d=2^n\)</span> and
+<span class="math notranslate nohighlight">\(O_c=O-I\,\mathrm{Tr}(O)/d\)</span>. The subtracted constant cannot affect
+any gradient. The variance scales as</p>
 <div class="math notranslate nohighlight">
 \[
-\mathrm{Var}\bigl[\partial_jC\bigr]\approx\frac{\mathrm{Tr}\,O^2}{2^{2n}}\times O(1) ,\tag{11.27}
+\mathrm{Var}\bigl[\partial_j C\bigr]
+=O\left(\frac{\mathrm{Tr}(O_c^2)}{d^2}\right).\tag{11.27}
 \]</div>
-<p>which is <span class="math notranslate nohighlight">\(2^{-n}\)</span> for a Pauli string and <span class="math notranslate nohighlight">\(4^{-n}\)</span> for a rank-one
-projector. Cerezo et al. [Cerezo2021costfunction] sharpened the
-picture by distinguishing <em>global</em> costs, which measure all
-qubits at once, such as <span class="math notranslate nohighlight">\(O_G=\vert0\cdots0\rangle\langle0\cdots0\vert\)</span>,
-from <em>local</em> costs, sums of few-qubit terms such as
-<span class="math notranslate nohighlight">\(O_L=\frac1n\sum_i\vert0\rangle\langle0\vert_i\)</span>: a global cost has a
-barren plateau for any depth, including constant depth, while a local
-cost on a circuit of depth <span class="math notranslate nohighlight">\(O(\log n)\)</span> has gradients that vanish only
-polynomially in <span class="math notranslate nohighlight">\(n\)</span>. The exponential decay returns for local costs
-once the depth is linear in <span class="math notranslate nohighlight">\(n\)</span>.</p>
+<p>For a nonidentity Pauli string <span class="math notranslate nohighlight">\(\mathrm{Tr}(O_c^2)=d\)</span>. For a
+rank-one projector it is <span class="math notranslate nohighlight">\(1-1/d\)</span>. This gives scales <span class="math notranslate nohighlight">\(2^{-n}\)</span> and
+<span class="math notranslate nohighlight">\(4^{-n}\)</span> respectively.</p>
+<p>We compare a global projector
+<span class="math notranslate nohighlight">\(O_G=\vert0\cdots0\rangle\langle0\cdots0\vert\)</span> with the average
+<span class="math notranslate nohighlight">\(O_L=\frac1n\sum_i\vert0\rangle\langle0\vert_i\)</span> of local projectors.
+For <span class="math notranslate nohighlight">\(O_L\)</span>, <span class="math notranslate nohighlight">\(\mathrm{Tr}(O_c^2)=d/(4n)\)</span>. The distinction can matter
+even at small depth. Under the circuit and initialization assumptions
+of Cerezo et al. [Cerezo2021costfunction], certain local costs
+retain inverse-polynomial gradient variance at logarithmic depth
+while a global cost can exhibit exponential decay at constant depth.
+Depth alone does not establish these scalings for a given ansatz.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p><span class="math notranslate nohighlight">\(n\)</span></p></th>
@@ -1237,55 +1248,57 @@ component <span class="math notranslate nohighlight">\(\partial C/\partial\theta
 layer) for the hardware-efficient circuit of Eq. (11.3)
 with <span class="math notranslate nohighlight">\(R_y,R_z\)</span> rotations, <span class="math notranslate nohighlight">\(n\)</span> qubits and <span class="math notranslate nohighlight">\(L=n\)</span> layers, for the local
 cost <span class="math notranslate nohighlight">\(O_L\)</span> and the global cost <span class="math notranslate nohighlight">\(O_G\)</span>. From <code class="docutils literal notranslate"><span class="pre">barren.py</span></code>.</em></p>
-<p><img alt="Barren plateaus. Left the variance of Table 11.2 against the number of" src="../BookFigures/chapter11/barren.png" /></p>
+<p><img alt="Barren plateaus. Left the variance of Table 11.2 against the number of" src="../_images/barren.png" /></p>
 <p><em>Figure 11.4: Barren plateaus. Left: the variance of Table 11.2 against the number of qubits at depth <span class="math notranslate nohighlight">\(L=n\)</span>, with the lines <span class="math notranslate nohighlight">\(\propto2^{-n}\)</span> and <span class="math notranslate nohighlight">\(\propto4^{-n}\)</span> through the <span class="math notranslate nohighlight">\(n=6\)</span> points. Right: the variance against the depth at <span class="math notranslate nohighlight">\(n=6\)</span>, saturating once the circuit is random enough. From <code class="docutils literal notranslate"><span class="pre">barren.py</span></code>.</em></p>
 <p><strong>The experiment.</strong>
-Table 11.2 and Fig. 11.4 reproduce both
-statements with the circuit of Eq. (11.3) at depth <span class="math notranslate nohighlight">\(L=n\)</span>
-and uniformly random angles, 200 samples per point, the gradient
-component being that of the first rotation of the first layer. A fit
-over <span class="math notranslate nohighlight">\(n=6,\ldots,10\)</span> gives <span class="math notranslate nohighlight">\(\mathrm{Var}\propto b^{-n}\)</span> with <span class="math notranslate nohighlight">\(b=2.04\)</span>
-for the local and <span class="math notranslate nohighlight">\(b=4.10\)</span> for the global cost, the <span class="math notranslate nohighlight">\(2^{-n}\)</span> and
-<span class="math notranslate nohighlight">\(4^{-n}\)</span> of Eq. (11.27). At ten qubits the local
-gradient has a standard deviation of <span class="math notranslate nohighlight">\(0.0055\)</span> and the global one of
-<span class="math notranslate nohighlight">\(0.0007\)</span>; since a shift-rule estimate from <span class="math notranslate nohighlight">\(S\)</span> shots has a variance of
-about <span class="math notranslate nohighlight">\(1/(2S)\)</span>, resolving a typical component to ten per cent would
-take some <span class="math notranslate nohighlight">\(2\times10^{6}\)</span> shots for the local and <span class="math notranslate nohighlight">\(10^{8}\)</span> for the
-global cost, and the numbers double or quadruple with every added
-qubit.
-The right panel shows the depth dependence at <span class="math notranslate nohighlight">\(n=6\)</span>: the variance
-falls over the first few layers and then saturates, the circuit having
-become a 2-design, at the level set by the width. Two remarks on the
-experiment. Depth <span class="math notranslate nohighlight">\(L=n\)</span> is already deep enough for the saturation, and
-the circuits of the applications below, two or three qubits and two to
-four layers, are far from it; the plateau is a statement about scaling
-up. And the variance is of the gradient at <em>random</em> parameters;
-a good initialization, near the identity or from a smaller problem,
-starts the optimizer off the plateau, and whether it stays off it is
-the practical question.</p>
+For each width in Table 11.2, <code class="docutils literal notranslate"><span class="pre">barren.py</span></code>
+samples 200 sets of uniformly distributed angles at <span class="math notranslate nohighlight">\(L=n\)</span> and
+differentiates the first rotation. Fitting <span class="math notranslate nohighlight">\(\mathrm{Var}\propto b^{-n}\)</span>
+over <span class="math notranslate nohighlight">\(n=6,\ldots,10\)</span> gives <span class="math notranslate nohighlight">\(b=2.04\)</span> for the local and <span class="math notranslate nohighlight">\(b=4.10\)</span> for the
+global cost. These are empirical slopes over five widths. The first
+rotation has no random circuit before it, so the two-design argument
+does not directly apply. The saturation at <span class="math notranslate nohighlight">\(n=6\)</span> in
+Fig. 11.4 concerns one gradient component and cannot
+establish that the ensemble is a 2-design.</p>
+<p><strong>Two sources of variance.</strong>
+At ten qubits the standard deviations across initializations are
+<span class="math notranslate nohighlight">\(0.0055\)</span> and <span class="math notranslate nohighlight">\(0.0007\)</span>. Now hold the parameters fixed and take <span class="math notranslate nohighlight">\(S\)</span>
+independent measurements at each of the two shifts. If <span class="math notranslate nohighlight">\(v_\pm\)</span>
+are the single-shot variances, the shift estimate satisfies</p>
+<div class="math notranslate nohighlight">
+\[
+\mathrm{Var}_{\rm shots}(\widehat g)
+ =\frac{v_++v_-}{4S}\leq\frac{1}{8S},
+\]</div>
+<p>since both observables lie in <span class="math notranslate nohighlight">\([0,1]\)</span>. For <span class="math notranslate nohighlight">\(O_L\)</span> each bit string
+gives the fraction of zeros. Its variance includes correlations
+between qubits. For <span class="math notranslate nohighlight">\(O_G\)</span> the outcome is a bit and
+<span class="math notranslate nohighlight">\(v_\pm=p_\pm(1-p_\pm)\)</span>, where <span class="math notranslate nohighlight">\(p_\pm\)</span> are the all-zero probabilities.
+For example, if their average is <span class="math notranslate nohighlight">\(1/1024\)</span>, the variance is at most
+<span class="math notranslate nohighlight">\(1/(2048S)\)</span>. A standard error of <span class="math notranslate nohighlight">\(0.00007\)</span> then needs at most
+about <span class="math notranslate nohighlight">\(10^5\)</span> shots per shift. A shot budget depends on the
+measurement statistics as well as on the gradient scale.</p>
 <p><strong>Noise, mitigation and the trade-off.</strong></p>
-<p>Hardware noise adds a plateau of its own. Wang et al. [WangS2021]
-showed that depolarizing noise of rate <span class="math notranslate nohighlight">\(\epsilon\)</span> per gate shrinks the
-expectation values towards <span class="math notranslate nohighlight">\(\mathrm{Tr}\,O/2^n\)</span> as <span class="math notranslate nohighlight">\((1-\epsilon)^{D}\)</span>
-with <span class="math notranslate nohighlight">\(D\)</span> the number of gates, and the gradient variance as the square
-of it, which does not depend on the initialization and affects
-shallow circuits with many gates as much as deep ones. The strategies
-that help against the unitary plateau are listed in
-Table 11.3; the theme common to all of them is
-<em>structure</em>. A circuit that is not a 2-design, because it is
-shallow, because its entanglement is limited, or because it is built
-from the symmetries of the problem, has no reason to concentrate; the
-QAOA circuits of Chapter 10, whose layers are generated
-by the cost Hamiltonian, and the physics-informed circuits of
-Section <em>Physics-informed quantum neural networks</em> are examples. The price is expressivity. A
-circuit that can reach every state is a circuit that concentrates;
-Holmes et al. [Holmes2022] make the relation quantitative, the
-gradient variance being bounded by the distance of the circuit
-ensemble from a 2-design. Entanglement tells the same story: a state
-with volume-law entanglement entropy across every cut is generic and
-untrainable, a product state is trainable and classically simulable,
-and the useful regime lies between, with area-law entanglement and a
-depth that grows at most logarithmically with the system.</p>
+<p>Noise can suppress gradients [WangS2021]. For example, applying
+the global channel <span class="math notranslate nohighlight">\(\rho\mapsto(1-\epsilon)\rho+\epsilon I/d\)</span>
+after each of <span class="math notranslate nohighlight">\(D\)</span> unitary steps multiplies every gradient by
+<span class="math notranslate nohighlight">\((1-\epsilon)^D\)</span>. Local noise requires a separate analysis of
+which gates affect the observable.</p>
+<p>Trainability depends on the initialization distribution and cost
+as well as on the states the circuit can reach [Holmes2022].
+Consider independent <span class="math notranslate nohighlight">\(R_y(\theta_i)\)</span> rotations on a product of
+zero states, with each angle uniform on <span class="math notranslate nohighlight">\([0,2\pi]\)</span>. Then
+<span class="math notranslate nohighlight">\(C_G=\prod_i\cos^2(\theta_i/2)\)</span>. Since
+<span class="math notranslate nohighlight">\(\mathbb E[\sin^2\theta]=1/2\)</span> and
+<span class="math notranslate nohighlight">\(\mathbb E[\cos^4(\theta/2)]=3/8\)</span>, we obtain</p>
+<div class="math notranslate nohighlight">
+\[
+\mathrm{Var}(\partial_1 C_G)=\tfrac18(3/8)^{n-1},
+ \qquad \mathrm{Var}(\partial_1 C_L)=\frac{1}{8n^2}.
+\]</div>
+<p>The global gradient concentrates exponentially even without
+entanglement. Table 11.3 suggests ways to change
+the experiment and check whether the gradients improve.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Strategy</p></th>
@@ -1293,23 +1306,23 @@ depth that grows at most logarithmically with the system.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Local cost functions</p></td>
-<td><p>polynomial decay at logarithmic depth [Cerezo2021costfunction]</p></td>
+<tr class="row-even"><td><p>Local costs</p></td>
+<td><p>restrict which gates affect a term</p></td>
 </tr>
 <tr class="row-odd"><td><p>Problem-inspired ansatz</p></td>
-<td><p>the circuit is not a 2-design (QAOA, Hamiltonian variational)</p></td>
+<td><p>exploit symmetries of the objective</p></td>
 </tr>
-<tr class="row-even"><td><p>Shallow circuits, limited entanglement</p></td>
-<td><p>area-law states do not concentrate</p></td>
+<tr class="row-even"><td><p>Shallow circuits</p></td>
+<td><p>limit the spread of local observables</p></td>
 </tr>
 <tr class="row-odd"><td><p>Layer-wise training</p></td>
-<td><p>each stage is shallow</p></td>
+<td><p>optimize a subset of layers at a time</p></td>
 </tr>
-<tr class="row-even"><td><p>Identity or small-angle initialization</p></td>
-<td><p>starts off the plateau; may return to it</p></td>
+<tr class="row-even"><td><p>Small-angle initialization</p></td>
+<td><p>sample near a chosen starting state</p></td>
 </tr>
-<tr class="row-odd"><td><p>Natural gradient, QFI monitoring</p></td>
-<td><p>flat directions are detected before they are entered</p></td>
+<tr class="row-odd"><td><p>QFI monitoring</p></td>
+<td><p>identify directions of small state change</p></td>
 </tr>
 </tbody>
 </table>
@@ -1328,14 +1341,15 @@ parameters move little during training, the model is linear in the
 parameter change and gradient descent on the square loss becomes
 kernel regression with <span class="math notranslate nohighlight">\(\Theta\)</span>: the eigenvalues of the kernel matrix
 <span class="math notranslate nohighlight">\(\Theta(\vec{x}_i,\vec{x}_k)\)</span> set the rates at which the components of
-the target are learned, and a barren plateau is the statement that
-<span class="math notranslate nohighlight">\(\Theta\approx0\)</span> for all pairs. This closes the circle with
-Chapter 9: a variational model trained by gradient
-descent is, in the linearized regime, a kernel method with a kernel
-it does not choose, and Schuld’s observation [Schuld2021kernel]
-that a kernel machine with the fidelity kernel of the same encoding
-reaches at least the same training loss as the variational model is
-the exact version of the same statement.</p>
+the target are learned. Small model derivatives at every training
+point make <span class="math notranslate nohighlight">\(\Theta\)</span> small. The converse inference from a small loss
+gradient is unsafe. For squared error, the gradient <span class="math notranslate nohighlight">\(J^T(f-y)\)</span>
+also vanishes at an exact fit, even if <span class="math notranslate nohighlight">\(JJ^T\)</span> is large.</p>
+<p>This kernel depends on the current parameters. The fixed fidelity
+kernel of Chapter 9 instead compares encoded states.
+Its linear representation [Schuld2021kernel] requires a fixed
+encoding followed by a data-independent trainable unitary. Interleaving
+encoding and trainable gates changes that argument.</p>
 </section>
 <section id="quantum-neural-networks-at-work">
 <h2>Quantum neural networks at work<a class="headerlink" href="#quantum-neural-networks-at-work" title="Link to this heading">#</a></h2>
@@ -1346,7 +1360,8 @@ fit a function of one variable and see how the Fourier band grows
 with the depth. The target is the cubic
 <span class="math notranslate nohighlight">\(g(x)=x^3-2x^2+x/2+1\)</span> on <span class="math notranslate nohighlight">\([-2,2]\)</span>, sampled at 150 training and 100
 test points with Gaussian noise of standard deviation <span class="math notranslate nohighlight">\(0.15\)</span>, so that
-the best achievable test error is the noise floor <span class="math notranslate nohighlight">\(0.0225\)</span>. The
+the expected squared error of the true function on a fresh observation
+is <span class="math notranslate nohighlight">\(0.15^2=0.0225\)</span>. A finite test set can give a smaller value. The
 quantum models are two-qubit circuits with <span class="math notranslate nohighlight">\(L=1,2,4,6\)</span> re-uploading
 layers, the input mapped to the angle <span class="math notranslate nohighlight">\(\phi=\pi x/4\)</span> on both qubits
 and a trained scale and offset on the output; the targets are
@@ -1365,28 +1380,43 @@ parameters, trained by backpropagation. Both are trained with Adam.</p>
 <tbody>
 <tr class="row-even"><td><p>QNN, <span class="math notranslate nohighlight">\(n=2\)</span>, <span class="math notranslate nohighlight">\(L=1\)</span></p></td>
 <td><p>6</p></td>
-<td><p>7.67</p></td>
-<td><p>9.07</p></td>
+<td><p>7.6723</p></td>
+<td><p>9.0712</p></td>
 </tr>
 <tr class="row-odd"><td><p>QNN, <span class="math notranslate nohighlight">\(n=2\)</span>, <span class="math notranslate nohighlight">\(L=2\)</span></p></td>
 <td><p>10</p></td>
-<td><p>0.055</p></td>
-<td><p>0.061</p></td>
+<td><p>0.0548</p></td>
+<td><p>0.0607</p></td>
 </tr>
 <tr class="row-even"><td><p>QNN, <span class="math notranslate nohighlight">\(n=2\)</span>, <span class="math notranslate nohighlight">\(L=4\)</span></p></td>
 <td><p>18</p></td>
-<td><p>0.029</p></td>
-<td><p>0.024</p></td>
+<td><p>0.0285</p></td>
+<td><p>0.0238</p></td>
 </tr>
 <tr class="row-odd"><td><p>QNN, <span class="math notranslate nohighlight">\(n=2\)</span>, <span class="math notranslate nohighlight">\(L=6\)</span></p></td>
 <td><p>26</p></td>
-<td><p>0.026</p></td>
-<td><p>0.026</p></td>
+<td><p>0.0256</p></td>
+<td><p>0.0262</p></td>
 </tr>
 <tr class="row-even"><td><p>MLP <span class="math notranslate nohighlight">\(1\)</span>–<span class="math notranslate nohighlight">\(16\)</span>–<span class="math notranslate nohighlight">\(16\)</span>–<span class="math notranslate nohighlight">\(1\)</span></p></td>
 <td><p>321</p></td>
-<td><p>0.024</p></td>
-<td><p>0.022</p></td>
+<td><p>0.0243</p></td>
+<td><p>0.0220</p></td>
+</tr>
+<tr class="row-odd"><td><p>Cubic</p></td>
+<td><p>4</p></td>
+<td><p>0.0243</p></td>
+<td><p>0.0199</p></td>
+</tr>
+<tr class="row-even"><td><p>Fourier, <span class="math notranslate nohighlight">\(m=4\)</span></p></td>
+<td><p>9</p></td>
+<td><p>0.0240</p></td>
+<td><p>0.0204</p></td>
+</tr>
+<tr class="row-odd"><td><p>Fourier, <span class="math notranslate nohighlight">\(m=8\)</span></p></td>
+<td><p>17</p></td>
+<td><p>0.0230</p></td>
+<td><p>0.0348</p></td>
 </tr>
 </tbody>
 </table>
@@ -1394,9 +1424,10 @@ parameters, trained by backpropagation. Both are trained with Adam.</p>
 <p><em>Table 11.4: Regression of the noisy cubic: mean squared error on the
 training and the test set, in the original units, for two-qubit QNNs
 of growing depth (the parameter count includes the output scale and
-offset) and for the classical network. The noise floor is <span class="math notranslate nohighlight">\(0.0225\)</span>.
+offset), the classical network and three least-squares fits.
+The noise variance is <span class="math notranslate nohighlight">\(0.0225\)</span>.
 From <code class="docutils literal notranslate"><span class="pre">regression.py</span></code>.</em></p>
-<p><img alt="Left the training data, the target gx, the trained QNNs of Table 11.4 " src="../BookFigures/chapter11/regression.png" /></p>
+<p><img alt="Left the training data, the target gx, the trained QNNs of Table 11.4 " src="../_images/regression.png" /></p>
 <p><em>Figure 11.5: Left: the training data, the target <span class="math notranslate nohighlight">\(g(x)\)</span>, the trained QNNs of Table 11.4 and the classical network. Right: the Fourier coefficients <span class="math notranslate nohighlight">\(a\vert c_k\vert\)</span> of the trained quantum models, in the original units, against the frequency index <span class="math notranslate nohighlight">\(k\)</span> (the period of the model is the interval <span class="math notranslate nohighlight">\([-4,4]\)</span>); the single layer has no <span class="math notranslate nohighlight">\(k=1\)</span> component and fails. From <code class="docutils literal notranslate"><span class="pre">regression.py</span></code>.</em></p>
 <p>Table 11.4 and Fig. 11.5 tell the
 story of Section <em>The output as a Fourier series</em> in numbers. The single layer
@@ -1411,15 +1442,26 @@ suppress the rest, and the cubic needs no more than that. The choice
 <span class="math notranslate nohighlight">\(\phi=\pi x/4\)</span>, which makes the data cover half the period of the
 model, is essential; with <span class="math notranslate nohighlight">\(\phi=\pi x/2\)</span> the data cover the whole
 period, the model is forced to make <span class="math notranslate nohighlight">\(g(-2)\)</span> equal to <span class="math notranslate nohighlight">\(g(2)\)</span>, and the
-four-layer test error rises to above <span class="math notranslate nohighlight">\(2\)</span> (Exercise 11.3).
-Two things the table does not say should be said. The classical
-network trains in a fraction of a second, the four-layer QNN in a
-few seconds on the simulator, and every QNN gradient would cost <span class="math notranslate nohighlight">\(2P\)</span>
-circuit evaluations per training point on hardware. And the
-comparison is between a model with a bias towards smooth periodic
-functions and a universal approximator on a task that suits the
-former; the QNN wins on parameter count because the target is close
-to its function class, not because the Hilbert space is large.</p>
+four-layer test error rises to above <span class="math notranslate nohighlight">\(2\)</span> (Exercise 3).</p>
+<p><strong>What does a fair classical comparison cost?</strong>
+A cubic least-squares fit uses prior knowledge of the true function
+family. A second comparison uses only the encoding and circuit depth.
+With the same <span class="math notranslate nohighlight">\(\phi=\pi x/4\)</span>, fit</p>
+<div class="math notranslate nohighlight">
+\[
+c_0+\sum_{k=1}^m [a_k\cos(k\phi)+b_k\sin(k\phi)]
+\]</div>
+<p>by least squares on the same training points. For <span class="math notranslate nohighlight">\(m=2L\)</span> these
+functions span the two-qubit frequency band, but their coefficients
+are free to vary independently. At <span class="math notranslate nohighlight">\(m=4\)</span> the nine coefficients give
+a test error of <span class="math notranslate nohighlight">\(0.0204\)</span>. Doubling the bandwidth lowers the training
+error but raises the test error to <span class="math notranslate nohighlight">\(0.0348\)</span>. The circuit’s constraints
+can affect generalization. Repeat with several noise realizations
+before drawing conclusions about that effect. Counting parameters
+against the 321-parameter network alone misses both inexpensive
+alternatives. On hardware a direct two-shift gradient also costs two
+shifted circuits per independently shifted gate angle per input,
+each repeated for the required measurement precision.</p>
 </section>
 <section id="classification">
 <h3>Classification<a class="headerlink" href="#classification" title="Link to this heading">#</a></h3>
@@ -1430,12 +1472,14 @@ Chapter 9. Each feature is rescaled into <span class="math notranslate nohighlig
 encoded on its own qubit, and the model is a two-qubit circuit with
 <span class="math notranslate nohighlight">\(L=1\)</span> or <span class="math notranslate nohighlight">\(L=3\)</span> layers, trained for 300 Adam steps on the square loss
 of Eq. (11.9) with the labels <span class="math notranslate nohighlight">\(\pm1\)</span>; the class is the sign
-of <span class="math notranslate nohighlight">\(af+b\)</span>, and the best of three random starts is kept. The class
+of <span class="math notranslate nohighlight">\(af+b\)</span>, and the run with the lowest final training
+loss among three random starts is kept. Test labels play no part in
+this choice. The class
 <code class="docutils literal notranslate"><span class="pre">QNNClassifier</span></code> of <code class="docutils literal notranslate"><span class="pre">training.py</span></code> is a dozen lines on top
 of <code class="docutils literal notranslate"><span class="pre">QNN</span></code>:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 <span class="kn">from</span> <span class="nn">training</span> <span class="kn">import</span> <span class="n">QNNClassifier</span>
 <span class="kn">from</span> <span class="nn">datasets</span> <span class="kn">import</span> <span class="n">two_moons</span><span class="p">,</span> <span class="n">train_test_split</span><span class="p">,</span> <span class="n">Scaler</span>
 
@@ -1496,7 +1540,7 @@ four problems of Table 9.1, two qubits, <span class="math notranslate nohighligh
 <span class="math notranslate nohighlight">\(L=3\)</span> re-uploading layers (parameter counts in parentheses), against
 the RBF-kernel SVM and the angle-encoding QSVM of Chapter 9
 rerun on the same splits. From <code class="docutils literal notranslate"><span class="pre">classifier.py</span></code>.</em></p>
-<p><img alt="Decision regions of the variational classifier with L1 left and L3 rig" src="../BookFigures/chapter11/classifier.png" /></p>
+<p><img alt="Decision regions of the variational classifier with L1 left and L3 rig" src="../_images/classifier.png" /></p>
 <p><em>Figure 11.6: Decision regions of the variational classifier with <span class="math notranslate nohighlight">\(L=1\)</span> (left) and <span class="math notranslate nohighlight">\(L=3\)</span> (right) re-uploading layers on the two moons (top) and the two circles (bottom); training points as squares and triangles, test points as crosses. The single layer draws the boundary of a product of cosines; the three-layer model has the frequencies to follow the moons. From <code class="docutils literal notranslate"><span class="pre">classifier.py</span></code>.</em></p>
 <p>Table 11.5 and Fig. 11.6 should
 be read next to the kernel results of Chapter 9. The
@@ -1520,9 +1564,9 @@ anticipated.</p>
 <section id="a-qnn-as-a-scoring-function-portfolio-selection">
 <h3>A QNN as a scoring function: portfolio selection<a class="headerlink" href="#a-qnn-as-a-scoring-function-portfolio-selection" title="Link to this heading">#</a></h3>
 <p>Chapter 10 selected <span class="math notranslate nohighlight">\(K\)</span> of <span class="math notranslate nohighlight">\(n\)</span> assets by searching the
-<span class="math notranslate nohighlight">\(2^n\)</span> bit strings with QAOA. A QNN offers a different route, which
-scales linearly in the number of assets: learn a <em>score</em> for each
-asset from its features and select the <span class="math notranslate nohighlight">\(K\)</span> best. The single-qubit
+<span class="math notranslate nohighlight">\(2^n\)</span> bit strings with QAOA. A QNN can instead learn a <em>score</em> for
+each asset and select the <span class="math notranslate nohighlight">\(K\)</span> highest scores. At fixed circuit depth
+one forward pass takes <span class="math notranslate nohighlight">\(n\)</span> single-qubit circuit settings. The single-qubit
 circuit of Pérez-Salinas et al. [PerezSalinas2020] is enough.
 With the feature vector <span class="math notranslate nohighlight">\(\vec{\varphi}_i=(\mu_i,\sigma_i,1)\)</span> of asset
 <span class="math notranslate nohighlight">\(i\)</span>, the standardized expected return, the standardized volatility
@@ -1536,7 +1580,7 @@ s_i=\langle\psi_i\vert Z\vert\psi_i\rangle\in[-1,1] ,\tag{11.29}
 \]</div>
 <p>a re-uploading circuit in which the encoding angles are themselves
 trainable linear functions of the features. The scores are turned
-into selection probabilities by a sigmoid with a common threshold
+into fractional holdings by a sigmoid with a common threshold
 <span class="math notranslate nohighlight">\(\tau\)</span> fixed by the budget,</p>
 <div class="math notranslate nohighlight">
 \[
@@ -1548,11 +1592,18 @@ Eq. (10.25) evaluated at the soft selection,</p>
 \[
 \mathcal{L}(\vec{w})=-\vec{\mu}\cdot\vec{p}+\lambda\,\vec{p}^{\,T}\matr{\Sigma}\,\vec{p}+A\Bigl(\sum_ip_i-K\Bigr)^2 .\tag{11.31}
 \]</div>
-<p>The gradient is exact: the shift rule gives <span class="math notranslate nohighlight">\(\partial s_i/\partial(\vec{w}^y_l\cdot\vec{\varphi}_i)\)</span>
-and the chain rule multiplies it by <span class="math notranslate nohighlight">\(\vec{\varphi}_i\)</span>, the implicit
-function theorem differentiates the threshold through the constraint
-in Eq. (11.30), and Eq. (11.31) is a
-quadratic form. Trained with Adam and <span class="math notranslate nohighlight">\(L=3\)</span> (18 weights, sharpness
+<p>The budget constraint makes the penalty identically zero up to the
+numerical tolerance of the threshold solve. The quadratic cost at a
+fractional vector differs from the expected cost of random binary
+portfolios. For example, a binary holding with mean <span class="math notranslate nohighlight">\(p_i\)</span> has second
+moment <span class="math notranslate nohighlight">\(p_i\)</span> instead of <span class="math notranslate nohighlight">\(p_i^2\)</span>.</p>
+<p>The shift rule differentiates the rotation angles and the chain rule
+supplies the feature factors. Differentiating the budget constraint
+gives <span class="math notranslate nohighlight">\(\partial\tau/\partial s_j=d_j/\sum_i d_i\)</span> with
+<span class="math notranslate nohighlight">\(d_j=\alpha p_j(1-p_j)\)</span>. The code forms the full Jacobian of the
+holdings. This and the dense covariance matrix require quadratic
+classical storage and work per step in the number of assets.
+Trained with Adam and <span class="math notranslate nohighlight">\(L=3\)</span> (18 weights, sharpness
 <span class="math notranslate nohighlight">\(\alpha=5\)</span>) on the two problems of Section <em>An application: selecting a portfolio</em>,
 <code class="docutils literal notranslate"><span class="pre">portfolio_qnn.py</span></code> scores the synthetic assets
 <span class="math notranslate nohighlight">\((-0.89,-0.79,-0.86,-0.62)\)</span> and selects B and D, and scores the
@@ -1560,18 +1611,20 @@ stocks <span class="math notranslate nohighlight">\((-0.25,+1.00,-1.00,+0.12)\)<
 cases the portfolio that Table 10.4 found to be the
 best. The soft cost at the end of training, <span class="math notranslate nohighlight">\(-0.091\)</span> and <span class="math notranslate nohighlight">\(-0.0004\)</span>,
 lies below the cost of the best hard portfolio, <span class="math notranslate nohighlight">\(-0.060\)</span> and
-<span class="math notranslate nohighlight">\(+0.0034\)</span>: the relaxation is not tight, a selection probability of
-<span class="math notranslate nohighlight">\(0.5\)</span> buys half an asset, and the hard portfolio is recovered by
-ranking. For four assets this is a sledgehammer; for a thousand, where
-QAOA would need a thousand qubits, it is a model with 18 parameters
-and a thousand single-qubit circuits.</p>
+<span class="math notranslate nohighlight">\(+0.0034\)</span>: the relaxation is not tight. Ranking restores a
+binary decision, with no general guarantee of optimality. The final
+<span class="math notranslate nohighlight">\(R_z\)</span> commutes with the measured <span class="math notranslate nohighlight">\(Z\)</span>, so its three weights have zero
+derivative. The circuit stores 18 weights but at most 15 affect
+the score. A classical implementation can also propagate a single
+two-component state per asset at the same linear scoring cost.</p>
 </section>
 </section>
 <section id="physics-informed-quantum-neural-networks">
 <h2>Physics-informed quantum neural networks<a class="headerlink" href="#physics-informed-quantum-neural-networks" title="Link to this heading">#</a></h2>
 <section id="from-data-to-equations">
 <h3>From data to equations<a class="headerlink" href="#from-data-to-equations" title="Link to this heading">#</a></h3>
-<p>Everything so far fitted a model to pairs <span class="math notranslate nohighlight">\((\vec{x}_i,y_i)\)</span>. A
+<p>The regression and classification examples fitted models to
+pairs <span class="math notranslate nohighlight">\((\vec{x}_i,y_i)\)</span>. A
 <em>physics-informed neural network</em> (PINN) [Raissi2019] fits
 a model to an equation; the classical method is developed in the
 chapter on neural networks for differential equations of the
@@ -1748,7 +1801,7 @@ builds the derivative functionals from Eq. (11.14);
 and a residual loss is a few lines. For the Poisson problem below:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 <span class="kn">from</span> <span class="nn">qnn</span> <span class="kn">import</span> <span class="n">QNN</span>
 <span class="kn">from</span> <span class="nn">qpinn</span> <span class="kn">import</span> <span class="n">QPINN</span><span class="p">,</span> <span class="n">residual_loss</span><span class="p">,</span> <span class="n">train</span>
 
@@ -1834,7 +1887,7 @@ Eq. (11.38): number of parameters, BFGS iterations,
 final residual loss, <span class="math notranslate nohighlight">\(L^2\)</span> and maximum error of <span class="math notranslate nohighlight">\(\hat u_\theta\)</span> against
 <span class="math notranslate nohighlight">\(\sin\pi x\)</span> on 201 points, and circuit evaluations per gradient. From
 <code class="docutils literal notranslate"><span class="pre">poisson.py</span></code>.</em></p>
-<p><img alt="The Poisson problem Eq. 11.38. Left the exact solution, the strong-for" src="../BookFigures/chapter11/poisson.png" /></p>
+<p><img alt="The Poisson problem Eq. 11.38. Left the exact solution, the strong-for" src="../_images/poisson.png" /></p>
 <p><em>Figure 11.7: The Poisson problem Eq. (11.38). Left: the exact solution, the strong-form Q-PINNs with <span class="math notranslate nohighlight">\(L=1,2,3\)</span> and the Ritz Q-PINN with <span class="math notranslate nohighlight">\(L=2\)</span>; the red ticks are the collocation points. Middle: the pointwise error. Right: the loss against the BFGS iteration, for the Ritz form the distance of the energy from its exact value <span class="math notranslate nohighlight">\(-\pi^2/4\)</span>. From <code class="docutils literal notranslate"><span class="pre">poisson.py</span></code>.</em></p>
 <p>The table has three different outcomes, and each has a reason. The
 single layer cannot represent the solution, whatever the optimizer
@@ -1850,7 +1903,7 @@ contain that of <span class="math notranslate nohighlight">\(L=2\)</span>, as Se
 contains <span class="math notranslate nohighlight">\(\sin\pi x\)</span> only approximately, and the residual landscape
 is rougher: all three starts end in local minima with losses between
 <span class="math notranslate nohighlight">\(0.4\)</span> and <span class="math notranslate nohighlight">\(1.4\)</span> and errors of a few per cent, and more iterations or
-Adam instead of BFGS (Exercise 11.7) do not change this. The
+Adam instead of BFGS (Exercise 7) do not change this. The
 general lesson, that depth is not a free parameter and that a Q-PINN
 must be sized to the spectrum of its solution, is worth more than the
 particular numbers. The residual loss, finally, is a hard loss: it
@@ -1935,7 +1988,7 @@ loss of <span class="math notranslate nohighlight">\(8\)</span> and a maximum er
 figure miss the exact ones by that much. A Q-PINN is a Galerkin method
 with a peculiar, curved trial space, and the first question to ask of
 it is whether the solution is in the space.</p>
-<p><img alt="Left the harmonic oscillator u4u0, u00, u01, exact and Q-PINN. Middle " src="../BookFigures/chapter11/timedependent.png" /></p>
+<p><img alt="Left the harmonic oscillator u4u0, u00, u01, exact and Q-PINN. Middle " src="../_images/timedependent.png" /></p>
 <p><em>Figure 11.8: Left: the harmonic oscillator <span class="math notranslate nohighlight">\(u''+4u=0\)</span>, <span class="math notranslate nohighlight">\(u(0)=0\)</span>, <span class="math notranslate nohighlight">\(u'(0)=1\)</span>, exact and Q-PINN. Middle: the wave equation Eq. (11.40) at four times, exact (solid), the single-layer Q-PINN (dashed, on top of the exact curves) and the two-layer Q-PINN (dotted). Right: the residual losses against the BFGS iteration. From <code class="docutils literal notranslate"><span class="pre">timedependent.py</span></code>.</em></p>
 </section>
 <section id="what-the-method-can-and-cannot-do">
@@ -1944,7 +1997,7 @@ it is whether the solution is in the space.</p>
 The reader will have noticed that the heat equation
 <span class="math notranslate nohighlight">\(\partial_tu=\kappa\partial_{xx}u\)</span>, the standard example of the
 Q-PINN literature, is not among the examples. It is left as
-Exercise 11.9, with a warning. Its solution
+Exercise 9, with a warning. Its solution
 <span class="math notranslate nohighlight">\(e^{-\kappa\pi^2t}\sin\pi x\)</span> is a mode in <span class="math notranslate nohighlight">\(x\)</span> but an exponential in
 <span class="math notranslate nohighlight">\(t\)</span>, and an exponential is not in the Fourier band of any small
 circuit: with one qubit for <span class="math notranslate nohighlight">\(t\)</span> and <span class="math notranslate nohighlight">\(L\)</span> layers the model is a
@@ -2072,23 +2125,19 @@ evaluations; the same rules give the quantum Fisher information, the
 metric of the state manifold, from which the natural gradient,
 imaginary-time evolution and stochastic reconfiguration follow as one
 equation, and which detects the redundant parameters of a circuit.
-The obstacle to scaling the model up is the barren plateau, the
-concentration of measure of random circuits, which we reproduced
-numerically with its <span class="math notranslate nohighlight">\(2^{-n}\)</span> and <span class="math notranslate nohighlight">\(4^{-n}\)</span> laws for local and global
-costs, and against which the only known defense is structure.</p>
-<p>Where does this leave the question of the book? On the problems of
-this chapter the quantum models matched the classical ones with fewer
-parameters when the target was close to their function class, and lost
-to them when it was not, at a cost in circuit evaluations that no
-parameter count makes up for. The regime in which a QNN could do
-something a classical network cannot is the one where the data or the
-equation are themselves quantum, where the state space of the circuit
-is the natural representation and the read-out bottleneck does not
-apply, and the variational eigensolver of Fig. 11.3 is
-the prototype of that regime. The next chapter turns to generative
-models, where the circuit’s output is not an expectation value but the
-distribution it samples from, and where the quantum state has room to
-be more than a function approximator.</p>
+At random initializations the gradient variance fell rapidly with
+width in our experiment. The rate differed between local and global
+costs. The product-state calculation of Section <em>Barren plateaus</em>
+shows why restricting entanglement alone need not solve this problem.</p>
+<p>Our regression experiment illustrates the importance of choosing
+a baseline. A circuit with 18 parameters achieved an error close to
+that of a classical network with 321, but a cubic polynomial and a
+nine-coefficient Fourier fit each gave a smaller test error on this
+split. To assess the cost of training on hardware we must include the
+shifted circuits and measurement repetitions. When the input itself
+is quantum, the comparison must also specify what the classical
+learner can measure. Chapter 12 turns to this question
+for generative models and thermal states.</p>
 </section>
 <section id="exercises">
 <h2>Exercises<a class="headerlink" href="#exercises" title="Link to this heading">#</a></h2>
@@ -2177,7 +2226,7 @@ and <code class="docutils literal notranslate"><span class="pre">bookplot.py</sp
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">training.py</span></code></strong> <code class="docutils literal notranslate"><span class="pre">QNNRegressor</span></code> and <code class="docutils literal notranslate"><span class="pre">QNNClassifier</span></code>: Adam training on the square loss with the output scale and offset.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">qfi.py</span></code></strong> <code class="docutils literal notranslate"><span class="pre">qfi_matrix</span></code> (Eq. (11.18)), <code class="docutils literal notranslate"><span class="pre">qfi_overlap</span></code> (Eq. (11.21)), the natural gradient and the transverse-field Ising ground state: Table 11.1, Fig. 11.3. 11 s.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">barren.py</span></code></strong> Gradient variances of random circuits for the local and the global cost: Table 11.2, Fig. 11.4. 65 s.</p></li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">regression.py</span></code></strong> The noisy cubic against the classical network: Table 11.4, Fig. 11.5. 17 s.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">regression.py</span></code></strong> The noisy cubic with circuit, neural network, cubic and Fourier fits in Table 11.4, Fig. 11.5. 17 s.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">classifier.py</span></code></strong> The four two-class problems: Table 11.5, Fig. 11.6. 17 s.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">portfolio_qnn.py</span></code></strong> The single-qubit scoring circuit Eq. (11.29) on the two portfolio problems of Chapter 10. 5 s.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">qpinn.py</span></code></strong> <code class="docutils literal notranslate"><span class="pre">Functional</span></code>, <code class="docutils literal notranslate"><span class="pre">QPINN</span></code> (general and per-gate derivative functionals), <code class="docutils literal notranslate"><span class="pre">residual_loss</span></code>, <code class="docutils literal notranslate"><span class="pre">ritz_loss</span></code>, <code class="docutils literal notranslate"><span class="pre">train</span></code>; Table 11.6. 1 s.</p></li>
@@ -2190,7 +2239,7 @@ and <code class="docutils literal notranslate"><span class="pre">bookplot.py</sp
 <p>Each cell below runs one of the programs listed above as a script and shows the figures it writes to <code class="docutils literal notranslate"><span class="pre">BookFigures/</span></code>.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter11/qnn.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2201,24 +2250,22 @@ and <code class="docutils literal notranslate"><span class="pre">bookplot.py</sp
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>parameter shift vs finite differences: max |diff| = 3.4e-10
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>parameter shift vs finite differences: max |diff| = 2.5e-10
 n=2, L=1: degree G = 2, |c_k| = 0.466, 0.000, 0.250
 n=2, L=2: degree G = 4, |c_k| = 0.073, 0.150, 0.127, 0.149, 0.062
 n=2, L=3: degree G = 6, |c_k| = 0.330, 0.121, 0.013, 0.087, 0.060, 0.028, 0.003
 d^1f/dx^1 at x=0.37: general shift rule 2.79609411, finite difference 2.79609343
-d^2f/dx^2 at x=0.37: general shift rule 5.91647709, finite difference 5.91647714
+d^2f/dx^2 at x=0.37: general shift rule 5.91647709, finite difference 5.91647719
 state derivative d|psi&gt;/d theta = |psi(theta + pi e_mu)&gt;/2 verified
+figure fourier written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure fourier written
-</pre></div>
-</div>
-<img alt="../_images/9619f23c5e6ed4bec85b5fd62f8e849b694f30e1af36e8c4366dabc6ef612451.png" src="../_images/9619f23c5e6ed4bec85b5fd62f8e849b694f30e1af36e8c4366dabc6ef612451.png" />
+<img alt="../_images/58df44e67375b0152d9966bd9a12da473927ab50d15bffa6092aeedc42123277.png" src="../_images/58df44e67375b0152d9966bd9a12da473927ab50d15bffa6092aeedc42123277.png" />
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter11/training.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2236,7 +2283,7 @@ state derivative d|psi&gt;/d theta = |psi(theta + pi e_mu)&gt;/2 verified
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter11/qfi.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2251,36 +2298,26 @@ state derivative d|psi&gt;/d theta = |psi(theta + pi e_mu)&gt;/2 verified
 
 Table 11-qfirank: the QFI matrix of two-qubit circuits, averaged over 8 inputs
                                      circuit    P  rank F   zero output gradients   |F_exact - F_shift|
-                            Y rotations, L=1    2       2                       0               2.2e-16
-                            Y rotations, L=2    4       4                       0               3.3e-16
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>                          Y+Z rotations, L=2    8       8                       2               2.2e-16
+                            Y rotations, L=1    2       2                       0               1.5e-17
+                            Y rotations, L=2    4       4                       0               2.2e-16
+                          Y+Z rotations, L=2    8       8                       2               3.3e-16
      Y rotations, L=2, no re-upload, no CNOT    4       2                       2               2.2e-16
                  Y+Z rotations, L=2, no CNOT    8       8                       5               3.3e-16
 
 transverse-field Ising chain, n=4, h=1.0: E_0 = -4.758770; ansatz with 12 parameters
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>        gd (eta=0.2): E - E_0 = 1.6880 -&gt; 2.68e-03 after 100 steps  (1.2 s)
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>      adam (eta=0.1): E - E_0 = 1.6880 -&gt; 3.25e-04 after 100 steps  (1.1 s)
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>   natural (eta=0.2): E - E_0 = 1.6880 -&gt; 1.00e-07 after 100 steps  (1.4 s)
+        gd (eta=0.2): E - E_0 = 1.6880 -&gt; 2.68e-03 after 100 steps  (0.8 s)
+      adam (eta=0.1): E - E_0 = 1.6880 -&gt; 3.25e-04 after 100 steps  (0.8 s)
+   natural (eta=0.2): E - E_0 = 1.6880 -&gt; 1.00e-07 after 100 steps  (0.9 s)
   eigenvalues of F at the start: min 0.002, max 2.918
+figure natgrad written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure natgrad written
-</pre></div>
-</div>
-<img alt="../_images/45dbd0b769cfb7d573e00b26788e05e90a1b56f78e3b8b1ffda2c691577fd9c7.png" src="../_images/45dbd0b769cfb7d573e00b26788e05e90a1b56f78e3b8b1ffda2c691577fd9c7.png" />
+<img alt="../_images/42fbe0d7e8d7678d4ef895ed5a8b2b20bc96480dc6ee102c907371da7300d639.png" src="../_images/42fbe0d7e8d7678d4ef895ed5a8b2b20bc96480dc6ee102c907371da7300d639.png" />
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter11/barren.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2294,69 +2331,35 @@ transverse-field Ising chain, n=4, h=1.0: E_0 = -4.758770; ansatz with 12 parame
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Table 11-barren: Var[dC/dtheta_1] over 200 random parameter sets, depth L = n
   n       local O_L      global O_G      2^-n      4^-n
   2        2.44e-02        3.24e-02   2.5e-01   6.2e-02
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  3        9.22e-03        8.66e-03   1.2e-01   1.6e-02
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  4        2.80e-03        1.92e-03   6.2e-02   3.9e-03
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  5        1.20e-03        3.47e-04   3.1e-02   9.8e-04
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  6        5.02e-04        1.28e-04   1.6e-02   2.4e-04
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  7        2.62e-04        3.38e-05   7.8e-03   6.1e-05
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  8        1.11e-04        6.92e-06   3.9e-03   1.5e-05
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  9        5.61e-05        1.84e-06   2.0e-03   3.8e-06
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span> 10        3.04e-05        4.73e-07   9.8e-04   9.5e-07
+  3        9.22e-03        8.66e-03   1.2e-01   1.6e-02
+  4        2.80e-03        1.92e-03   6.2e-02   3.9e-03
+  5        1.20e-03        3.47e-04   3.1e-02   9.8e-04
+  6        5.02e-04        1.28e-04   1.6e-02   2.4e-04
+  7        2.62e-04        3.38e-05   7.8e-03   6.1e-05
+  8        1.11e-04        6.92e-06   3.9e-03   1.5e-05
+  9        5.61e-05        1.84e-06   2.0e-03   3.8e-06
+ 10        3.04e-05        4.73e-07   9.8e-04   9.5e-07
   local: Var ~ b^(-n) with b = 2.04 (fit over n = 6..10)
   global: Var ~ b^(-n) with b = 4.10 (fit over n = 6..10)
 
 variance against depth at n = 6 qubits
+  L =  1: local 7.30e-03  global 1.02e-03
+  L =  2: local 3.10e-03  global 4.69e-04
+  L =  3: local 1.99e-03  global 2.66e-04
+  L =  4: local 9.30e-04  global 1.33e-04
+  L =  6: local 5.02e-04  global 1.28e-04
+  L =  8: local 4.04e-04  global 1.61e-04
+  L = 12: local 3.57e-04  global 1.17e-04
+  L = 16: local 2.97e-04  global 1.37e-04
+figure barren written (20 s)
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  L =  1: local 7.30e-03  global 1.02e-03
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  L =  2: local 3.10e-03  global 4.69e-04
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  L =  3: local 1.99e-03  global 2.66e-04
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  L =  4: local 9.30e-04  global 1.33e-04
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  L =  6: local 5.02e-04  global 1.28e-04
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  L =  8: local 4.04e-04  global 1.61e-04
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  L = 12: local 3.57e-04  global 1.17e-04
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  L = 16: local 2.97e-04  global 1.37e-04
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure barren written (26 s)
-</pre></div>
-</div>
-<img alt="../_images/2f69c9d76cc7d5b1b15f93135d6e0e4f8f1805623efc80d830878b3b2703040c.png" src="../_images/2f69c9d76cc7d5b1b15f93135d6e0e4f8f1805623efc80d830878b3b2703040c.png" />
+<img alt="../_images/322afbd396faad5372b039e0ad1754c2f339036af24e0ebb939597256b417958.png" src="../_images/322afbd396faad5372b039e0ad1754c2f339036af24e0ebb939597256b417958.png" />
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter11/regression.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2369,33 +2372,24 @@ variance against depth at n = 6 qubits
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Table 11-regression: mean squared error on the test set (original units)
                  model  parameters   train MSE   test MSE    time
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>         QNN, n=2, L=1           6      7.6723     9.0712    0.2s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>         QNN, n=2, L=2          10      0.0548     0.0607    0.5s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>         QNN, n=2, L=4          18      0.0285     0.0238    1.4s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>         QNN, n=2, L=6          26      0.0256     0.0262    2.3s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>         MLP 1-16-16-1         321      0.0242     0.0219    0.2s
+                 Cubic           4      0.0243     0.0199    0.0s
+      Fourier degree 4           9      0.0240     0.0204    0.0s
+      Fourier degree 8          17      0.0230     0.0348    0.0s
+         QNN, n=2, L=1           6      7.6723     9.0712    0.2s
+         QNN, n=2, L=2          10      0.0548     0.0607    0.4s
+         QNN, n=2, L=4          18      0.0285     0.0238    1.0s
+         QNN, n=2, L=6          26      0.0256     0.0262    1.9s
+         MLP 1-16-16-1         321      0.0243     0.0220    0.2s
            noise floor                             0.0225
+figure regression written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure regression written
-</pre></div>
-</div>
-<img alt="../_images/9dd83fd30ecb80f4b5b23503b2bd7e7b781ff7f293240ecdc5a8c0bab22edbc2.png" src="../_images/9dd83fd30ecb80f4b5b23503b2bd7e7b781ff7f293240ecdc5a8c0bab22edbc2.png" />
+<img alt="../_images/bada6d18917d90940f3d5cd05481ba40c788673f8eea804cb1de78b47513dd22.png" src="../_images/bada6d18917d90940f3d5cd05481ba40c788673f8eea804cb1de78b47513dd22.png" />
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter11/classifier.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2408,30 +2402,20 @@ variance against depth at n = 6 qubits
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Table 11-classifier: training / test accuracy, 70/30 split, 300 Adam steps
 data set                         RBF SVM  angle QSVM   QNN L=1 (6)  QNN L=3 (14)
+two moons                     0.96/0.97    0.89/0.77      0.87/0.80      0.96/0.97  
+two circles                   1.00/1.00    1.00/1.00      1.00/1.00      1.00/1.00  
+XOR                           1.00/1.00    1.00/1.00      1.00/1.00      1.00/1.00  
+Iris (versicolor/virginica)   0.97/0.90    0.96/0.90      0.94/0.93      0.99/0.90  
+(6 s)
+figure classifier written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>two moons                     0.96/0.97    0.89/0.77      0.87/0.80      0.96/0.97  
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>two circles                   1.00/1.00    1.00/1.00      1.00/1.00      1.00/1.00  
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>XOR                           1.00/1.00    1.00/1.00      1.00/1.00      1.00/1.00  
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Iris (versicolor/virginica)   0.97/0.90    0.96/0.90      0.94/0.93      0.99/0.90  
-(7 s)
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure classifier written
-</pre></div>
-</div>
-<img alt="../_images/b37b5cd4aac72bd0a7c18e0a95f893c658aa73a008efb81b048f1b483ecf3925.png" src="../_images/b37b5cd4aac72bd0a7c18e0a95f893c658aa73a008efb81b048f1b483ecf3925.png" />
+<img alt="../_images/1075e2e7b101a5988e86941c85790d124e0344168a8e67a25ec13f93e296e57e.png" src="../_images/1075e2e7b101a5988e86941c85790d124e0344168a8e67a25ec13f93e296e57e.png" />
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter11/portfolio_qnn.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2449,23 +2433,22 @@ data set                         RBF SVM  angle QSVM   QNN L=1 (6)  QNN L=3 (14)
        C    0.080    0.245   -0.858   0.419  
        D    0.150    0.300   -0.621   0.703  &lt;- selected
   soft cost after training -0.09117; hard portfolio B+D with cost -0.06000; best feasible portfolio B+D with cost -0.06000
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>S&amp;P data: lambda = 2.0, A = 0.3, K = 2, 18 weights, best of 4 starts
+
+S&amp;P data: lambda = 2.0, A = 0.3, K = 2, 18 weights, best of 4 starts
    asset       mu    sigma    score       p
     AAPL    0.309    0.308   -0.254   0.281  
     MSFT    0.246    0.244   +1.000   0.995  &lt;- selected
     AMZN    0.263    0.307   -1.000   0.009  
     GOOG    0.307    0.292   +0.118   0.715  &lt;- selected
   soft cost after training -0.00041; hard portfolio MSFT+GOOG with cost +0.00337; best feasible portfolio MSFT+GOOG with cost +0.00337
-(1.8 s)
+(2.0 s)
 </pre></div>
 </div>
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter11/qpinn.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2485,14 +2468,14 @@ data set                         RBF SVM  angle QSVM   QNN L=1 (6)  QNN L=3 (14)
         n=3, L=2 (G=6)         du/dx       3.804347       3.804347       3.804346     12 (general)    12 (gates)
         n=3, L=2 (G=6)       d2u/dx2     -29.664718     -29.664718     -29.664716     13 (general)   138 (gates)
 two-variable derivatives (x on two qubits, t on one) verified
-gradient of the residual loss: max |shift rule - finite difference| = 2.3e-07
+gradient of the residual loss: max |shift rule - finite difference| = 2.9e-07
 </pre></div>
 </div>
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter11/poisson.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2506,27 +2489,19 @@ gradient of the residual loss: max |shift rule - finite difference| = 2.3e-07
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Table 11-poisson: strong-form Q-PINN, 2 qubits, 20 collocation points, BFGS (best of 3 starts)
 layers  params  iterations  final loss   L2 error  max error  evaluations/gradient    time
      1       4           4     1.6e+02    1.6e-01    2.5e-01                   800    0.0s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>     2       8          63     7.6e-17    8.8e-10    1.2e-09                  2880    0.7s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>     3      12         107     3.7e-01    1.2e-02    1.8e-02                  6240    2.8s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Ritz form, L=2: energy -2.46752 (exact -2.46740; midpoint rule on the exact solution -2.46740), L2 error 3.3e-03, 50 iterations (0.2 s)
+     2       8          63     7.6e-17    8.8e-10    1.2e-09                  2880    0.5s
+     3      12         108     3.7e-01    1.2e-02    1.8e-02                  6240    2.3s
+Ritz form, L=2: energy -2.46752 (exact -2.46740; midpoint rule on the exact solution -2.46740), L2 error 3.3e-03, 50 iterations (0.2 s)
 single layer, random parameters: |c_k| for k = 0..2: [0.4999 0.     0.25  ]
+figure poisson written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure poisson written
-</pre></div>
-</div>
-<img alt="../_images/4a422ab70da8dd0f2d092deda2637a52b7e3350dca2bf48b4665b0596c1c9421.png" src="../_images/4a422ab70da8dd0f2d092deda2637a52b7e3350dca2bf48b4665b0596c1c9421.png" />
+<img alt="../_images/1e23619bbed8604d50a5e09a02513cd5debf5ebae053ff60b776a0807a637b15.png" src="../_images/1e23619bbed8604d50a5e09a02513cd5debf5ebae053ff60b776a0807a637b15.png" />
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter11/timedependent.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2537,20 +2512,14 @@ single layer, random parameters: |c_k| for k = 0..2: [0.4999 0.     0.25  ]
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>harmonic oscillator, omega = 2.0, 2 qubits, L = 2: final loss 4.5e-07 after 102 BFGS iterations, L2 error 4.6e-06, max error 8.4e-06, u_hat(0) = 0.0e+00, u_hat&#39;(0) = 1.000000 (1.5 s)
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>harmonic oscillator, omega = 2.0, 2 qubits, L = 2: final loss 4.5e-07 after 104 BFGS iterations, L2 error 4.6e-06, max error 8.4e-06, u_hat(0) = 0.0e+00, u_hat&#39;(0) = 1.000000 (1.1 s)
+wave equation, 2 qubits, L = 1 (4 parameters, 64 collocation points): final loss 1.4e-23 after 14 iterations, L2 error 8.7e-14, max error 2.4e-13 on a 41 x 41 grid (1.0 s)
+wave equation, 2 qubits, L = 2 (8 parameters, 64 collocation points): final loss 8.1e+00 after 62 iterations, L2 error 1.3e-01, max error 4.0e-01 on a 41 x 41 grid (9.4 s)
+single layer, two qubits: f = cos(phi_0 + theta_0) cos(phi_1 + theta_1), max deviation 6.7e-16
+figure timedependent written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>wave equation, 2 qubits, L = 1 (4 parameters, 64 collocation points): final loss 1.4e-23 after 14 iterations, L2 error 8.7e-14, max error 2.4e-13 on a 41 x 41 grid (1.3 s)
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>wave equation, 2 qubits, L = 2 (8 parameters, 64 collocation points): final loss 8.1e+00 after 65 iterations, L2 error 1.3e-01, max error 4.0e-01 on a 41 x 41 grid (10.1 s)
-single layer, two qubits: f = cos(phi_0 + theta_0) cos(phi_1 + theta_1), max deviation 5.0e-16
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure timedependent written
-</pre></div>
-</div>
-<img alt="../_images/57137e61c1c9e1b251e9bbe02ea2207c48f650f3d32ab8c190f590a134a27084.png" src="../_images/57137e61c1c9e1b251e9bbe02ea2207c48f650f3d32ab8c190f590a134a27084.png" />
+<img alt="../_images/5628a7fbe47b430299e1b5ee81bd1be427195e69d150651c2d1ebb4c53a19650.png" src="../_images/5628a7fbe47b430299e1b5ee81bd1be427195e69d150651c2d1ebb4c53a19650.png" />
 </div>
 </div>
 </section>

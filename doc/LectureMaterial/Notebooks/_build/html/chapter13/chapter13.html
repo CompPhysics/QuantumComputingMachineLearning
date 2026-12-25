@@ -186,7 +186,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../chapter4/chapter4.html">Chapter 4: Hamiltonian Simulation and Time Evolution</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../chapter5/chapter5.html">Chapter 5: Quantum Fourier Transform and Phase Estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../chapter6/chapter6.html">Chapter 6: Variational Quantum Algorithms for Many-Body Systems</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../chapter7/chapter7.html">Chapter 7: Advanced Eigenstate Algorithms: The Rodeo Algorithm and Filtering</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../chapter7/chapter7.html">Chapter 7: Eigenstate Preparation: Nucleation and the Rodeo Algorithm</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/pairing_comparison.html">Six estimates of the pairing ground energy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/lipkin_comparison.html">Six estimates of the Lipkin ground energy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/heisenberg_comparison.html">Six ways to measure the energy of a four-site Heisenberg ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/hubbard_comparison.html">Six ways to measure the energy of a four-site Hubbard ring</a></li>
+</ul>
+</details></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Part II: Quantum machine learning</span></p>
 <ul class="current nav bd-sidenav">
@@ -404,8 +410,15 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scope-of-this-chapter">Scope of this chapter</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-does-feedback-buy-us">What does feedback buy us?</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-control-experiment">The control experiment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#planning-and-learning-action-values">Planning and learning action values</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-qubit-as-a-stochastic-policy">A qubit as a stochastic policy</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-comparison-with-the-same-episode-budget">A comparison with the same episode budget</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-the-record-is-incomplete">When the record is incomplete</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercises">Exercises</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#programs-for-this-chapter">Programs for this chapter</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-the-programs-of-this-chapter">Running the programs of this chapter</a></li>
 </ul>
             </nav>
         </div>
@@ -419,7 +432,7 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="chapter-13-reinforcement-learning-and-quantum-reinforcement-learning">
 <h1>Chapter 13: Reinforcement Learning and Quantum Reinforcement Learning<a class="headerlink" href="#chapter-13-reinforcement-learning-and-quantum-reinforcement-learning" title="Link to this heading">#</a></h1>
-<p><em>This chapter is a placeholder. Reinforcement learning, the third kind of learning of Chapter 8, in which an agent acts in an environment and learns a policy from rewards, has quantum versions in which the policy or the value function is a parametrized circuit, the environment is a quantum system to be controlled, or both. A later edition will develop them here, with the same discipline as the preceding chapters: the classical algorithm derived first, the quantum element added, and both run on the same problems. The present text states the scope and the intended structure.</em></p>
+<p><em>Can feedback improve the probability of preparing a target state? An actuator applies six imperfect pulses to a qubit. We derive finite-horizon Bellman equations, learn action values from terminal measurements and train a one-qubit policy with a shared angle. An exact classical solution and a matched trigonometric policy separate the value of the pulse record from the cost of sampling a circuit. We then ask what changes when part of that record is hidden.</em></p>
 <!-- Macro definitions for MathJax, mirroring bookfys5419.tex -->
 <div class="math notranslate nohighlight">
 \[
@@ -452,7 +465,7 @@ document.write(`
 \]</div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Put every BookPrograms/chapter*/ and BookPrograms/common/ on sys.path</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Put every BookPrograms/chapter*/ and BookPrograms/common/ on sys.path</span>
 <span class="kn">import</span> <span class="nn">sys</span><span class="o">,</span> <span class="nn">pathlib</span>
 <span class="n">root</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="o">.</span><span class="n">cwd</span><span class="p">()</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
 <span class="k">while</span> <span class="ow">not</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="ow">and</span> <span class="n">root</span><span class="o">.</span><span class="n">parent</span> <span class="o">!=</span> <span class="n">root</span><span class="p">:</span>
@@ -463,68 +476,423 @@ document.write(`
 </div>
 </div>
 </div>
-<section id="scope-of-this-chapter">
-<h2>Scope of this chapter<a class="headerlink" href="#scope-of-this-chapter" title="Link to this heading">#</a></h2>
-<p>This chapter is a placeholder for material to be written. It is kept
-in the book so that the structure announced in
-Section <em>The plan of Part II</em> is visible, and so that the labels and the
-program folder (<a class="reference external" href="https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/BookPrograms/chapter13"><code class="docutils literal notranslate"><span class="pre">LectureMaterial/BookPrograms/chapter13/</span></code></a>) are reserved.</p>
-<p>Reinforcement learning is the third kind of learning named in
-Section <em>What machine learning is</em>. An <em>agent</em> observes the state <span class="math notranslate nohighlight">\(s_t\)</span> of an
-<em>environment</em>, chooses an action <span class="math notranslate nohighlight">\(a_t\)</span> according to a
-<em>policy</em> <span class="math notranslate nohighlight">\(\pi(a\vert s;\vec{\theta})\)</span>, receives a reward <span class="math notranslate nohighlight">\(r_t\)</span>,
-and must adjust <span class="math notranslate nohighlight">\(\vec{\theta}\)</span> so as to maximize the expected
-cumulative reward. There are no labeled samples: the data are
-generated by the agent’s own actions, and the central quantities are
-the value function of a state, the action-value function, and the
-policy gradient, which has the same parameter-shift form as the
-gradients of Chapter 11 when the policy is a circuit.</p>
-<p>Quantum reinforcement learning comes in three forms, and the chapter
-will treat them in this order.</p>
-<ul class="simple">
-<li><p><em>Quantum agents for classical environments</em>: the policy or
-the action-value function is a parametrized circuit of the kind of
-Chapter 11, with the state encoded as data, trained by
-policy-gradient or <span class="math notranslate nohighlight">\(Q\)</span>-learning updates; the questions are the ones of
-Section <em>Variational circuits reconsidered</em>, trainability, classical surrogates
-and total cost, in a setting where the data are generated online.</p></li>
-<li><p><em>Classical agents for quantum environments</em>: the
-environment is a quantum system to be controlled, prepared or
-measured, the state is a description of it or of the measurement
-record, and the reward is a fidelity or an estimation accuracy. This
-is the form closest to the many-body and quantum-control interests of
-this book and the one in which, following the argument of
-Section <em>Variational circuits reconsidered</em>, we expect the most durable results:
-reinforcement learning for state preparation, gate design, error
-correction and adaptive experiment design.</p></li>
-<li><p><em>Quantum agents for quantum environments</em>: agent and
-environment are both quantum and may be entangled, which is the
-setting of the quantum-enhanced learning-from-experiments results of
-Sections <em>Variational circuits reconsidered</em> and <em>A priority list for the next years</em>.</p></li>
-</ul>
-<p>The intended sections are: Markov decision processes and the Bellman
-equations; value-based and policy-based classical algorithms
-(<span class="math notranslate nohighlight">\(Q\)</span>-learning, policy gradients, actor–critic) summarized from the
-reinforcement-learning part of the machine-learning text [MLbook]
-and implemented in <code class="docutils literal notranslate"><span class="pre">common/</span></code>; the variational circuit as a policy,
-with its gradient by the parameter-shift rule and its connection to
-the Fourier picture of Section <em>The output as a Fourier series</em>; reinforcement
-learning for quantum control, with the state-preparation and
-gate-design problems of Part I as
-environments; adaptive measurement and experiment design; and a
-closing comparison with the classical baselines. Each section will
-follow the pattern of the preceding chapters, with every number
-produced by a program and both the classical and the quantum version
-run on the same problem.</p>
+<section id="what-does-feedback-buy-us">
+<h2>What does feedback buy us?<a class="headerlink" href="#what-does-feedback-buy-us" title="Link to this heading">#</a></h2>
+<p>We have six pulses with which to drive a qubit from <span class="math notranslate nohighlight">\(\vert0\rangle\)</span>
+to <span class="math notranslate nohighlight">\(\vert1\rangle\)</span>. Each pulse sometimes rotates in the wrong
+direction. After each command the controller receives a record of
+the direction actually applied. How much is this record worth? Would
+a second qubit that chooses the commands improve the answer?</p>
+<p>These are different questions. A classical computer can learn to
+control a quantum experiment. A quantum circuit can supply actions
+to a classical simulation. We shall also use a measured policy qubit
+to control the target qubit, with classical information passing
+between them. An agent that retains a quantum memory and interacts
+coherently with the target has access to a different experiment.
+Any comparison must specify the observations, interventions and
+number of copies available to each agent.</p>
+<p>In Section <em>What machine learning is</em> we distinguished reinforcement learning
+from supervised and unsupervised learning. The important difference
+here is that an action changes the distribution of the next
+observation. The only indication of success comes after the sixth
+pulse. Which of the six decisions should we credit for a successful
+run? We develop two answers, one based on values and one on the
+gradient of a policy. For a broader treatment of classical
+reinforcement learning see [MLbook].</p>
+</section>
+<section id="the-control-experiment">
+<h2>The control experiment<a class="headerlink" href="#the-control-experiment" title="Link to this heading">#</a></h2>
+<p>At time <span class="math notranslate nohighlight">\(t=0,\ldots,H-1\)</span>, with <span class="math notranslate nohighlight">\(H=6\)</span>, command a sign
+<span class="math notranslate nohighlight">\(a_t\in\{-1,+1\}\)</span>. The actuator independently reverses the sign
+with probability <span class="math notranslate nohighlight">\(p=0.15\)</span>. Denote the reported sign by <span class="math notranslate nohighlight">\(b_t\)</span>.
+The target undergoes <span class="math notranslate nohighlight">\(R_y(b_t\pi/4)\)</span>. A record of the signed count
+<span class="math notranslate nohighlight">\(j_t\)</span> is sufficient since all rotations share the same axis,</p>
+<div class="math notranslate nohighlight">
+\[
+j_0=0,\qquad j_{t+1}=(j_t+b_t)\bmod 8,\qquad
+ \vert\psi_t\rangle=R_y(j_t\pi/4)\vert0\rangle\tag{13.1}
+\]</div>
+<p>up to an overall phase. Indeed, eight positive pulses give
+<span class="math notranslate nohighlight">\(R_y(2\pi)=-I\)</span>. The actuator reports a classical event. The
+controller makes no intermediate measurement of the target.</p>
+<p>At <span class="math notranslate nohighlight">\(t=H\)</span> measure the target in the computational basis. The reward
+<span class="math notranslate nohighlight">\(R\)</span> is the observed bit. From the rotation matrix we have</p>
+<div class="math notranslate nohighlight">
+\[
+g(j)=\Pr(R=1\mid j_H=j)=\sin^2(j\pi/8).\tag{13.2}
+\]</div>
+<p>The state for a decision is <span class="math notranslate nohighlight">\(s_t=(t,j_t)\)</span>. Including the time tells
+us how many pulses remain. Given <span class="math notranslate nohighlight">\(s_t\)</span> and <span class="math notranslate nohighlight">\(a_t\)</span>, the distribution
+of the next state is independent of the earlier history. This is
+the Markov property. A policy assigns probabilities
+<span class="math notranslate nohighlight">\(\pi_t(a\mid j)\)</span> to the two commands. The objective
+<span class="math notranslate nohighlight">\(J(\pi)={\mathbb E}_\pi[R]\)</span> is the probability of preparing the
+target as verified by the final measurement.</p>
+<p><strong>A calculation by hand.</strong>
+With one pulse left at <span class="math notranslate nohighlight">\(j=3\)</span>, a positive command produces <span class="math notranslate nohighlight">\(j=4\)</span>
+with probability <span class="math notranslate nohighlight">\(0.85\)</span> and <span class="math notranslate nohighlight">\(j=2\)</span> otherwise. The expected reward is
+<span class="math notranslate nohighlight">\(0.85\times1+0.15\times1/2=0.925\)</span>. Reversing the command gives
+<span class="math notranslate nohighlight">\(0.575\)</span>. At <span class="math notranslate nohighlight">\(j=4\)</span> we have already reached the target but must apply
+the final pulse. Either sign gives <span class="math notranslate nohighlight">\(\cos^2(\pi/8)\)</span>. Allowing an
+idle action would change the problem.</p>
+</section>
+<section id="planning-and-learning-action-values">
+<h2>Planning and learning action values<a class="headerlink" href="#planning-and-learning-action-values" title="Link to this heading">#</a></h2>
+<p>Let <span class="math notranslate nohighlight">\(V_t^\pi(j)\)</span> denote the expected terminal reward starting at
+<span class="math notranslate nohighlight">\((t,j)\)</span> and following <span class="math notranslate nohighlight">\(\pi\)</span>. Let <span class="math notranslate nohighlight">\(Q_t^\pi(j,a)\)</span> denote the same
+quantity with the first command fixed to <span class="math notranslate nohighlight">\(a\)</span>. Condition on the
+reported sign and then average over the command,</p>
+<div class="amsmath math notranslate nohighlight">
+\[\begin{align*}
+Q_t^\pi(j,a)&amp;=(1-p)V_{t+1}^\pi(j+a)+pV_{t+1}^\pi(j-a),\tag{13.3}\\
+V_t^\pi(j)&amp;=\sum_{a=\pm1}\pi_t(a\mid j)Q_t^\pi(j,a),
+ \qquad V_H^\pi(j)=g(j).\tag{13.4}
+\end{align*}\]</div>
+<p>Site indices wrap modulo eight. To find the optimal policy, start
+at <span class="math notranslate nohighlight">\(V_H^*=g\)</span>, evaluate Eq. (13.3) with
+<span class="math notranslate nohighlight">\(V_{t+1}^*\)</span>, and take the larger of the two action values. This
+backward induction is exact because every continuation after the
+first action has already been optimized.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<span class="n">j</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span>
+<span class="n">p</span> <span class="o">=</span> <span class="mf">0.15</span>
+<span class="n">V</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">j</span><span class="o">/</span><span class="mi">8</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+<span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">6</span><span class="p">)):</span>
+    <span class="n">right</span><span class="p">,</span> <span class="n">left</span> <span class="o">=</span> <span class="n">V</span><span class="p">[(</span><span class="n">j</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span> <span class="o">%</span> <span class="mi">8</span><span class="p">],</span> <span class="n">V</span><span class="p">[(</span><span class="n">j</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">%</span> <span class="mi">8</span><span class="p">]</span>
+    <span class="n">V</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">((</span><span class="mi">1</span><span class="o">-</span><span class="n">p</span><span class="p">)</span><span class="o">*</span><span class="n">right</span> <span class="o">+</span> <span class="n">p</span><span class="o">*</span><span class="n">left</span><span class="p">,</span>
+                   <span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">p</span><span class="p">)</span><span class="o">*</span><span class="n">left</span> <span class="o">+</span> <span class="n">p</span><span class="o">*</span><span class="n">right</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimal probability from zero&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">V</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">9</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Optimal probability from zero 0.87836875
+</pre></div>
+</div>
+</div>
+</div>
+<p>The answer is <span class="math notranslate nohighlight">\(0.87836875\)</span>. If we discard the pulse record, we
+must choose one of <span class="math notranslate nohighlight">\(2^6\)</span> command strings or a random mixture of
+them. For a fixed string replace the maximum in the listing by
+the action value for its prescribed sign. Evaluating all strings
+gives <span class="math notranslate nohighlight">\(0.67913431\)</span> for either constant sign, tied for best. A
+mixture cannot exceed its best component. The gain of about
+<span class="math notranslate nohighlight">\(0.199\)</span> in success probability measures the value of the sign
+record for this actuator. Both calculations use a known model.</p>
+<p><strong>Learning from terminal bits.</strong>
+Now withhold <span class="math notranslate nohighlight">\(p\)</span> and <span class="math notranslate nohighlight">\(g\)</span> from the learner. Start a table of
+<span class="math notranslate nohighlight">\(Q_t(j,a)\)</span> at zero. On observing a transition to <span class="math notranslate nohighlight">\(j'\)</span> use the
+sampled target</p>
+<div class="amsmath math notranslate nohighlight">
+\[\begin{equation*}
+Y_t=\begin{cases}
+ \max_{a'}Q_{t+1}(j',a'), &amp; t&lt;H-1,\\
+ R, &amp; t=H-1 .
+ \end{cases}\tag{13.5}
+\end{equation*}\]</div>
+<p>On the <span class="math notranslate nohighlight">\(n\)</span>th visit to the entry, update it by</p>
+<div class="math notranslate nohighlight">
+\[
+Q_t(j,a)\gets Q_t(j,a)+n^{-0.6}\big[Y_t-Q_t(j,a)\big].\tag{13.6}
+\]</div>
+<p>The expectation of the sampled target at a fixed table is the
+Bellman update. The first episodes inform the entries just before
+the measurement. Later episodes carry those estimates back to
+earlier decisions. To explore, choose a uniformly random command
+with probability <span class="math notranslate nohighlight">\(0.2\)</span> and otherwise a maximizing command, splitting
+ties equally. The target always uses the maximum, even when the
+behaviour policy explores. This is the off-policy feature of
+<span class="math notranslate nohighlight">\(Q\)</span>-learning. At test time turn off exploration.</p>
+</section>
+<section id="a-qubit-as-a-stochastic-policy">
+<h2>A qubit as a stochastic policy<a class="headerlink" href="#a-qubit-as-a-stochastic-policy" title="Link to this heading">#</a></h2>
+<p>Instead of a table, give the agent the feature
+<span class="math notranslate nohighlight">\(f(j)=\mathrm{sign}[\sin(j\pi/4)]\)</span>, taking <span class="math notranslate nohighlight">\(f(0)=f(4)=0\)</span>.
+A positive feature means a positive rotation points towards the
+target along the shorter arc. This choice supplies physical
+information. The table has to learn its own relation between pulse
+count and action.</p>
+<p>For each decision prepare a fresh policy qubit in <span class="math notranslate nohighlight">\(\vert0\rangle\)</span>,
+apply <span class="math notranslate nohighlight">\(R_y(\pi/2+f(j)\theta)\)</span>, and measure. Interpret one as command
+<span class="math notranslate nohighlight">\(+1\)</span> and zero as <span class="math notranslate nohighlight">\(-1\)</span>. Thus</p>
+<div class="math notranslate nohighlight">
+\[
+\pi_\theta(+1\mid j)
+ =\sin^2\left(\frac{\pi}{4}+\frac{f(j)\theta}{2}\right)
+ =\frac{1+f(j)\sin\theta}{2}.\tag{13.7}
+\]</div>
+<p>At <span class="math notranslate nohighlight">\(\theta=0\)</span> the commands are fair coins and the expected reward
+is <span class="math notranslate nohighlight">\(0.4375\)</span>. At <span class="math notranslate nohighlight">\(\theta=\pi/2\)</span> the policy follows the shorter arc
+wherever it is unique. Substitution in Eq. (13.4)
+recovers the optimal return for this example. The final expression
+in Eq. (13.7) gives an exact classical sampler. One
+uniform random variable per decision suffices.</p>
+<p><strong>What do we differentiate?</strong>
+For a trajectory, the probability of a given record factors into
+policy probabilities, transition probabilities and the probability
+of the terminal bit. Only the policy factors depend explicitly on
+<span class="math notranslate nohighlight">\(\theta\)</span>. Differentiating this product and summing over histories
+gives, for strictly positive action probabilities,</p>
+<div class="math notranslate nohighlight">
+\[
+J'(\theta)={\mathbb E}_\theta\left[
+ \sum_{t=0}^{H-1} (R-c_t(j_t))\,
+ \partial_\theta\log\pi_\theta(a_t\mid j_t)\right].\tag{13.8}
+\]</div>
+<p>The baseline <span class="math notranslate nohighlight">\(c_t(j_t)\)</span> has zero contribution in expectation because
+<span class="math notranslate nohighlight">\(\sum_a\partial_\theta\pi_\theta(a\mid j)=0\)</span>. A learned estimate
+of <span class="math notranslate nohighlight">\(V_t^\pi\)</span> can serve as the critic for the policy, or actor.
+The baseline must be independent of the current action conditional
+on the state. A score involving the logarithm of a very small
+probability can be numerically troublesome.</p>
+<p><strong>A gradient from two complete episodes.</strong>
+Use a separate angle <span class="math notranslate nohighlight">\(\theta_t\)</span> at each decision and denote the
+return by <span class="math notranslate nohighlight">\(F(\theta_0,\ldots,\theta_{H-1})\)</span>. Each trajectory uses
+each angle once. At fixed values of the others, the return is a
+constant plus a multiple of <span class="math notranslate nohighlight">\(\sin\theta_t\)</span>. Equation (11.11)
+therefore applies to each occurrence. On tying all angles to
+<span class="math notranslate nohighlight">\(\theta\)</span>, the chain rule of Eq. (11.13) gives</p>
+<div class="math notranslate nohighlight">
+\[
+J'(\theta)=\frac12\sum_{t=0}^{H-1}
+ \left[F(\vec\theta+\tfrac{\pi}{2}\vec e_t)
+       -F(\vec\theta-\tfrac{\pi}{2}\vec e_t)\right],
+ \qquad \vec\theta=(\theta,\ldots,\theta).\tag{13.9}
+\]</div>
+<p>The unit vector <span class="math notranslate nohighlight">\(\vec e_t\)</span> selects just one decision time. Once
+the parameter is shared, products of the policy probabilities
+generate higher harmonics, as in Section <em>The output as a Fourier series</em>.
+At <span class="math notranslate nohighlight">\(\theta=0.4\)</span> the derivative is <span class="math notranslate nohighlight">\(0.425672\)</span>. Shifting all six
+angles together in the two-point formula gives <span class="math notranslate nohighlight">\(0.369462\)</span>.</p>
+<p>Draw a time <span class="math notranslate nohighlight">\(I\)</span> uniformly from the six choices. Run two independent
+episodes with opposite shifts at time <span class="math notranslate nohighlight">\(I\)</span>, letting each subsequent
+action use its own updated record. The two terminal bits give</p>
+<div class="math notranslate nohighlight">
+\[
+\widehat g=\frac{H}{2}(R_+-R_-),\qquad
+ {\mathbb E}[\widehat g]=J'(\theta).\tag{13.10}
+\]</div>
+<p>The factor <span class="math notranslate nohighlight">\(H\)</span> compensates for sampling a single term of the sum.
+Start at <span class="math notranslate nohighlight">\(\theta=0\)</span>. Average <span class="math notranslate nohighlight">\(32\)</span> independent pairs, add <span class="math notranslate nohighlight">\(0.20\)</span>
+times this average to <span class="math notranslate nohighlight">\(\theta\)</span>, and clip the result to
+<span class="math notranslate nohighlight">\([-\pi/2,\pi/2]\)</span>. Repeat for <span class="math notranslate nohighlight">\(64\)</span> updates. The derivative estimator
+is unbiased before the clipping operation.</p>
+</section>
+<section id="a-comparison-with-the-same-episode-budget">
+<h2>A comparison with the same episode budget<a class="headerlink" href="#a-comparison-with-the-same-episode-budget" title="Link to this heading">#</a></h2>
+<p>An episode costs six applied pulses and one terminal target
+measurement. We give each learner <span class="math notranslate nohighlight">\(4096\)</span> training episodes and
+<span class="math notranslate nohighlight">\(512\)</span> fresh test episodes. Repeat the whole procedure <span class="math notranslate nohighlight">\(100\)</span> times
+with independent draws. The test statistic for run <span class="math notranslate nohighlight">\(i\)</span> is the
+mean of its <span class="math notranslate nohighlight">\(512\)</span> terminal bits. Table 13.1
+reports the mean of these <span class="math notranslate nohighlight">\(100\)</span> means and their sample standard
+deviation divided by <span class="math notranslate nohighlight">\(\sqrt{100}\)</span>. This accounts for repeated
+training as well as finite test samples.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>controller</p></th>
+<th class="head"><p>exact mean</p></th>
+<th class="head"><p>test mean</p></th>
+<th class="head"><p>standard error</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Tabular <span class="math notranslate nohighlight">\(Q\)</span>-learning</p></td>
+<td><p><span class="math notranslate nohighlight">\(0.87837\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(0.87951\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(0.00154\)</span></p></td>
+</tr>
+<tr class="row-odd"><td><p>Measured policy qubit</p></td>
+<td><p><span class="math notranslate nohighlight">\(0.87466\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(0.87400\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(0.00148\)</span></p></td>
+</tr>
+<tr class="row-even"><td><p>Classical sine policy</p></td>
+<td><p><span class="math notranslate nohighlight">\(0.87466\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(0.87400\)</span></p></td>
+<td><p><span class="math notranslate nohighlight">\(0.00148\)</span></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><em>Table 13.1: Single-qubit control with sign feedback. The exact column
+evaluates each final policy by backward induction and averages
+over training runs. The other columns use fresh episodes. The last
+two rows use the same random numbers to test the sampler identity.
+Produced by <code class="docutils literal notranslate"><span class="pre">pulse_control.py</span></code>, seed <span class="math notranslate nohighlight">\(5419\)</span>.</em></p>
+<p><img alt="Left, the derivative in Eq. 13.9 and the result of shifting all occurr" src="../_images/pulse_control.png" /></p>
+<p><em>Figure 13.1: Left, the derivative in Eq. (13.9) and the result of shifting all occurrences together. Right, the mean expected return computed from the policies at each checkpoint, with pointwise bands of <span class="math notranslate nohighlight">\(1.96\)</span> standard errors over training runs. The two implementations of the one-angle policy coincide. The horizontal lines are exact planning benchmarks. Produced by <code class="docutils literal notranslate"><span class="pre">pulse_control.py</span></code>.</em></p>
+<p>A test mean can exceed the exact optimum by sampling fluctuation.
+The exact curves of Fig. 13.1 are diagnostics and
+never enter a training update. The measured circuit and its
+classical sampler produce identical sequences of trained angles
+and identical final test bits under the paired draws. The circuit
+adds <span class="math notranslate nohighlight">\(6(4096+512)=27\,648\)</span> policy-qubit preparations and readouts
+per run. The small table learns quickly, while the one-angle
+model uses a physically motivated feature. This example demonstrates
+a benefit from feedback. Implementing this particular policy on
+a qubit provides no additional information.</p>
+<p><strong>Vary the actuator.</strong>
+Does a less reliable actuator always make feedback more valuable?
+Inspect the difference between the two exact optima before training
+either policy. The functions take the reversal probability as input.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span> <span class="nn">pulse_control</span> <span class="kn">import</span> <span class="n">bellman</span><span class="p">,</span> <span class="n">open_loop</span>
+
+<span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="mf">0.30</span><span class="p">,</span> <span class="mf">0.50</span><span class="p">):</span>
+    <span class="n">fixed</span> <span class="o">=</span> <span class="n">open_loop</span><span class="p">(</span><span class="n">flip</span><span class="o">=</span><span class="n">p</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+    <span class="n">feedback</span> <span class="o">=</span> <span class="n">bellman</span><span class="p">(</span><span class="n">flip</span><span class="o">=</span><span class="n">p</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">fixed</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">feedback</span> <span class="o">-</span> <span class="n">fixed</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>0.0 1.0 0.0
+0.05 0.86244 0.10668
+0.15 0.67913 0.19923
+0.3 0.56376 0.13414
+0.5 0.4375 0.0
+</pre></div>
+</div>
+</div>
+</div>
+<p>At one endpoint each command is executed as requested. At the other
+the applied sign is independent of the command. Explain why the gain
+vanishes in both limits.</p>
+</section>
+<section id="when-the-record-is-incomplete">
+<h2>When the record is incomplete<a class="headerlink" href="#when-the-record-is-incomplete" title="Link to this heading">#</a></h2>
+<p>Suppose the actuator reports just the command again. Equation
+(13.1) can no longer be updated from an observed
+<span class="math notranslate nohighlight">\(b_t\)</span>. Conditioning on the commands gives a probability distribution
+over the eight counts. With no observations before the final bit,
+any controller generates a mixture of fixed command strings and
+is subject to the open-loop bound derived above.</p>
+<p>A physical measurement can supply more information and disturb
+the target at the same time. For example, after two positive
+applied pulses the target is <span class="math notranslate nohighlight">\(\vert+\rangle\)</span>. Two more positive
+pulses would produce <span class="math notranslate nohighlight">\(\vert1\rangle\)</span> with certainty. Insert a
+computational-basis measurement after pulse two and ignore the
+outcome. The state becomes <span class="math notranslate nohighlight">\(I/2\)</span> and the final probability falls
+to <span class="math notranslate nohighlight">\(1/2\)</span>. This four-pulse thought experiment uses specified
+applied signs to isolate back action.</p>
+<p>For an adaptive experiment let action <span class="math notranslate nohighlight">\(a\)</span> select a measurement
+with one operator <span class="math notranslate nohighlight">\(M_y^{(a)}\)</span> per outcome <span class="math notranslate nohighlight">\(y\)</span>, satisfying
+<span class="math notranslate nohighlight">\(\sum_y M_y^{(a)\dagger}M_y^{(a)}=I\)</span>. From the density matrix of
+Section <em>Density matrices</em> we obtain</p>
+<div class="math notranslate nohighlight">
+\[
+p_y={\rm Tr}(M_y^{(a)}\rho M_y^{(a)\dagger}),\qquad
+ \rho_y=\frac{M_y^{(a)}\rho M_y^{(a)\dagger}}{p_y}
+ \quad(p_y&gt;0).\tag{13.11}
+\]</div>
+<p>The measurement setting is a decision and the conditional state
+determines future observations. Computing this state classically
+may itself be expensive for a many-body experiment. Before proposing
+a quantum advantage, specify which measurement record a classical
+controller receives, how many fresh preparations each method uses
+and whether either controller retains coherent quantum information.
+These are the resource questions of Section <em>Variational circuits reconsidered</em>
+in a sequential setting.</p>
 </section>
 <section id="exercises">
 <h2>Exercises<a class="headerlink" href="#exercises" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
-<li><p><strong>A first environment.</strong> Write a two-state,
-two-action Markov decision process with known transition
-probabilities and rewards, solve the Bellman equations for its value
-function by iteration, and verify the solution by simulation.</p></li>
+<li><p><strong>A first environment.</strong>
+Take two states, <span class="math notranslate nohighlight">\(0\)</span> and <span class="math notranslate nohighlight">\(1\)</span>, and a command that requests the next
+state. The command fails with probability <span class="math notranslate nohighlight">\(0.2\)</span> and leaves the
+state unchanged on failure. Starting at zero, maximize the
+probability of ending at one in three steps. Derive the Bellman
+recursion and verify it by simulation.</p></li>
+<li><p><strong>Feedback without information.</strong>
+Show that at <span class="math notranslate nohighlight">\(p=1/2\)</span> every policy has the same expected reward.
+Compute it for six pulses. Verify your answer using
+<code class="docutils literal notranslate"><span class="pre">bellman</span></code> and <code class="docutils literal notranslate"><span class="pre">open_loop</span></code>.</p></li>
+<li><p><strong>The shared angle.</strong>
+Evaluate Eq. (13.9) at five angles and compare with a
+central difference. At each angle estimate the derivative using
+Eq. (13.10) and report its standard error. Why
+would replaying a fixed action history after the shifted pulse
+give a different experiment?</p></li>
+<li><p><strong>An imperfect sign report.</strong>
+Let the actual sign be misreported with probability <span class="math notranslate nohighlight">\(q\)</span>. Derive
+the probability of each applied sign conditional on the command
+and report. Update a probability vector over <span class="math notranslate nohighlight">\(j\)</span> and compare
+<span class="math notranslate nohighlight">\(q=0\)</span> with <span class="math notranslate nohighlight">\(q=1/2\)</span>.</p></li>
+<li><p><strong>Measurement and control.</strong>
+Repeat the four-pulse thought experiment with the intermediate
+measurement outcome available. Choose the last two pulse signs
+conditional on that outcome. Can rotations about <span class="math notranslate nohighlight">\(y\)</span> by
+<span class="math notranslate nohighlight">\(\pm\pi/4\)</span> alone recover unit success? How does allowing an
+additional conditional <span class="math notranslate nohighlight">\(X\)</span> gate change the answer?</p></li>
 </ol>
+</section>
+<section id="programs-for-this-chapter">
+<h2>Programs for this chapter<a class="headerlink" href="#programs-for-this-chapter" title="Link to this heading">#</a></h2>
+<p>The programs in <a class="reference external" href="https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/BookPrograms/chapter13"><code class="docutils literal notranslate"><span class="pre">LectureMaterial/BookPrograms/chapter13/</span></code></a> run in the notebook
+<a class="reference external" href="https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Notebooks/chapter13/chapter13.ipynb"><code class="docutils literal notranslate"><span class="pre">LectureMaterial/Notebooks/chapter13/chapter13.ipynb</span></code></a>. The algorithms use NumPy and the
+figure uses matplotlib through <code class="docutils literal notranslate"><span class="pre">common/bookplot.py</span></code>.</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">pulse_control.py</span></code></strong> Exact planning, tabular learning, the measured and classical policy implementations, gradient checks, Table 13.1 and Fig. 13.1. About <span class="math notranslate nohighlight">\(2\)</span> s.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">validate_pulse.py</span></code></strong> Eight checks including enumeration of all applied signs with two-component state vectors, finite differences, actuator limits and reproducible training.</p></li>
+</ul>
+</section>
+<section id="running-the-programs-of-this-chapter">
+<h2>Running the programs of this chapter<a class="headerlink" href="#running-the-programs-of-this-chapter" title="Link to this heading">#</a></h2>
+<p>Each cell below runs one of the programs listed above as a script and shows the figures it writes to <code class="docutils literal notranslate"><span class="pre">BookFigures/</span></code>.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
+<span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+<span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter13/pulse_control.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">png</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">((</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookFigures&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter13&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s1">&#39;*.png&#39;</span><span class="p">)):</span>
+    <span class="k">if</span> <span class="n">png</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_mtime</span> <span class="o">&gt;=</span> <span class="n">t0</span><span class="p">:</span>
+        <span class="n">display</span><span class="p">(</span><span class="n">Image</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">png</span><span class="p">)))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Best fixed strings: [[-1, -1, -1, -1, -1, -1], [1, 1, 1, 1, 1, 1]]
+Open loop 0.679134312   optimal feedback 0.878368750
+Uniform 0.437500000   angle pi/2 0.878368750
+At theta=0.4: sum of shifts 0.425671545   joint shift 0.369462295
+Seed 5419; 100 runs, 4096 training episodes and 512 tests each
+Learner              exact mean     test mean     SE of test mean
+Q-learning           0.8783687      0.8795117      0.0015351
+One-angle policy     0.8746575      0.8740039      0.0014772
+Classical sine policy matched every training angle and test bit under paired draws.
+Policy measurements per run: 27648
+</pre></div>
+</div>
+<img alt="../_images/d95458cea97566b0fa358299b546ae230bd428a46d7cb0fd77197059c4d2adac.png" src="../_images/d95458cea97566b0fa358299b546ae230bd428a46d7cb0fd77197059c4d2adac.png" />
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
+<span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+<span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter13/validate_pulse.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">png</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">((</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookFigures&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter13&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s1">&#39;*.png&#39;</span><span class="p">)):</span>
+    <span class="k">if</span> <span class="n">png</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_mtime</span> <span class="o">&gt;=</span> <span class="n">t0</span><span class="p">:</span>
+        <span class="n">display</span><span class="p">(</span><span class="n">Image</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">png</span><span class="p">)))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>........
+----------------------------------------------------------------------
+Ran 8 tests in 0.096s
+
+OK
+</pre></div>
+</div>
+</div>
+</div>
 </section>
 </section>
 
@@ -592,8 +960,15 @@ function by iteration, and verify the solution by simulation.</p></li>
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scope-of-this-chapter">Scope of this chapter</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-does-feedback-buy-us">What does feedback buy us?</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-control-experiment">The control experiment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#planning-and-learning-action-values">Planning and learning action values</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-qubit-as-a-stochastic-policy">A qubit as a stochastic policy</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-comparison-with-the-same-episode-budget">A comparison with the same episode budget</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-the-record-is-incomplete">When the record is incomplete</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercises">Exercises</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#programs-for-this-chapter">Programs for this chapter</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-the-programs-of-this-chapter">Running the programs of this chapter</a></li>
 </ul>
   </nav></div>
 

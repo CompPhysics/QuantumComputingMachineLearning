@@ -1,11 +1,11 @@
-"""Chapter 8, Sec. 8.4: three ways of loading a classical data vector into
-a qubit register, Eqs. (8-basis), (14-angle) and (8-amplitude).
+"""Chapter 8, Sec. 8.8: three ways of loading a classical data vector into
+a qubit register, Eqs. (8-basis), (8-angle) and (8-amplitude).
 
     basis encoding      an integer (or bit string) becomes a basis state
     angle encoding      one feature per qubit, as a rotation angle
     amplitude encoding  the normalized vector becomes the amplitudes
 
-The script prints the three encodings of the same small vector, counts the
+The script prints a basis state and two encodings of one vector, counts the
 qubits each needs for d features (Fig. 8-qubitcount) and shows why angle
 encoding needs its inputs rescaled: the encoded state is periodic in the
 feature (Fig. 8-periodic).  Only the shared state-vector simulator of
@@ -22,11 +22,17 @@ from statevector import StateVector
 
 def basis_encoding(k, n_qubits):
     """|k> for the integer k written with n_qubits bits, Eq. (8-basis)."""
+    if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
+        raise ValueError("register width must be positive")
+    if not isinstance(k, (int, np.integer)) or not 0 <= k < (1 << int(n_qubits)):
+        raise ValueError("integer does not fit the requested register")
     return StateVector.from_bits(format(k, f"0{n_qubits}b"))
 
 
 def angle_encoding(x, rotation="Y"):
     """(x) R(x_i)|0>: one rotation per feature, Eq. (8-angle)."""
+    if rotation not in ("X", "Y", "Z"):
+        raise ValueError("rotation must be X, Y or Z")
     sv = StateVector(len(x))
     for q, xq in enumerate(x):
         if rotation == "Y":
@@ -40,17 +46,22 @@ def angle_encoding(x, rotation="Y"):
 
 def amplitude_encoding(x):
     """sum_k x_k |k> / ||x||, padded with zeros to 2^n amplitudes, Eq. (8-amplitude)."""
-    n = int(np.ceil(np.log2(len(x)))) if len(x) > 1 else 1
+    x = np.asarray(x, dtype=float)
+    if x.ndim != 1 or not np.all(np.isfinite(x)) or not np.any(x):
+        raise ValueError("amplitude encoding needs a nonzero finite vector")
+    n = max(1, (len(x)-1).bit_length())
     amp = np.zeros(2 ** n)
-    amp[:len(x)] = x
+    amp[:len(x)] = x / np.max(abs(x))  # avoid overflow before normalization
     return StateVector(n, amp)
 
 
 def qubits_needed(d, precision_bits=8):
     """Number of qubits for d features in the three encodings."""
-    return {"basis (8 bits per feature)": precision_bits * d,
+    if d < 1 or precision_bits < 1:
+        raise ValueError("feature count and precision must be positive")
+    return {f"basis ({precision_bits} bits per feature)": precision_bits * d,
             "angle": d,
-            "amplitude": int(np.ceil(np.log2(d)))}
+            "amplitude": max(1, int(np.ceil(np.log2(d))))}
 
 
 if __name__ == "__main__":
@@ -69,6 +80,12 @@ if __name__ == "__main__":
     overlap = abs(angle_encoding(x).overlap(angle_encoding(xp))) ** 2
     assert np.isclose(overlap, np.prod(np.cos((x - xp) / 2) ** 2))
     print(f"|<phi(x)|phi(x')>|^2 for the angle encoding = {overlap:.4f} = prod_i cos^2((x_i-x'_i)/2)")
+
+    # Equal probabilities for vectors differing by a nonzero scalar.
+    assert np.isclose(abs(amp.overlap(amplitude_encoding(-3*x))), 1.)
+    for axis in ("X", "Y", "Z"):
+        shifted = angle_encoding(x + 2*np.pi, axis)
+        assert np.isclose(abs(angle_encoding(x, axis).overlap(shifted)), 1.)
 
     # Fig. 8-qubitcount
     ds = np.array([2, 4, 8, 16, 64, 256, 1024, 4096])

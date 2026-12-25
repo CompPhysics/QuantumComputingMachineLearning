@@ -64,7 +64,7 @@ that chapter, more than the two sections reproduce.
 | Program | Calculations and checks |
 |---|---|
 | `jw_basics.py` | Jordan–Wigner identities, generic **real** integral counts, parity/BK comparison, bosonic cutoff algebra and the pairing weight histogram. |
-| `mapped_models.py` | Four Lipkin encodings, pairing encodings, Hubbard orderings, spin-ring boundary condition, sector spectra, tapering, norm bounds and measurement groups. |
+| `mapped_models.py` | Four Lipkin encodings, pairing encodings, Hubbard orderings and fixed-spin wrap-hop signs, spin-ring boundary condition, sector spectra, tapering, norm bounds and measurement groups. |
 | `pauli_circuits.py` | Pauli rotations, Trotter steps, dynamics, orbital and pair gates, grouped measurements and variances, Lipkin mean fields and the four-gate UCC example. |
 | `validation_mapping.py` | Independent complex-matrix, basis-permutation, symmetry-sector, circuit and exact outcome-statistics checks. |
 

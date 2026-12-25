@@ -1,4 +1,4 @@
-"""Chapter 4, Sec. 4.5: real-time dynamics of two spin chains with product formulas.
+"""Chapter 4, Sec. 4.6: real-time dynamics of two spin chains with product formulas.
 
 * Quench of the transverse-field Ising chain (n = 8, J = h = 1) from the
   ferromagnetic product state |00...0>: the magnetization per site and the

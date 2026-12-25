@@ -1,4 +1,4 @@
-"""Appendix A, Sec. A.7.1: the Bell state and the pairing energy on an IBM
+"""Appendix A, Sec. A.8.1: the Bell state and the pairing energy on an IBM
 quantum computer, through Qiskit Runtime.
 
     python hardware_ibm.py                 # dry run: local simulation with the noise model of a device

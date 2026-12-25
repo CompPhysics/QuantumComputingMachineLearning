@@ -1,4 +1,4 @@
-"""Chapter 4, Sec. 4.8: time-dependent Hamiltonians and adiabatic state preparation.
+"""Chapter 4, Sec. 4.9: time-dependent Hamiltonians and adiabatic state preparation.
 
 The pairing model with four levels and two pairs in the one-qubit-per-level
 encoding (Eq. 3.jwpairingcompact) is taken from g = 0, where the ground state

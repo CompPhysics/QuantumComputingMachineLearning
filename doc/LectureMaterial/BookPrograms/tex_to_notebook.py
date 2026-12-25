@@ -66,7 +66,7 @@ DIRS["appendix2"] = "appendixB"
 # Listing environments that are shown but not executed (Appendix A): Q# source,
 # shell commands, and Python that needs an account with a cloud service.  They
 # become fenced code blocks in markdown cells; only Python listings are code cells.
-SHOWN = {"QSharp": "qsharp", "Shell": "bash", "PythonShow": "python"}
+SHOWN = {"QSharp": "text", "Shell": "bash", "PythonShow": "python"}
 
 # Extra lines for the bootstrap cell of a source.  Appendix A runs Qiskit and
 # the QDK in one kernel: the objects of the Q# interpreter must be released on
@@ -152,8 +152,39 @@ def read(key):
                lambda m: strip_comments(open(f"{SRC}/{m.group(1)}.tex").read()), s)
     for a, b in SHORTHANDS:
         s = re.sub(a, b, s)
+    s = expand_locations(s)
     # line-break hints inside \texttt{} paths carry no meaning in a notebook
     s = re.sub(r"\\allowbreak\s*", "", s)
+    return s
+
+def _location_urls():
+    """The addresses \\courserepo, \\programsurl, \\notebooksurl and
+    \\notebookfileurl defined in the root file: where the programs and the
+    notebooks are published (doc/LectureMaterial of the course repository)."""
+    book = strip_comments(open(f"{SRC}/{BOOK_TEX}").read())
+    urls = dict(re.findall(r"\\newcommand\{\\(courserepo|programsurl|notebooksurl|notebookfileurl)\}\{([^}]*)\}", book))
+    for name in urls:
+        urls[name] = urls[name].replace("\\courserepo", urls.get("courserepo", ""))
+    return urls
+
+def expand_locations(s):
+    """Expand the location macros of the root file (\\progroot, \\progdir{},
+    \\progfile{}{}, \\nbroot, \\nbdir{}, \\nbfile{}{}) into \\href{}{\\texttt{}},
+    which inline() turns into a markdown link, and the address macros into
+    their values."""
+    u = _location_urls()
+    if len(u) < 4:
+        return s
+    P, N, NF = u["programsurl"], u["notebooksurl"], u["notebookfileurl"]
+    link = lambda url, path: "\\href{" + url + "}{\\texttt{LectureMaterial/" + path + "}}"
+    s = re.sub(r"\\progfile\{([^}]*)\}\{([^}]*)\}", lambda m: link(f"{P}/{m.group(1)}", f"BookPrograms/{m.group(1)}/{m.group(2)}"), s)
+    s = re.sub(r"\\progdir\{([^}]*)\}", lambda m: link(f"{P}/{m.group(1)}", f"BookPrograms/{m.group(1)}/"), s)
+    s = re.sub(r"\\progroot(?:\{\})?", lambda m: link(P, "BookPrograms/"), s)
+    s = re.sub(r"\\nbfile\{([^}]*)\}\{([^}]*)\}", lambda m: link(f"{NF}/{m.group(1)}/{m.group(2)}.ipynb", f"Notebooks/{m.group(1)}/{m.group(2)}.ipynb"), s)
+    s = re.sub(r"\\nbdir\{([^}]*)\}", lambda m: link(f"{N}/{m.group(1)}", f"Notebooks/{m.group(1)}/"), s)
+    s = re.sub(r"\\nbroot(?:\{\})?", lambda m: link(N, "Notebooks/"), s)
+    for name in ("notebookfileurl", "notebooksurl", "programsurl", "courserepo"):
+        s = re.sub(r"\\" + name + r"(?![A-Za-z])", lambda m: u[name], s)
     return s
 
 def _book_chapters():
@@ -234,7 +265,7 @@ def build_maps():
         title, _ = chapter_title(s, key)
         # exercises: \item \label{ex:...} in document order
         for k, lm in enumerate(re.finditer(r"\\item\s*\\label\{(ex:[^}]*)\}", s)):
-            thmnum[lm.group(1)] = f"{num}.{k+1}"
+            thmnum[lm.group(1)] = str(k + 1)  # enumerate restarts in each chapter
         # every chap: label, not only the first -- Chapter 7 carries both
         # \label{chap:trees} and \label{chap:ensemble}, and both are referenced.
         for lm in re.finditer(r"\\label\{(chap:[^}]*)\}", s):
@@ -268,7 +299,10 @@ def build_maps():
         for tm3 in re.finditer(r"\\begin\{(theorem|proposition|lemma|corollary|definition|example)\}"
                                r"(.*?)\\end\{\1\}", s, re.S):
             tk += 1
-            for l in re.findall(r"\\label\{([^}]*)\}", tm3.group(2)): thmnum[l] = f"{num}.{tk}"
+            for l in re.findall(r"\\label\{([^}]*)\}", tm3.group(2)):
+                # A theorem can contain numbered equations with their own labels.
+                if not l.startswith("eq:"):
+                    thmnum[l] = f"{num}.{tk}"
         # equation numbering, in document order
         n = 0
         for em in re.finditer(r"\\begin\{(equation|align|eqnarray)\}(.*?)\\end\{\1\}", s, re.S):
@@ -727,8 +761,9 @@ if __name__ == "__main__":
     try:
         import render_tikz
         for key, num in SOURCES:
-            if (wanted is None or key in wanted) and isinstance(key, int):
-                render_tikz.render_chapter(key, source_path=source_path(key))
+            if (wanted is None or key in wanted) and os.path.exists(source_path(key)):
+                render_tikz.render_chapter(key, source_path=source_path(key),
+                                           outdir=f"{SRC}/BookFigures/{DIRS[key]}")
     except Exception as e:                       # pdflatex missing, etc.
         print("TikZ rendering skipped:", e)
     os.makedirs(out, exist_ok=True)

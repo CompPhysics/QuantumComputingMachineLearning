@@ -230,6 +230,34 @@ if __name__ == "__main__":
         print(f"{name:>28s} {H.n_strings():8d} {H.max_weight():11d} {str(Hhop.weights()):>26s}")
     print(f"  ground-state energy from the qubit Hamiltonian {E[0]:.8f} (chapter 3: {E0:.8f})")
 
+    # A spin-major wrap hop acts only between |10> and |01>. In the
+    # two-particle spin sector the two intervening sites then have odd parity.
+    # Compare the full JW matrix with a reduced circuit in two sectors.
+    def spin_sector(n):
+        occupied = [j for j in range(16) if bin(j).count("1") == n]
+        return [16*i + j for i in occupied for j in occupied]
+
+    def wrap_matrix(spin):
+        p = 4*spin
+        jw = JordanWigner(8)
+        hop = jw.create(p)*jw.annihilate(p+3)
+        full = -(hop.matrix() + hop.matrix().conj().T)
+        # Replace the wrap sign on the combined XX+YY exchange.
+        short = np.zeros_like(full)
+        for term in ("XIIX", "YIIY"):
+            string = "I"*p + term + "I"*(4-p)
+            short += PauliSum({string: .5}, 8).matrix()
+        return full, short
+
+    for spin in (0, 1):
+        full, short = wrap_matrix(spin)
+        for n, sign in [(2, 1), (1, -1)]:
+            sector = spin_sector(n)
+            # Include all output rows so this also checks possible leakage.
+            assert np.allclose(full[:, sector], sign*short[:, sector])
+            assert np.max(abs(full[:, sector])) == 1
+    print("Spin-major wrap hop: +t for two particles of that spin, -t for one.")
+
     # ------------------------------------------------------------- Heisenberg
     print("\n=== Heisenberg ring, 4 sites: already a Pauli sum")
     heis = HeisenbergModel(4)

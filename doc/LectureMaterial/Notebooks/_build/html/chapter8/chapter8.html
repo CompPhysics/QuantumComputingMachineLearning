@@ -63,7 +63,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Chapter 9: Quantum Support Vector Machines" href="../chapter9/chapter9.html" />
-    <link rel="prev" title="Chapter 7: Advanced Eigenstate Algorithms: The Rodeo Algorithm and Filtering" href="../chapter7/chapter7.html" />
+    <link rel="prev" title="Six ways to measure the energy of a four-site Hubbard ring" href="../chapter7/hubbard_comparison.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   </head>
@@ -186,7 +186,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../chapter4/chapter4.html">Chapter 4: Hamiltonian Simulation and Time Evolution</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../chapter5/chapter5.html">Chapter 5: Quantum Fourier Transform and Phase Estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../chapter6/chapter6.html">Chapter 6: Variational Quantum Algorithms for Many-Body Systems</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../chapter7/chapter7.html">Chapter 7: Advanced Eigenstate Algorithms: The Rodeo Algorithm and Filtering</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../chapter7/chapter7.html">Chapter 7: Eigenstate Preparation: Nucleation and the Rodeo Algorithm</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/pairing_comparison.html">Six estimates of the pairing ground energy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/lipkin_comparison.html">Six estimates of the Lipkin ground energy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/heisenberg_comparison.html">Six ways to measure the energy of a four-site Heisenberg ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/hubbard_comparison.html">Six ways to measure the energy of a four-site Hubbard ring</a></li>
+</ul>
+</details></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Part II: Quantum machine learning</span></p>
 <ul class="current nav bd-sidenav">
@@ -430,7 +436,7 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="chapter-8-introduction-to-quantum-machine-learning">
 <h1>Chapter 8: Introduction to Quantum Machine Learning<a class="headerlink" href="#chapter-8-introduction-to-quantum-machine-learning" title="Link to this heading">#</a></h1>
-<p><em>Machine learning and quantum computing can be combined in four ways, according to whether the data and the computer are classical or quantum; the second part of these notes is mainly about classical data processed by a quantum computer, the setting of the quantum support-vector machine, the quantum neural network and the quantum approximate optimization algorithm. The chapter recalls what machine learning is, defines a quantum machine-learning model as a parametrized circuit with a data-dependent encoding and a measurement, and examines the three properties of quantum mechanics usually invoked in its favor, the size of the state space, interference and entanglement, together with the two kinds of speedup claim in the literature and the conditions they rest on. The challenges of near-term hardware, shot noise, data encoding, barren plateaus and fair benchmarking are set out, and the current reassessment of variational circuits is presented: their trainability limits, the classical surrogates that compete with them, the total cost of encoding and measurement, and the evidence that the clearest advantages concern quantum rather than classical data. A table maps the chapters of the first part, and of the author’s machine-learning and many-body texts, to their use here. The basis, angle and amplitude encodings are introduced with a program on the simulator of the notes, and the plan of the second part, its conventions and its software are described.</em></p>
+<p><em>What is quantum about a learning task? The answer can lie in the data, the measurement or the model. We distinguish classical examples encoded into states from data supplied by a quantum experiment. We compare basis, angle and amplitude encodings on the simulator and examine which information each preserves. A family of circuit models connects these encodings with the variational methods of Part I. We discuss shot noise, trainability, data loading and classical surrogates, then specify the baselines and resources needed to interpret a learning experiment.</em></p>
 <!-- Macro definitions for MathJax, mirroring bookfys5419.tex -->
 <div class="math notranslate nohighlight">
 \[
@@ -463,7 +469,7 @@ document.write(`
 \]</div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Put every BookPrograms/chapter*/ and BookPrograms/common/ on sys.path</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Put every BookPrograms/chapter*/ and BookPrograms/common/ on sys.path</span>
 <span class="kn">import</span> <span class="nn">sys</span><span class="o">,</span> <span class="nn">pathlib</span>
 <span class="n">root</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="o">.</span><span class="n">cwd</span><span class="p">()</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
 <span class="k">while</span> <span class="ow">not</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="ow">and</span> <span class="n">root</span><span class="o">.</span><span class="n">parent</span> <span class="o">!=</span> <span class="n">root</span><span class="p">:</span>
@@ -503,30 +509,25 @@ classical, such as the pixels of an image, the features of a flower or
 the measured properties of a material, or quantum, such as the state
 of a register prepared by a quantum simulation; and the computer that
 processes the data can be classical or quantum. Classical data on a
-classical computer is ordinary machine learning. Quantum data on a
-classical computer is what the neural-network quantum states and
-Monte Carlo methods of many-body physics have done for a decade, with
-the state represented classically. Quantum data on a quantum computer
-is the most natural pairing, and the one where the strongest arguments
-for an advantage exist, because the data are already in the form the
-machine works with and no loading step is needed. The bulk of
-Part II, and all of Chapters 9, 10
-and 11, concerns the remaining case, <em>classical data
-on a quantum computer</em>: the classical input <span class="math notranslate nohighlight">\(\vec{x}\)</span> is written into
-the state of a register by a data-dependent circuit, a parametrized
-circuit processes it, and a measurement returns the prediction. This
-is the setting of the quantum support-vector machine, the quantum
-neural network and the quantum approximate optimization algorithm, it
-is the setting in which the first experiments on real hardware have
-been performed, and it is also the setting in which the claims of
-quantum advantage must be read most carefully. Chapter 12
+classical computer is ordinary machine learning. A classical learner can process
+measurement records obtained from a quantum experiment. Its access
+to the state is limited by the measurements made. A learner with
+coherent access to the same source may choose different measurements
+or act jointly on several copies. A classical simulation of a
+wave function supplied as an array is yet another input model.</p>
+<p>Most experiments in Chapters 9 and 11
+start with classical features, encode them in a quantum state and
+measure the circuit output. Chapter 10 starts with a
+classical optimization instance. A graph, for example, specifies
+the interactions in a cost Hamiltonian. There is no training set of
+labeled graphs in that experiment. Chapter 12
 on quantum Boltzmann machines, whose model is a Hamiltonian and whose
 samples come from its thermal state, is the point where
 the quantum-data case is approached.</p>
 <p>The question that runs through Part II is a simple one.
 A quantum computer with <span class="math notranslate nohighlight">\(n\)</span> qubits has a state space of <span class="math notranslate nohighlight">\(2^n\)</span>
-dimensions, which is more than any classical feature space a machine
-could afford to work in explicitly. Does this give a learning
+dimensions. For large <span class="math notranslate nohighlight">\(n\)</span> even storing a generic state vector
+explicitly becomes impractical. Does this give a learning
 algorithm anything that a classical algorithm cannot have? The honest
 answer, developed from Section <em>Why quantum?</em> onwards, is
 “sometimes, under conditions that are easy to state and hard to
@@ -553,8 +554,9 @@ the samples could have been drawn. The Boltzmann machines of
 Chapter 12 are models of this kind.</p></li>
 <li><p>In <em>reinforcement learning</em> the algorithm is an agent that
 acts in an environment and receives rewards, and it must learn a
-policy that maximizes the reward over time. Chapter 13 is
-reserved for it and its quantum versions.</p></li>
+policy that maximizes the reward over time. Chapter 13 asks
+how to choose six control pulses when a qubit responds imperfectly
+to our commands.</p></li>
 </ul>
 <p>Whatever the task, the workflow is the same and is drawn in
 Fig. 8.1: a <em>model</em> <span class="math notranslate nohighlight">\(f(\vec{x};\vec{\theta})\)</span>
@@ -567,7 +569,7 @@ distinguishes learning from curve fitting: a model that reproduces
 the training data perfectly and the test data badly has
 <em>overfitted</em>, and most of the practical art of the field, from
 regularization to the choice of model class, is about avoiding that.</p>
-<p><img alt="The workflow of a hybrid quantum-classical learning model. The three r" src="../BookFigures/chapter8/8-workflow.png" /></p>
+<p><img alt="The workflow of a hybrid quantum-classical learning model. The three r" src="../_images/8-workflow.png" /></p>
 <p><em>Figure 8.1: The workflow of a hybrid quantum-classical learning model. The three red boxes run on the quantum computer: a data-dependent circuit <span class="math notranslate nohighlight">\(U(\vec{x})\)</span> loads a sample, a parametrized circuit <span class="math notranslate nohighlight">\(W(\vec{\theta})\)</span> processes it, and a measurement returns a number. Everything else, the cost that compares the output with the label and the optimizer that updates <span class="math notranslate nohighlight">\(\vec{\theta}\)</span>, is classical. In a kernel method (Chapter 9) the box <span class="math notranslate nohighlight">\(W(\vec{\theta})\)</span> is absent and the measurement returns an overlap instead.</em></p>
 <p>Two families of supervised models will matter for us. The first,
 <em>kernel methods</em>, of which the support-vector machine of
@@ -575,7 +577,9 @@ Chapter 9 is the best-known member, never work with the
 features themselves but only with a similarity <span class="math notranslate nohighlight">\(K(\vec{x},\vec{x}')\)</span>
 between pairs of samples; the model is a weighted sum of similarities
 to the training points, <span class="math notranslate nohighlight">\(f(\vec{x})=\sum_i\lambda_i y_i K(\vec{x}_i,\vec{x})+b\)</span>,
-and training is a convex optimization problem with a unique solution.
+and for a fixed positive-semidefinite kernel the support-vector
+optimization is convex. Different coefficients can describe the same
+classifier, for instance if two training points coincide.
 The second, <em>neural networks</em>, compose simple parametrized maps
 into a deep function whose parameters are found by gradient descent on
 a non-convex cost. The quantum models of Part II fall into the same
@@ -598,7 +602,7 @@ set, and we derive everything else that we need.</p>
 </section>
 <section id="what-quantum-machine-learning-is">
 <h2>What quantum machine learning is<a class="headerlink" href="#what-quantum-machine-learning-is" title="Link to this heading">#</a></h2>
-<p>In the setting of Part II a quantum machine-learning model is a
+<p>One important family of quantum machine-learning models computes a
 function from a classical input to a real number, computed as the
 expectation value of an observable in a state prepared by a circuit
 that depends on the input and on parameters:</p>
@@ -612,11 +616,12 @@ map</em> circuit that writes the sample into the register, <span class="math not
 is a parametrized circuit, and <span class="math notranslate nohighlight">\(\hat{O}\)</span> is a Hermitian operator,
 usually a single Pauli <span class="math notranslate nohighlight">\(Z\)</span> or a product of them, whose expectation
 value is estimated by repeating the circuit and averaging the
-measurement outcomes. Every model in Chapters 9
-to 11 is a special case of Eq. (8.1).</p>
+measurement outcomes. Equation (8.1) is a starting point.
+The following examples differ in where the data enter, which quantities
+are measured and which parameters we train.</p>
 <ul class="simple">
 <li><p>The <em>quantum support-vector machine</em> of
-Chapter 9 has no trainable <span class="math notranslate nohighlight">\(W\)</span> at all. Its output is the overlap
+Chapter 9 with a fixed feature map estimates the squared overlap
 of two encoded states, <span class="math notranslate nohighlight">\(K(\vec{x},\vec{x}')=\vert\langle 0\vert U^{\dagger}(\vec{x})U(\vec{x}')\vert 0\rangle\vert^2\)</span>,
 which is Eq. (8.1) with <span class="math notranslate nohighlight">\(\hat{O}=\vert 0\rangle\langle 0\vert\)</span>
 and <span class="math notranslate nohighlight">\(U^{\dagger}(\vec{x}')\)</span> in the place of <span class="math notranslate nohighlight">\(W\)</span>; the quantum computer supplies a
@@ -630,29 +635,24 @@ data, a graph or a cost matrix, define a diagonal Hamiltonian <span class="math 
 classifier of Chapter 11 is Eq. (8.1) as it
 stands, with layers of rotations and entangling gates in
 <span class="math notranslate nohighlight">\(W(\vec{\theta})\)</span> and the sign of <span class="math notranslate nohighlight">\(f\)</span> as the predicted class; its
-parameters are trained by gradient descent, with gradients that the
-quantum computer itself can evaluate exactly by the parameter-shift
-rule [Mitarai2018,Schuld2019gradients].</p></li>
+parameters can be trained by gradient descent. The parameter-shift
+identity [Mitarai2018,Schuld2019gradients] is exact for the
+specified generators. Its estimates from finitely many shots fluctuate,
+as in Chapter 6.</p></li>
 <li><p>The <em>quantum Boltzmann machine</em> of Chapter 12
 replaces the pure state by the thermal state <span class="math notranslate nohighlight">\(e^{-\beta H(\vec{\theta})}/Z\)</span>
 of a parametrized Hamiltonian, and its training adjusts <span class="math notranslate nohighlight">\(H\)</span> so that
 the measurement statistics of the thermal state match those of the
 data.</p></li>
 </ul>
-<p>The quantum computer, in all four, is used as a device that prepares a
-state in a <span class="math notranslate nohighlight">\(2^n\)</span>-dimensional space and estimates expectation values in
-it; the learning, the comparison with the labels and the update of the
-parameters, is classical. This is the <em>hybrid</em> architecture of
-Fig. 8.1, the same architecture as the variational
-quantum eigensolver, and the reader who knows VQE from
-Chapter 6 will recognize every piece of it: the ansatz is
-<span class="math notranslate nohighlight">\(W(\vec{\theta})\)</span>, the Hamiltonian is <span class="math notranslate nohighlight">\(\hat{O}\)</span>, and the only new
-element is the encoding <span class="math notranslate nohighlight">\(U(\vec{x})\)</span>, which makes the circuit depend on
-data. That element turns out to be decisive; Schuld’s remark that
-“the way that data is encoded into quantum states is the main
-ingredient that can potentially set quantum models apart from
-classical machine learning models” [Schuld2021kernel] could serve
-as the motto of the whole of Part II.</p>
+<p>Figure 8.1 shows the hybrid workflow for a
+supervised circuit model. A classical optimizer uses measurements
+from the circuit to update its parameters. In kernel classification
+we can estimate a fixed Gram matrix before starting the optimization.
+In QAOA the objective is the expected cost of a sampled string.
+In a Boltzmann machine the Hamiltonian itself changes during training.
+In each case ask what the quantum device must prepare, what it must
+measure and which work remains classical.</p>
 </section>
 <section id="why-quantum">
 <h2>Why quantum?<a class="headerlink" href="#why-quantum" title="Link to this heading">#</a></h2>
@@ -699,7 +699,7 @@ factorize into one-dimensional pieces, and this is where a quantum
 kernel can differ from any classical kernel that is cheap to evaluate.
 The angle encoding of Section <em>Loading classical data into qubits</em>, which puts one
 feature on one qubit and entangles nothing, has a kernel that is a
-product of cosines (Exercise 8.2) and is simulated by a
+product of cosines (Exercise 2) and is simulated by a
 classical computer in <span class="math notranslate nohighlight">\(\bigO(d)\)</span> operations; the entangling feature
 map of Havlíček <em>et al.</em> [Havlicek2019] has a kernel
 that, for enough qubits, no known classical method evaluates
@@ -739,55 +739,46 @@ than a product are the same reasons that Part I gives
 for every near-term algorithm, with two additions, data encoding and
 fair benchmarking, that are specific to learning.</p>
 <p><strong>Hardware.</strong>
-The qubits of today’s machines decohere in microseconds to
-milliseconds, two-qubit gates fail at the level of <span class="math notranslate nohighlight">\(10^{-3}\)</span> to
-<span class="math notranslate nohighlight">\(10^{-2}\)</span>, and circuits must therefore be shallow. A model whose
-accuracy depends on a deep entangling feature map, or on many layers
-of <span class="math notranslate nohighlight">\(W(\vec{\theta})\)</span>, cannot be run as written. Every result in these notes
-is obtained on a classical state-vector simulator of our own, in
-which the state never decoheres, and the chapters say where a real
-device would differ.</p>
+An implementation depends on the native gates, connectivity, coherence
+times and calibration of a particular processor. For a concrete
+comparison, count the two-qubit gates after routing and record the
+duration of the longest circuit. The state-vector experiments in this
+part use ideal gates unless noise is explicitly included. Increasing
+the number of shots cannot remove a systematic gate error.</p>
 <p><strong>Shot noise.</strong>
-Every number a quantum computer returns is an estimate from a finite
-number <span class="math notranslate nohighlight">\(S\)</span> of repetitions, with a statistical error that falls only as
-<span class="math notranslate nohighlight">\(1/\sqrt{S}\)</span>. For a kernel method this means that every entry of the
-<span class="math notranslate nohighlight">\(N\times N\)</span> kernel matrix is noisy, and Section <em>Kernels from a finite number of shots</em> shows
-what that does to the classifier; for a variational model it means
-that every gradient component is noisy, and the optimizer must be one
-that tolerates that.</p>
+For independent repetitions with single-shot variance <span class="math notranslate nohighlight">\(v\)</span>,
+a sample mean has standard error <span class="math notranslate nohighlight">\(\sqrt{v/S}\)</span>. The variance depends
+on the state and the observable. In particular the diagonal of an
+ideal fidelity kernel is known without sampling. Section <em>Kernels from a finite number of shots</em>
+studies noisy estimates of a full kernel matrix.</p>
 <p><strong>Data encoding.</strong>
-A quantum computer cannot read a file. Every sample has to be written
-into the register by a circuit, and the choice of that circuit, taken
-up in Section <em>Loading classical data into qubits</em> and throughout
-Chapter 9, is both the main design freedom of a quantum
-model and its main cost: an encoding that is cheap uses one qubit per
-feature and an encoding that is compact needs a circuit of depth
-exponential in the number of qubits.</p>
+For classical samples we must account for state preparation.
+A layer of angle rotations can use one qubit per feature. Amplitude
+encoding needs only <span class="math notranslate nohighlight">\(\lceil\log_2 d\rceil\)</span> qubits for <span class="math notranslate nohighlight">\(d\)</span> components,
+but preparing a generic vector takes order <span class="math notranslate nohighlight">\(d\)</span> elementary operations.
+Structure in the data or a different access model can change the cost.</p>
 <p><strong>Trainability.</strong>
-The cost landscape of a generic parametrized circuit on <span class="math notranslate nohighlight">\(n\)</span> qubits is
-exponentially flat: the variance of any gradient component falls as
-<span class="math notranslate nohighlight">\(2^{-n}\)</span> once the circuit is deep enough to approximate a random
-unitary [McClean2018]. These <em>barren plateaus</em>, familiar from
-VQE, are made worse in learning by the need to evaluate the circuit on
-every training sample, and the analogous phenomenon for kernels,
-exponential concentration of all kernel values towards a constant
-[Thanasilp2024], limits which feature maps can be used at scale.</p>
+For sufficiently random circuits, gradients of a bounded observable
+can have exponentially small variance across initializations
+[McClean2018]. The decay rate depends on the observable and
+circuit ensemble, as Section <em>Barren plateaus</em> demonstrates.
+A related difficulty arises if the differences between kernel
+entries become too small to resolve [Thanasilp2024].</p>
 <p><strong>Scale and benchmarks.</strong>
-The experiments that can be run today have tens of qubits and
-hundreds of samples, while the classical methods they are compared
-with handle millions of both. A fair comparison therefore has to be
-made on small problems, where classical kernels and small neural
-networks are hard to beat, and much of the early literature reported
-quantum models that matched a classical baseline rather than exceeded
-it [Cerezo2022]. We follow the same discipline: every quantum
-model in Part II is run beside the classical model it replaces, on
-the same data, in the same program.</p>
+A comparison needs the same prediction task and the same data
+split [Cerezo2022]. Reserve the test set before scaling the
+features. Fit the scaler on the training set, choose bandwidths and
+circuit depths on validation data, then evaluate the chosen models on
+the held-out test set. Repeat with several splits when data are scarce.
+Include a classical method with the same feature map whenever feasible.
+A difference of one correct classification on thirty test samples is
+already <span class="math notranslate nohighlight">\(3.3\)</span> percentage points. Report the count alongside the fraction.</p>
 </section>
 <section id="variational-circuits-reconsidered">
 <h2>Variational circuits reconsidered<a class="headerlink" href="#variational-circuits-reconsidered" title="Link to this heading">#</a></h2>
-<p>The models of Chapters 10 to 12 are all
-<em>variational</em>: a circuit with adjustable parameters, a cost
-measured on a quantum device, and a classical optimizer in a loop.
+<p>In QAOA and variational neural networks a classical optimizer
+adjusts a circuit using measured costs. Chapter 12 also
+examines a different task, fitting a Hamiltonian from thermal data.
 More than a decade after the first proposals this architecture is not being
 abandoned, but its role is being reassessed, and a textbook written in
 2026 owes the reader an account of why. Our reading of the literature
@@ -798,15 +789,13 @@ information-processing task, with substantial classical learning
 around it. The reasons are three connected difficulties, each of which
 the later chapters meet in a concrete form.</p>
 <p><strong>Trainability.</strong>
-The gradients of a generic parametrized circuit become exponentially
-small as the number of qubits grows (the barren plateaus of the
-previous section, reproduced numerically in
-Section <em>Barren plateaus</em>), and noise and finite measurement
-statistics compound the problem: a gradient that is <span class="math notranslate nohighlight">\(10^{-6}\)</span> in
-exact arithmetic cannot be resolved with <span class="math notranslate nohighlight">\(10^{4}\)</span> shots. The remedies,
-shallow circuits, local costs, structured ansätze and informed
-initializations, all restrict the circuit to a corner of the space of
-unitaries.</p>
+For a gradient component of order <span class="math notranslate nohighlight">\(10^{-6}\)</span> estimated from two
+shifted circuits with order-one outcome variances, <span class="math notranslate nohighlight">\(10^4\)</span> shots per
+shift leave a standard error of order <span class="math notranslate nohighlight">\(10^{-2}\)</span>. In
+Section <em>Barren plateaus</em> we distinguish fluctuations across
+initializations from measurement noise at one initialization.
+Local costs, structured circuits and informed starting points can
+help, depending on the task.</p>
 <p><strong>Classical competition.</strong>
 The corner is often one that a classical computer can reach. The
 circuits that provably avoid barren plateaus are, in many of the
@@ -902,12 +891,13 @@ variational circuits as machine-learning models:
 Chapters 10 and 11 begin where that section
 ends. Chapter 3, with its four model Hamiltonians
 (Lipkin, pairing, Hubbard and Heisenberg), full configuration
-interaction, Hartree–Fock and coupled-cluster theory, is the source
-of the Hamiltonians that reappear here as targets, in particular the
-transverse-field Ising and Heisenberg chains of Chapters 11
-and 12; its last two sections supply the Pauli strings, the
-Jordan–Wigner transformation and the measurement of a Pauli sum, which
-is how every expectation value in Part II is estimated.
+interaction, Hartree–Fock and coupled-cluster theory, introduces the spin and fermion models of Part I.
+The Heisenberg model is a starting point for the exchange interactions
+in Chapter 12. The transverse-field Ising chain provides
+an additional test in Chapters 11 and 12.
+Sections <em>From fermions to qubits</em> and <em>From Pauli sums to circuits and measurements</em> introduce
+Pauli strings, the Jordan–Wigner transformation and the measurement
+of Pauli sums.
 Chapter 5, on the quantum Fourier transform, phase
 estimation and the linear-system algorithm, is the background to the
 speedup claims of Section <em>Why quantum?</em>. Chapter 7, on
@@ -997,9 +987,14 @@ becomes the computational basis state with that label,</p>
 \[
 \vec{x}=(b_1,\dots,b_m)\in\{0,1\}^m \;\longmapsto\; \vert b_1 b_2\cdots b_m\rangle .\tag{8.2}
 \]</div>
-<p>It costs <span class="math notranslate nohighlight">\(m\)</span> qubits per feature and a circuit of <span class="math notranslate nohighlight">\(X\)</span> gates, and its
-only use in learning is in models that process superpositions of many
-samples at once, which require the quantum random-access memory of Section <em>Why quantum?</em>.</p>
+<p>For <span class="math notranslate nohighlight">\(d\)</span> features at <span class="math notranslate nohighlight">\(m\)</span> bits each this costs <span class="math notranslate nohighlight">\(dm\)</span> qubits and at
+most <span class="math notranslate nohighlight">\(dm\)</span> single-qubit <span class="math notranslate nohighlight">\(X\)</span> gates per example. The fidelity kernel is
+one for identical strings and zero otherwise. This makes the raw
+encoding a poor measure of proximity between distinct numbers.
+A downstream circuit can still compute a useful function of the
+bits. Loading a single known string requires no quantum memory.
+Coherent queries to a collection of samples are a separate
+resource assumption.</p>
 <p><strong>Angle encoding.</strong>
 Each feature becomes the angle of a rotation of its own qubit,</p>
 <div class="math notranslate nohighlight">
@@ -1016,14 +1011,13 @@ a product state, so the overlap of two encoded samples factorizes,</p>
 \]</div>
 <p>which is a perfectly good classical kernel; and the state is periodic
 in every feature with period <span class="math notranslate nohighlight">\(4\pi\)</span> (and the probabilities with
-period <span class="math notranslate nohighlight">\(2\pi\)</span>), so a feature whose range exceeds <span class="math notranslate nohighlight">\(\pi\)</span> is no longer encoded
-faithfully: two samples that differ by more than <span class="math notranslate nohighlight">\(\pi\)</span> become more
-similar again, and two that differ by <span class="math notranslate nohighlight">\(2\pi\)</span> are encoded into the same
-state
-(right panel of Fig. 8.2). The data are therefore rescaled, feature
-by feature, into <span class="math notranslate nohighlight">\([0,\pi]\)</span> before they are encoded; all programs of the
-book do this with the <code class="docutils literal notranslate"><span class="pre">Scaler</span></code> class of
-<a class="reference external" href="https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/BookPrograms/common"><code class="docutils literal notranslate"><span class="pre">LectureMaterial/BookPrograms/common/datasets.py</span></code></a>. Repeating the rotations and
+period <span class="math notranslate nohighlight">\(2\pi\)</span>). The fidelity decreases with distance only up
+to <span class="math notranslate nohighlight">\(\pi\)</span>. Beyond that it rises again, and a change by <span class="math notranslate nohighlight">\(2\pi\)</span>
+gives the same physical state (Fig. 8.2).
+A common choice is to map the training range of each feature to
+<span class="math notranslate nohighlight">\([0,\pi]\)</span> with <code class="docutils literal notranslate"><span class="pre">Scaler</span></code> from <a class="reference external" href="https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/BookPrograms/common"><code class="docutils literal notranslate"><span class="pre">LectureMaterial/BookPrograms/common/datasets.py</span></code></a>.
+Apply the same affine transformation to test values. They can
+lie outside this interval. Repeating the rotations and
 interleaving them with entangling gates turns the angle encoding into
 the entangling feature maps of Chapter 9.</p>
 <p><strong>Amplitude encoding.</strong>
@@ -1034,7 +1028,10 @@ becomes the amplitude vector,</p>
 \vert\phi(\vec{x})\rangle=\frac{1}{\Vert\vec{x}\Vert}\sum_{k=1}^{d}x_k\vert k-1\rangle,
 \qquad n=\lceil\log_2 d\rceil .\tag{8.5}
 \]</div>
-<p>It is the most compact encoding, <span class="math notranslate nohighlight">\(\log_2 d\)</span> qubits for <span class="math notranslate nohighlight">\(d\)</span> features
+<p>This map requires <span class="math notranslate nohighlight">\(\vec{x}\ne0\)</span>. Multiplying a sample by any nonzero
+real scalar leaves its physical state unchanged. If the label depends
+on the norm, we have thrown away information before training starts.
+For <span class="math notranslate nohighlight">\(d\ge2\)</span> the encoding uses <span class="math notranslate nohighlight">\(\lceil\log_2 d\rceil\)</span> qubits for <span class="math notranslate nohighlight">\(d\)</span> features
 (Fig. 8.2), and the one assumed by the
 linear-algebra algorithms of Section <em>Why quantum?</em>; its
 kernel is <span class="math notranslate nohighlight">\((\vec{x}^{T}\vec{x}')^2/(\Vert\vec{x}\Vert^2\Vert\vec{x}'\Vert^2)\)</span>,
@@ -1042,10 +1039,11 @@ the squared cosine of the angle between the samples. Its cost is the
 circuit that prepares an arbitrary state of <span class="math notranslate nohighlight">\(n\)</span> qubits, which in
 general needs <span class="math notranslate nohighlight">\(\bigO(2^n)=\bigO(d)\)</span> gates, so that the saving in qubits
 is paid for in depth.</p>
-<p>The program prints the three encodings of one small vector:</p>
+<p>The program loads an integer and then uses the same real vector for
+the angle and amplitude encodings.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 <span class="kn">from</span> <span class="nn">data_encodings</span> <span class="kn">import</span> <span class="n">basis_encoding</span><span class="p">,</span> <span class="n">angle_encoding</span><span class="p">,</span> <span class="n">amplitude_encoding</span>
 
 <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.3</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">])</span>
@@ -1061,32 +1059,29 @@ is paid for in depth.</p>
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(+1.0000+0.0000j)|101&gt;
 (+0.4142+0.0000j)|0000&gt; + (+0.1512+0.0000j)|0001&gt; + (+0.6451+0.0000j)|0010&gt; + (+0.2355+0.0000j)|0011&gt; + (+0.2834+0.0000j)|0100&gt; + (+0.1034+0.0000j)|0101&gt; + (+0.4413+0.0000j)|0110&gt; + (+0.1611+0.0000j)|0111&gt; + (+0.0626+0.0000j)|1000&gt; + (+0.0229+0.0000j)|1001&gt; + (+0.0975+0.0000j)|1010&gt; + (+0.0356+0.0000j)|1011&gt; + (+0.0428+0.0000j)|1100&gt; + (+0.0156+0.0000j)|1101&gt; + (+0.0667+0.0000j)|1110&gt; + (+0.0243+0.0000j)|1111&gt;
 (+0.1223+0.0000j)|00&gt; + (+0.4891+0.0000j)|01&gt; + (+0.8151+0.0000j)|10&gt; + (+0.2853+0.0000j)|11&gt;
-0.8512255159327679 0.851225515932768
+0.8512255159327676 0.851225515932768
 </pre></div>
 </div>
 </div>
 </div>
 <p>The two numbers in the last line agree, <span class="math notranslate nohighlight">\(0.8512\)</span>: the kernel of the
 angle encoding is the product of cosines of Eq. (8.4).</p>
-<p><img alt="Left the number of qubits needed to encode d features in the basis enc" src="../BookFigures/chapter8/qubitcount.png" /></p>
+<p><img alt="Left the number of qubits needed to encode d features in the basis enc" src="../_images/qubitcount.png" /></p>
 <p><em>Figure 8.2: Left: the number of qubits needed to encode <span class="math notranslate nohighlight">\(d\)</span> features in the basis encoding (eight bits per feature), the angle encoding and the amplitude encoding. Right: the probability of reading <span class="math notranslate nohighlight">\(1\)</span> from the qubit <span class="math notranslate nohighlight">\(R_y(x)\vert 0\rangle\)</span> as a function of the feature value <span class="math notranslate nohighlight">\(x\)</span>. The state is periodic, so features are rescaled into <span class="math notranslate nohighlight">\([0,\pi]\)</span> (shaded) before they are encoded.</em></p>
 </section>
 <section id="the-plan-of-part-ii">
 <h2>The plan of Part II<a class="headerlink" href="#the-plan-of-part-ii" title="Link to this heading">#</a></h2>
-<p>Table 8.2 lists the chapters of Part II. Each of
-Chapters 9 to 12 takes a classical model,
-derives it in enough detail that the reader could implement it,
-replaces one of its components by a quantum circuit, and runs both
-versions on the same data. They are meant to be read in order, since
-the kernel of Chapter 9 reappears as the unifying
-concept in Chapter 11, and the variational loop of
-Chapter 10 is the training loop of
-Chapters 11 and 12.
-Chapter 13 is a placeholder for the third kind of
-learning of Section <em>What machine learning is</em>, reinforcement learning and its
-quantum versions, which a later edition will fill; and
-Chapter 14 collects the summary and the
-perspectives of both parts of the notes.</p>
+<p>Table 8.2 summarizes the applications of Part II.
+The fixed kernels of Chapter 9 and the variational
+loop of Chapter 10 give two points of comparison for
+the trainable circuits of Chapter 11. In
+Chapter 12 we ask what measurements are needed to
+learn a distribution or a thermal state.
+Chapter 13 turns to the third kind of learning in
+Section <em>What machine learning is</em>. In reinforcement learning we must also
+specify which data an agent can observe and how its actions affect
+future rewards. Chapter 14 brings both parts
+of the notes together.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Chapter</p></th>
@@ -1117,14 +1112,14 @@ perspectives of both parts of the notes.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">chapter12/</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>13</p></td>
-<td><p>reinforcement learning (placeholder)</p></td>
-<td><p>policies and value functions on circuits</p></td>
-<td><p>—</p></td>
+<td><p>reinforcement learning</p></td>
+<td><p>six-pulse qubit control</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">chapter13/</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>14</p></td>
 <td><p>summary and perspectives of both parts</p></td>
 <td><p></p></td>
-<td><p>—</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">chapter14/</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -1161,7 +1156,7 @@ and Qiskit [Qiskit2024] appear only in clearly marked optional
 examples, which run when the package is installed and are skipped when
 it is not. Every number and every figure in the text is produced by a
 program named in the closing section of its chapter, and the
-notebooks in <code class="docutils literal notranslate"><span class="pre">LectureMaterial/Notebooks/chapterN/</span></code> are generated from the
+notebooks in <a class="reference external" href="https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/Notebooks"><code class="docutils literal notranslate"><span class="pre">LectureMaterial/Notebooks/</span></code></a> are generated from the
 chapter text and those programs, so that the reader can execute the
 chapter.</p>
 </section>
@@ -1218,7 +1213,7 @@ modules of <a class="reference external" href="https://github.com/CompPhysics/Qu
 <p>Each cell below runs one of the programs listed above as a script and shows the figures it writes to <code class="docutils literal notranslate"><span class="pre">BookFigures/</span></code>.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter8/data_encodings.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -1234,13 +1229,11 @@ basis encoding of k = 5 on 3 qubits:    (+1.0000+0.0000j)|101&gt;
 angle encoding (R_y), 4 qubits:          (+0.4142+0.0000j)|0000&gt; + (+0.1512+0.0000j)|0001&gt; + (+0.6451+0.0000j)|0010&gt; + (+0.2355+0.0000j)|0011&gt; + (+0.2834+0.0000j)|0100&gt; + (+0.1034+0.0000j)|0101&gt; + (+0.4413+0.0000j)|0110&gt; + (+0.1611+0.0000j)|0111&gt; + (+0.0626+0.0000j)|1000&gt; + (+0.0229+0.0000j)|1001&gt; + (+0.0975+0.0000j)|1010&gt; + (+0.0356+0.0000j)|1011&gt; + (+0.0428+0.0000j)|1100&gt; + (+0.0156+0.0000j)|1101&gt; + (+0.0667+0.0000j)|1110&gt; + (+0.0243+0.0000j)|1111&gt;
 amplitude encoding, 2 qubits:            (+0.1223+0.0000j)|00&gt; + (+0.4891+0.0000j)|01&gt; + (+0.8151+0.0000j)|10&gt; + (+0.2853+0.0000j)|11&gt;
 |&lt;phi(x)|phi(x&#39;)&gt;|^2 for the angle encoding = 0.8512 = prod_i cos^2((x_i-x&#39;_i)/2)
+figures qubitcount and periodic written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figures qubitcount and periodic written
-</pre></div>
-</div>
-<img alt="../_images/9f4bbb465e44182cb5d63533574e5aa09c5b4742c5294ba2540cf7ab5f03264d.png" src="../_images/9f4bbb465e44182cb5d63533574e5aa09c5b4742c5294ba2540cf7ab5f03264d.png" />
-<img alt="../_images/0a3ccd7b4242dbff0d4881a3b7c07d39400a9486440837db00d3b4fc3bb6a578.png" src="../_images/0a3ccd7b4242dbff0d4881a3b7c07d39400a9486440837db00d3b4fc3bb6a578.png" />
+<img alt="../_images/e3d9573e58f5df6dffc4998260ebe5f1041139fba236b2e32fa4cb892c81ac48.png" src="../_images/e3d9573e58f5df6dffc4998260ebe5f1041139fba236b2e32fa4cb892c81ac48.png" />
+<img alt="../_images/fbdd5aa724d414e38ffc24aa1c38b29f738d637e36a79b1541ae88242dfa1fe8.png" src="../_images/fbdd5aa724d414e38ffc24aa1c38b29f738d637e36a79b1541ae88242dfa1fe8.png" />
 </div>
 </div>
 </section>
@@ -1277,12 +1270,12 @@ amplitude encoding, 2 qubits:            (+0.1223+0.0000j)|00&gt; + (+0.4891+0.0
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="../chapter7/chapter7.html"
+       href="../chapter7/hubbard_comparison.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Chapter 7: Advanced Eigenstate Algorithms: The Rodeo Algorithm and Filtering</p>
+        <p class="prev-next-title">Six ways to measure the energy of a four-site Hubbard ring</p>
       </div>
     </a>
     <a class="right-next"

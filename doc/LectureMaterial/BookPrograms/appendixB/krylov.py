@@ -1,5 +1,5 @@
 """Appendix B, Sec. B.6: the power method and the Lanczos algorithm, the
-classical relatives of imaginary-time evolution (Sec. 4.9), phase estimation
+classical relatives of imaginary-time evolution (Sec. 4.10), phase estimation
 (chapter 5) and the filters of chapter 7.
 
     power_method(matvec, v0, m, shift)   Rayleigh quotients of (shift - H)^k v0

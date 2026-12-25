@@ -11,14 +11,18 @@ uses what the QDK adds to a simulator:
 2. resolution refinement 2 -> 4 levels and the rodeo filter, with deferred
    measurement and with mid-circuit measurement and shots, against
    ``pairing_refinement`` and ``RodeoFilter`` of chapter 7 (Fig. A.rodeoqdk);
-3. gate counts from the compiled QIR (Table A.qdkgates);
-4. logical counts and physical resource estimates (Table A.qdkestimates);
+3. gate counts from the compiled QIR (Table A.qdkgates), and the native gates
+   of the neutral-atom device model with a sampled run;
+4. logical counts and physical resource estimates (Table A.qdkestimates;
+   qdk_pairing_isa.py takes these estimates apart);
 5. a run with depolarizing noise;
-6. the model as one- and two-electron integrals in QDK/Chemistry (optional:
-   pip install qdk-chemistry).
+6. the model as one- and two-electron integrals in QDK/Chemistry and the
+   workflow of that library on it: exact solver, qubit mapping, state
+   preparation, energy from shots, iterative phase estimation
+   (Table A.qdkchemistry; optional: pip install qdk-chemistry).
 
 Needs:  pip install qdk pandas   (pandas for the resource estimator's tables).
-About two minutes.
+About four minutes.
 """
 import os, re, sys, time, pathlib
 from collections import Counter
@@ -121,6 +125,19 @@ if __name__ == "__main__":
     E_qdk = np.vdot(psi, H @ psi).real
     print(f"pair ansatz in Q#: energy {E_qdk:.6f} (notes {E_vqe:.6f}), infidelity {1 - abs(GS @ psi) ** 2:.2e}")
     assert abs(E_qdk - E_vqe) < 1e-9
+    # the Pauli-rotation primitive as the QDK draws it: basis changes, a CNOT ladder and one ZZ rotation
+    print("the circuit of Exp([PauliX, PauliX, PauliX, PauliY], 0.3, qs):")
+    print(qsharp.circuit("{ use qs = Qubit[4]; Exp([PauliX, PauliX, PauliX, PauliY], 0.3, qs); }"))
+    # a first observable from shots: the occupation numbers of the four levels
+    n_shots = 2000
+    samples = qsharp.run(qdk.code.SampleAnsatz, n_shots, THETA, seed=1)
+    bits = np.array([[r == qsharp.Result.One for r in shot] for shot in samples], dtype=float)
+    sector_bits = np.array([[(I >> (2 * K - 1 - j)) & 1 for j in range(2 * K)] for I in SECTOR], dtype=float)
+    occupation = lambda state: (np.abs(state) ** 2) @ sector_bits.reshape(len(SECTOR), K, 2).sum(axis=2)
+    print("level p                       0       1       2       3")
+    print("exact ground state        " + "  ".join(f"{x:.4f}" for x in occupation(GS)))
+    print("pair ansatz, state        " + "  ".join(f"{x:.4f}" for x in occupation(psi)))
+    print(f"pair ansatz, {n_shots} shots   " + "  ".join(f"{x:.4f}" for x in bits.reshape(n_shots, K, 2).sum(axis=2).mean(axis=0)))
 
     rr = pairing_refinement(2, 4, N, G, buffer=MU_BUF)
     print(f"{'T':>4} {'steps':>6} {'p (QDK)':>10} {'p (chapter 7)':>14} {'|<notes|QDK>|':>14}")
@@ -130,6 +147,14 @@ if __name__ == "__main__":
         print(f"{T:4d} {n_s:6d} {abs(GS @ psi) ** 2:10.6f} {rr.overlap(ref):14.6f} {abs(np.vdot(ref, psi)):13.9f}")
         assert abs(abs(np.vdot(ref, psi)) - 1) < 1e-8
     refined = psi                                           # T = 30, 80 steps
+    # overlap against the adiabatic time: second-order steps of 0.375 in Q#, exact time slices in chapter 7
+    Ts = [2, 4, 6, 8, 12, 16, 20, 25, 30]
+    p_qdk = [abs(GS @ dumped(qdk.code.DumpRefine, float(T), int(np.ceil(T / 0.375)), MU_BUF, G)[SECTOR]) ** 2 for T in Ts]
+    p_exact = [rr.overlap(rr.evolve(T, 200)) for T in Ts]
+    print("refinement against the adiabatic time T")
+    print("T                 " + "  ".join(f"{T:7d}" for T in Ts))
+    print("p, Q# steps 0.375 " + "  ".join(f"{p:7.4f}" for p in p_qdk))
+    print("p, exact slices   " + "  ".join(f"{p:7.4f}" for p in p_exact))
 
     def qdk_rodeo(refine, times, E):
         """Accepted branch after the cycles `times` (deferred measurement): (state in the sector, acceptance)."""
@@ -155,6 +180,9 @@ if __name__ == "__main__":
     t0 = time.time()
     runs = qsharp.run(qdk.code.HFAndFilter, shots, TIMES[:3], float(E0), DT, G, seed=1000)
     accepted = np.mean([all(r == qsharp.Result.Zero for r in shot) for shot in runs])
+    # shot i of a seeded run uses seed + i: independent batches need seeds that are far apart
+    per_cycle = np.cumprod(np.array([[r == qsharp.Result.Zero for r in shot] for shot in runs]), axis=1).mean(axis=0)
+    print("acceptance after 1, 2, 3 cycles from the shots: " + ", ".join(f"{x:.4f}" for x in per_cycle))
     _, P3 = qdk_rodeo(False, TIMES[:3], E0)
     print(f"mid-circuit measurement, {shots} shots of HFAndFilter with three cycles: acceptance {accepted:.3f} "
           f"+- {np.sqrt(P3 * (1 - P3) / shots):.3f}, exact {P3:.4f}  ({time.time() - t0:.0f} s)")
@@ -202,6 +230,23 @@ if __name__ == "__main__":
     aux = qsharp.logical_counts(qdk.code.CountCoarseControlled)["numQubits"] - 4
     print(f"coarse term with the library's multi-controlled phase gate: {c['ccx']} Toffoli and {c['cx']} CNOT gates, "
           f"{aux} auxiliary qubits")
+    try:
+        from qdk.simulation import NeutralAtomDevice
+        device = NeutralAtomDevice()                          # zoned neutral-atom machine: CZ, sqrt(X), virtual Rz
+        qir_ansatz = base.compile(base.code.SampleAnsatz, THETA)
+        native = Counter(re.findall(r"call void @__quantum__qis__(\w+?)__(?:body|adj)", str(device.compile(qir_ansatz))))
+        print("native gates of the pair ansatz on the neutral-atom device model:",
+              ", ".join(f"{native[g]} {g.upper()}" for g in ("cz", "sx", "rz", "mresetz")))
+        assert native["cz"] == 192
+        n_shots = 1000
+        samples = device.simulate(qir_ansatz, shots=n_shots, seed=1)
+        labels = Counter("".join("1" if r == qsharp.Result.One else "0" for r in shot) for shot in samples)
+        psi_ansatz = dumped(qdk.code.DumpPairLadder, THETA, [(0, 2), (0, 3), (1, 2), (1, 3)], 2, 4)
+        print(f"   determinant   sampled ({n_shots} shots)   |amplitude|^2")
+        for label, count in labels.most_common():
+            print(f"   {label}      {count / n_shots:.3f}                 {abs(psi_ansatz[int(label, 2)]) ** 2:.3f}")
+    except ImportError as err:
+        print("neutral-atom device model skipped:", err)
 
     # ======================================================== 4. resource estimates
     print("\n=== 4. Logical counts and physical resource estimates (two rodeo cycles each)")
@@ -255,40 +300,102 @@ if __name__ == "__main__":
         sys.exit("qdk-chemistry is not installed; skipped")
     print("qdk-chemistry", version("qdk-chemistry"))
 
-    def pairing_integrals(k, g):
+    def pairing_integrals(k, g, exchange_partner=True):
         """One- and two-electron integrals in chemists' notation: h_pp = p,
         (pq|pq) = (pq|qp) = -g/2 (pair transfer and its exchange partner),
-        (pp|qq) = -g/4 (removes the density part of the partner), (pp|pp) = -g/2."""
+        (pp|qq) = -g/4 (removes the density part of the partner), (pp|pp) = -g/2.
+        With exchange_partner=False only (pq|pq) is set: not eight-fold symmetric."""
         h1 = np.diag(np.arange(k, dtype=float))
         h2 = np.zeros((k,) * 4)
         for p in range(k):
             h2[p, p, p, p] = -g / 2
             for q in range(k):
                 if p != q:
-                    h2[p, q, p, q] = h2[p, q, q, p] = -g / 2
-                    h2[p, p, q, q] = -g / 4
+                    h2[p, q, p, q] = -g / 2
+                    if exchange_partner:
+                        h2[p, q, q, p] = -g / 2
+                        h2[p, p, q, q] = -g / 4
         return h1, h2
+
+    def chemistry_hamiltonian(h1, h2):
+        container = qcd.CanonicalFourCenterHamiltonianContainer(h1, h2.reshape(-1), qcd.ModelOrbitals(len(h1)), 0.0,
+                                                                np.zeros_like(h1))
+        return qcd.Hamiltonian(container)
 
     h1, h2 = pairing_integrals(K, G)
     assert all(np.allclose(h2, h2.transpose(t)) for t in [(1, 0, 2, 3), (0, 1, 3, 2), (2, 3, 0, 1)])   # eight-fold symmetry
-    container = qcd.CanonicalFourCenterHamiltonianContainer(h1, h2.reshape(-1), qcd.ModelOrbitals(K), 0.0, np.zeros_like(h1))
-    hamiltonian = qcd.Hamiltonian(container)
-    E_cas, wfn = create("multi_configuration_calculator", "macis_cas").run(
-        hamiltonian, n_active_alpha_electrons=N // 2, n_active_beta_electrons=N // 2)
+    hamiltonian = chemistry_hamiltonian(h1, h2)
+    cas = create("multi_configuration_calculator", "macis_cas")
+    mapper = create("qubit_mapper", "qdk")
+    E_cas, wfn = cas.run(hamiltonian, n_active_alpha_electrons=N // 2, n_active_beta_electrons=N // 2)
     print(f"complete-active-space energy (MACIS) {E_cas:.10f}, exact diagonalization of chapter 7 {E0:.10f}")
     assert abs(E_cas - E0) < 1e-9
     print("leading determinants (2 = doubly occupied level):",
           {d.to_string(): round(c, 4) for d, c in wfn.get_top_determinants(max_determinants=6).items()})
-    qubit_op = create("qubit_mapper", "qdk").run(hamiltonian, qcd.MajoranaMapping.jordan_wigner(num_modes=2 * K))
+    qubit_op = mapper.run(hamiltonian, qcd.MajoranaMapping.jordan_wigner(num_modes=2 * K))
     op = qubit_op.to_interleaved(K)                        # (level, spin) order; the mapper's default is all up, then all down
     from pauli import PauliSum
-    terms = {}
-    for label, c in zip(op.pauli_strings, op.coefficients):
-        terms[label[::-1]] = terms.get(label[::-1], 0) + c  # qubit 0 is the rightmost character there
-    H_chem = PauliSum(terms, 2 * K).matrix()[np.ix_(SECTOR, SECTOR)].real
+
+    def sector_matrix(operator):
+        """The four-particle block of a qubit operator of the library, in the conventions of the notes."""
+        terms = {}
+        for label, c in zip(operator.pauli_strings, operator.coefficients):
+            terms[label[::-1]] = terms.get(label[::-1], 0) + c  # qubit 0 is the rightmost character there
+        return PauliSum(terms, 2 * K).matrix()[np.ix_(SECTOR, SECTOR)].real
+
+    H_chem = sector_matrix(op)
     is_paired = np.array([all(((s >> (7 - 2 * p)) & 1) == ((s >> (6 - 2 * p)) & 1) for p in range(K)) for s in SECTOR])
     print(f"Jordan-Wigner qubit operator: {len(op.pauli_strings)} terms on {2 * K} qubits")
     print(f"seniority-zero block: max |H_chemistry - H_pairing| = {np.abs(H_chem[np.ix_(is_paired, is_paired)] - H[np.ix_(is_paired, is_paired)]).max():.1e}; "
           f"coupling to broken pairs {np.abs(H_chem[np.ix_(is_paired, ~is_paired)]).max():.1e}")
     print("lowest levels, chemistry form:", np.round(np.linalg.eigvalsh(H_chem)[:3], 6), " pairing model:", np.round(evals[:3], 6))
     assert np.abs(H_chem[np.ix_(is_paired, is_paired)] - H[np.ix_(is_paired, is_paired)]).max() < 1e-12
+    # The symmetric integrals change broken-pair levels. Check sector isolation
+    # and the lowest eigenvalue of the whole four-particle block separately.
+    assert np.abs(H_chem[np.ix_(is_paired, ~is_paired)]).max() < 1e-12
+    assert abs(np.linalg.eigvalsh(H_chem)[0] - E0) < 1e-9
+
+    # a tensor that is not eight-fold symmetric is read differently by the solver and by the mapper
+    bare = chemistry_hamiltonian(*pairing_integrals(K, G, exchange_partner=False))
+    E_bare, _ = cas.run(bare, n_active_alpha_electrons=N // 2, n_active_beta_electrons=N // 2)
+    H_bare = sector_matrix(mapper.run(bare, qcd.MajoranaMapping.jordan_wigner(num_modes=2 * K)).to_interleaved(K))
+    paired_block = np.abs(H_bare[np.ix_(is_paired, is_paired)] - H[np.ix_(is_paired, is_paired)]).max()
+    print(f"with (pq|pq) alone: solver {E_bare:.6f}, lowest N = 4 level of the mapped operator {np.linalg.eigvalsh(H_bare)[0]:.6f}; "
+          f"seniority-zero block against the pairing model {paired_block:.1e}, largest difference of the 70 eigenvalues "
+          f"{np.abs(np.linalg.eigvalsh(H_bare) - evals).max():.1e}")
+    print("   (qdk-chemistry 2.3 gave -1.364452 for the mapped operator; from 2.4 on the two components agree)")
+
+    # the rest of the workflow (Table A.qdkchemistry): state preparation, energy from shots, phase estimation
+    from qdk_chemistry.data import AlgorithmRef
+    projected = create("projected_multi_configuration_calculator")
+    E_six, wfn_six = projected.run(hamiltonian, list(wfn.get_top_determinants(max_determinants=6).keys()))
+    E_det, wfn_det = projected.run(hamiltonian, list(wfn.get_top_determinants(max_determinants=1).keys()))
+    print(f"energy in the space of the six paired determinants {E_six:.10f}; single determinant {E_det:.4f}")
+    state_prep = create("state_prep", "sparse_isometry")
+    circuit_six, circuit_det = state_prep.run(wfn_six), state_prep.run(wfn_det)
+    estimator = create("expectation_estimator", "qdk")
+    estimator.settings().set("circuit_executor", AlgorithmRef("circuit_executor", "qdk_full_state_simulator"))
+    grouped = create("term_grouper", "qubit_wise_commuting").run(qubit_hamiltonian=qubit_op)
+    t0 = time.time()
+    energy, _ = estimator.run(circuit=circuit_six, qubit_hamiltonian=grouped, total_shots=50000)
+    print(f"energy estimator on the prepared state, 50000 shots: {energy.energy_expectation_value:.4f} +- "
+          f"{np.sqrt(energy.energy_variance):.4f} (exact {E0:.4f}; {time.time() - t0:.0f} s)")
+    bits, t_evolve = 8, 0.5
+    qpe = create("phase_estimation", "qdk_iterative")
+    qpe.settings().set("qpe_circuit_builder", AlgorithmRef(
+        "qpe_circuit_builder", "qdk_iterative", num_bits=bits,
+        unitary_builder=AlgorithmRef("hamiltonian_unitary_builder", "trotter", time=t_evolve, order=2, num_divisions=2)))
+    t0 = time.time()
+    result = qpe.run(state_preparation=circuit_det, qubit_hamiltonian=qubit_op)
+    resolution = 2 * np.pi / (t_evolve * 2 ** bits)
+    print(f"iterative phase estimation from the determinant, {bits} bits, t = {t_evolve}: bits {result.bitstring_msb_first}, "
+          f"energy {result.raw_energy:.4f} (exact {E0:.4f}, resolution {resolution:.3f}; {time.time() - t0:.0f} s)")
+    # For exp(-i H t), bin k encodes E = -k * resolution modulo 2*pi/t.
+    # The determinant is a superposition and a finite QPE register samples
+    # a distribution. A valid outcome can be many bins away from E0.
+    measured = result.bitstring_msb_first
+    assert len(measured) == bits and set(measured) <= {"0", "1"}
+    phase = 2 * np.pi * int(measured, 2) / 2**bits
+    assert np.isclose(np.exp(-1j * result.raw_energy * t_evolve), np.exp(1j * phase),
+                      rtol=0.0, atol=1e-10), "energy and measured QPE phase disagree"
+    print(f"distance from the exact ground energy: {abs(result.raw_energy - E0) / resolution:.2f} bins")

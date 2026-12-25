@@ -16,6 +16,11 @@ from uccsd_sector import UCCSDSector
 from filters_compared import PhaseEstimationFilter, dirichlet_amplitude
 from trotter_pipeline import PairingSplit
 from gate_budget import second_order, uccsd_counts
+from nucleation import (IsingNucleation, even_sector_matrix, even_states, hadamard_all, chain_modes,
+                        chain_sector_gap, adiabatic_time_bound, trotter_step_bound)
+from nucleation_compared import GaussianChain, all_at_once, pairing_growth
+from optimized_nucleation import LayeredAnsatz, bond_diagonals
+from optimize import numerical_gradient
 from fockspace import SlaterBasis
 from matrixfunctions import expm_hermitian
 
@@ -225,10 +230,82 @@ class SolverAndCompilationChecks(unittest.TestCase):
         n=80;coarse=34
         self.assertEqual(n*second_order(J,hop,D+coarse)+(D+coarse),45642)
 
+class NucleationChecks(unittest.TestCase):
+    def test_sector_matrix_and_free_fermion_modes(self):
+        n, h, cs = 6, 0.7, [0.4, 1.0, 0.9, 1.1, 0.2]
+        bonds = [(i, i+1) for i in range(n-1)]
+        Z, X, I = np.diag([1., -1.]), np.array([[0., 1.], [1., 0.]]), np.eye(2)
+        op = lambda P, q: np.kron(np.kron(np.eye(2**q), P), np.eye(2**(n-q-1)))
+        H = -sum(c*op(Z, i)@op(Z, i+1) for i, c in enumerate(cs)) - h*sum(op(X, q) for q in range(n))
+        parity = np.linalg.multi_dot([op(X, q) for q in range(n)])
+        w, V = np.linalg.eigh(H + 50*(np.eye(2**n) - parity))            # the even sector lies lowest
+        ws = np.linalg.eigvalsh(even_sector_matrix(n, bonds, cs, h)[0])
+        assert_allclose(ws, w[:2**(n-1)], atol=1e-10)
+        lam = chain_modes(cs, h)
+        self.assertAlmostEqual(-0.5*lam.sum(), ws[0], places=10)
+        self.assertAlmostEqual(chain_sector_gap(cs, h), ws[1]-ws[0], places=10)
+
+    def test_seed_parity_and_stage_bookkeeping(self):
+        lat = IsingNucleation.chain(6, J=1.0, h=0.5)
+        self.assertEqual(lat.stages, [[2, 3], [1, 4], [0, 5]])
+        self.assertEqual(lat.edges(2), [(0, 1), (4, 5)])
+        self.assertEqual(lat.bulk(2), [(1, 2), (2, 3), (3, 4)])
+        self.assertEqual(lat.cnots(10), 2*10*(3+5))
+        seed = lat.seed_state()
+        H2 = -np.kron(np.diag([1., -1.]), np.diag([1., -1.])) - 0.5*(np.kron([[0, 1], [1, 0]], np.eye(2)) + np.kron(np.eye(2), [[0, 1], [1, 0]]))
+        self.assertAlmostEqual(seed @ H2 @ seed, -np.sqrt(2.0), places=12)
+        psi = lat.grow(3.0, 30)
+        odd = np.delete(hadamard_all(psi, 6), even_states(6))
+        self.assertLess(np.sum(abs(odd)**2), 1e-24)
+        self.assertAlmostEqual(np.vdot(psi, psi).real, 1.0, places=12)
+
+    def test_symmetric_formula_is_first_order_between_half_layers(self):
+        lat = IsingNucleation.chain(4, J=1.0, h=0.5)
+        T, N = 3.0, 6
+        seed = lat.seed_state().astype(complex)
+        a = lat.grow_stage(lat._x_layer(seed, T/N/2), 1, T, N, order=1)
+        a = lat._x_layer(a, -T/N/2)
+        b = lat.grow_stage(seed, 1, T, N, order=2)
+        self.assertAlmostEqual(abs(np.vdot(a, b)), 1.0, places=12)
+
+    def test_adiabatic_limit_and_gaussian_form(self):
+        lat = IsingNucleation.chain(6, J=1.0, h=0.5)
+        self.assertGreater(lat.overlap(lat.continuum(40.0)), 0.9999)
+        for case, T in ((lat, 6.0), (all_at_once(6), 9.0)):
+            sv = 1 - abs(np.vdot(lat.target(), case.grow(T, int(T/0.05), order=2)))**2
+            self.assertAlmostEqual(sv, GaussianChain(case).grow(T, 0.05), places=9)
+        self.assertAlmostEqual(GaussianChain(lat).gap(2, 0.3), lat.sector_gap(2, 0.3), places=10)
+
+    def test_sufficient_conditions(self):
+        gap, eps = 1.2, 1e-3
+        self.assertAlmostEqual(adiabatic_time_bound(eps, gap), (2*np.pi/gap**2 + 3.5*np.pi**2/gap**3)/np.sqrt(eps))
+        self.assertAlmostEqual(trotter_step_bound(0.1, 7.0, 11, J=1.0, h=0.5), (np.pi*7/4 + 2*0.5*11*49)/0.1)
+
+    def test_pairing_growth_starts_from_the_prolonged_state(self):
+        basis, H0, H1 = pairing_growth(2, 4, 4)
+        rr = pairing_refinement(2, 4, 4)
+        assert_allclose(H1, rr.H_high, atol=1e-12)
+        w, V = np.linalg.eigh(H0)
+        self.assertAlmostEqual(abs(V[:, 0] @ rr.phi0), 1.0, places=10)
+        self.assertGreater(w[1]-w[0], rr.min_gap())
+
+    def test_layered_ansatz_gradient(self):
+        lat = IsingNucleation.chain(6, J=1.0, h=0.5)
+        zz = bond_diagonals(lat)
+        gens = [sum(zz[b] for b in lat.bulk(2)), sum(zz[b] for b in lat.edges(2))]
+        ans = LayeredAnsatz(6, lat.product_start(), [gens, gens], 0.5)
+        Hd = -sum(zz.values())
+        x = np.array([0.3, -0.2, 0.4, 0.1, 0.5, 0.25])
+        assert_allclose(ans.gradient(x, Hd), numerical_gradient(lambda y: ans.energy(y, Hd), x), atol=1e-6)
+        psi = ans.state(x)
+        ref = psi.reshape((2,)*6)
+        ref = sum(np.flip(ref, axis=q) for q in range(6)).reshape(-1)
+        assert_allclose(ans.x_sum(psi), ref, atol=1e-12)
+
 
 if __name__=='__main__':
     suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(cls)
-                               for cls in (RodeoChecks, RefinementChecks, SolverAndCompilationChecks))
+                               for cls in (RodeoChecks, RefinementChecks, SolverAndCompilationChecks, NucleationChecks))
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     if not result.wasSuccessful():
         raise RuntimeError('Chapter 7 validation failed')

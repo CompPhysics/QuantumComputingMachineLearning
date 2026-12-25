@@ -1,4 +1,4 @@
-"""Chapter 4, Sec. 4.6: the product formulas of the two spin chains as circuits.
+"""Chapter 4, Sec. 4.7: the product formulas of the two spin chains as circuits.
 
 * exp(-i theta Z_i Z_j) with two CNOT gates (Eq. 4.zzgate) and the general
   two-qubit exponential exp(-i(a XX + b YY + c ZZ)) with three (Eq. 4.xyzgate,

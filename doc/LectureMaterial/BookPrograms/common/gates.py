@@ -139,4 +139,7 @@ if __name__ == "__main__":
     cnot_rev = kron(H, H) @ CNOT @ kron(H, H)      # CNOT with control and target exchanged
     assert np.allclose(CNOT @ cnot_rev @ CNOT, SWAP)
     print("all gate identities verified")
-    print("determinants of X, Y, Z:", [round(float(np.linalg.det(P).real), 6) for P in (X, Y, Z)])
+    # For a two-by-two matrix, ad - bc also works when a diagonal entry vanishes.
+    determinants = [P[0, 0]*P[1, 1] - P[0, 1]*P[1, 0] for P in (X, Y, Z)]
+    assert np.allclose(determinants, -1)
+    print("determinants of X, Y, Z:", [float(d.real) for d in determinants])

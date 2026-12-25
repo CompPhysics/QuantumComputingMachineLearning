@@ -137,9 +137,21 @@ class AmplitudeEncoding(FeatureMap):
         self.name = "amplitude"
 
     def prepare(self, x, sv=None):
+        x = np.asarray(x, dtype=float)
+        if x.shape != (self.n_features,) or not np.all(np.isfinite(x)) or not np.any(x):
+            raise ValueError("expected a nonzero finite vector of the declared dimension")
         amp = np.zeros(2 ** self.n_qubits)
-        amp[:len(x)] = x
-        return StateVector(self.n_qubits, amp)       # normalized by StateVector
+        amp[:len(x)] = x / np.max(abs(x))
+        amp /= np.linalg.norm(amp)
+        if sv is None:
+            return StateVector(self.n_qubits, amp)
+        # The adjoint test needs a unitary on *all* inputs. A signed
+        # Householder reflection sends e_0 to amp without cancellation.
+        sign = 1. if amp[0] >= 0 else -1.
+        v = amp.copy()
+        v[0] += sign
+        sv.psi = -sign * (sv.psi - 2*v*(v @ sv.psi)/(v @ v))
+        return sv
 
 
 class TrainableEmbedding(FeatureMap):
@@ -208,6 +220,10 @@ class QuantumKernel:
     from the exact outcome probabilities, which is what any simulator does."""
 
     def __init__(self, feature_map, shots=None, method="adjoint", rng=0):
+        if method not in ("adjoint", "swap"):
+            raise ValueError("method must be adjoint or swap")
+        if shots is not None and (not isinstance(shots, (int, np.integer)) or shots < 1):
+            raise ValueError("shots must be positive or None for exact fidelities")
         self.feature_map, self.shots, self.method = feature_map, shots, method
         self.rng = np.random.default_rng(rng)
         self.name = repr(feature_map) + ("" if shots is None else f"[{shots} shots,{method}]")
@@ -306,6 +322,12 @@ if __name__ == "__main__":
           f"SWAP test P(anc=0) = {sw.marginal(0)[0]:.6f} = (1+F)/2")
     counts = adj.sample(1000, np.random.default_rng(3))
     print("1000 shots of the adjoint test:", counts, "-> K ~", counts.get("00", 0) / 1000)
+
+    # Check the inverse of a padded amplitude map on nontrivial registers.
+    ka = QuantumKernel(AmplitudeEncoding(3))
+    for a, b in [([1, 2, 3], [-2, 1, 4]), ([0, 1, 0], [1, 0, 0])]:
+        p = ka.adjoint_circuit(a, b).probabilities()
+        assert np.isclose(p.sum(), 1) and np.isclose(p[0], ka([a], [b])[0, 0])
 
     # 5. the Gram matrix is symmetric, positive semidefinite, with unit diagonal
     X = rng.uniform(0, np.pi, size=(12, 2))

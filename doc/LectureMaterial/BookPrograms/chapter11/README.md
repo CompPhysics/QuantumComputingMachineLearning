@@ -4,8 +4,7 @@ All programs are NumPy + matplotlib only and import the shared modules of
 `../common/` (`gates.py`, `statevector.py`, `optimize.py` with BFGS and
 Adam, `neuralnet.py`, `datasets.py`, `bookplot.py`); `portfolio_qnn.py`
 also imports `../chapter10/portfolio.py`.  Figures go to
-`../../BookFigures/chapter11/` (PDF + PNG).  Every number quoted in
-`chapter11.tex` is printed by one of them.
+`../../BookFigures/chapter11/` (PDF + PNG).  The regression experiment includes least-squares cubic and Fourier fits on the same split.
 
 | Program | What it computes | Output | Runtime |
 |---|---|---|---|

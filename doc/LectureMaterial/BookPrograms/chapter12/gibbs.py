@@ -116,6 +116,13 @@ if __name__ == "__main__":
     rng = np.random.default_rng(0)
     X, Z = PAULI["X"], PAULI["Z"]
 
+    # The same computational-basis likelihood can hide different coherences.
+    for g in (0.0, 0.5, 2.0):
+        rho_x = gibbs_state(-g * X, beta=1.0)
+        np.testing.assert_allclose(rho_x.diagonal(), [0.5, 0.5])
+        np.testing.assert_allclose(rho_x[0, 1], np.tanh(g) / 2, atol=1e-14)
+        print(f"g={g:.1f}  p(0)={rho_x[0, 0].real:.3f}  <X>={np.trace(X @ rho_x).real:.4f}")
+
     # ---- single qubit: Gibbs state, Klein's inequality, the free-energy landscape
     H1 = -1.0 * Z - 0.5 * X
     beta = 1.2

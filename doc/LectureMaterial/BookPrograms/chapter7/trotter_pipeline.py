@@ -1,4 +1,4 @@
-"""Chapter 7, Sec. 7.7.2: the pipeline with product formulas instead of exact exponentials.
+"""Chapter 7, Sec. 7.8.2: the pipeline with product formulas instead of exact exponentials.
 
 The pairing Hamiltonian is split as the gate compilation splits it,
 Eq. (7.split): a diagonal part D (single-particle energies and the p = q pairing

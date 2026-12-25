@@ -1,4 +1,4 @@
-"""Chapter 4, Sec. 4.9: imaginary-time evolution.
+"""Chapter 4, Sec. 4.10: imaginary-time evolution.
 
 exp(-tau H)|psi> / norm converges to the lowest eigenstate on which |psi> has
 weight, at a rate set by the gap (Eq. 4.itedecay).  The operator is not

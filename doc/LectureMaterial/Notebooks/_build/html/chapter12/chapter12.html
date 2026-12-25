@@ -186,7 +186,13 @@
 <li class="toctree-l1"><a class="reference internal" href="../chapter4/chapter4.html">Chapter 4: Hamiltonian Simulation and Time Evolution</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../chapter5/chapter5.html">Chapter 5: Quantum Fourier Transform and Phase Estimation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../chapter6/chapter6.html">Chapter 6: Variational Quantum Algorithms for Many-Body Systems</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../chapter7/chapter7.html">Chapter 7: Advanced Eigenstate Algorithms: The Rodeo Algorithm and Filtering</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../chapter7/chapter7.html">Chapter 7: Eigenstate Preparation: Nucleation and the Rodeo Algorithm</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/pairing_comparison.html">Six estimates of the pairing ground energy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/lipkin_comparison.html">Six estimates of the Lipkin ground energy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/heisenberg_comparison.html">Six ways to measure the energy of a four-site Heisenberg ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../chapter7/hubbard_comparison.html">Six ways to measure the energy of a four-site Hubbard ring</a></li>
+</ul>
+</details></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Part II: Quantum machine learning</span></p>
 <ul class="current nav bd-sidenav">
@@ -449,7 +455,7 @@ document.write(`
                   
   <section class="tex2jax_ignore mathjax_ignore" id="chapter-12-quantum-boltzmann-machines">
 <h1>Chapter 12: Quantum Boltzmann Machines<a class="headerlink" href="#chapter-12-quantum-boltzmann-machines" title="Link to this heading">#</a></h1>
-<p><em>The Boltzmann machine is statistical mechanics turned into a learning algorithm: a Boltzmann distribution over binary units whose energy function is shaped until its samples reproduce the data, trained by comparing correlation functions of the data with those of the model. This chapter develops the classical theory, the restricted model with its conditional independence, the exact likelihood gradient and the contrastive-divergence approximation whose bias we measure against the exact gradient, and then replaces the energy by a Hamiltonian with non-commuting terms and the distribution by its Gibbs state. The quantum Boltzmann machine inherits the negative phase of the classical model unchanged, through the cyclicity of the trace, but its positive phase becomes an imaginary-time correlation function by Duhamel’s formula, and the training rule of the literature is shown to be the gradient of a Golden–Thompson bound that cannot see the visible transverse fields. Exact computations on small models show that on classical data the likelihood drives the transverse fields to zero, so that the model falls back on its classical limit, while on quantum data the quantum relative entropy is a convex loss with a gradient of expectation values, Hamiltonians are recovered exactly from their thermal states, and the operator content of the model decides what can be learned. The last part treats the quantum computer’s share of the work: the free-energy variational principle, the thermofield double, and the variational quantum thermalizer, which prepares a Gibbs state with the circuits of Chapter 11 and a classical latent distribution whose entropy is known in closed form. The chapter closes with the connections between the two trainable quantum models of the second part.</em></p>
+<p><em>We start from the restricted Boltzmann machine, compare exact likelihood gradients with contrastive divergence and replace the classical energy by a Hamiltonian. Noncommuting terms enter the positive phase of the likelihood gradient through an imaginary-time correlation function. We compare this gradient with one obtained from a Golden–Thompson bound. A one-qubit example shows why computational-basis probabilities alone cannot determine the coherences. For quantum data we study convex relative entropy in a linear Hamiltonian family, the role of temperature and the undetermined additive energy constant. A variational thermalizer illustrates the cost of preparing a Gibbs state.</em></p>
 <!-- Macro definitions for MathJax, mirroring bookfys5419.tex -->
 <div class="math notranslate nohighlight">
 \[
@@ -482,7 +488,7 @@ document.write(`
 \]</div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Put every BookPrograms/chapter*/ and BookPrograms/common/ on sys.path</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Put every BookPrograms/chapter*/ and BookPrograms/common/ on sys.path</span>
 <span class="kn">import</span> <span class="nn">sys</span><span class="o">,</span> <span class="nn">pathlib</span>
 <span class="n">root</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="o">.</span><span class="n">cwd</span><span class="p">()</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
 <span class="k">while</span> <span class="ow">not</span> <span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="ow">and</span> <span class="n">root</span><span class="o">.</span><span class="n">parent</span> <span class="o">!=</span> <span class="n">root</span><span class="p">:</span>
@@ -548,13 +554,13 @@ expectation value but an integral over imaginary time (Duhamel’s
 formula), and the practical training rule of the literature is the
 gradient of an upper bound on the loss rather than of the loss itself.
 Section <em>Boltzmann machines on classical data</em> trains both models on classical data and
-finds, as the exact computation must, that the transverse fields which
-make the model quantum are driven to zero: a classical distribution is
-best fit by a classical model. Section <em>Learning quantum states</em> turns to
+finds small fitted visible transverse fields in the examples. We ask
+which properties of a state can be inferred from a single measurement
+basis. Section <em>Learning quantum states</em> turns to
 quantum data, where the picture reverses. When the target is a density
 matrix, the quantum relative entropy is a convex loss whose gradient is
 a difference of expectation values, a Hamiltonian in the model family
-is recovered exactly from its Gibbs state, and a Hamiltonian outside it
+is identifiable at known temperature up to an energy offset, and one outside it
 is approximated only as well as the operator content of the model
 allows. Section <em>Preparing Gibbs states on a quantum computer</em> is about the quantum computer’s part
 of the job: the variational principle for the free energy, the
@@ -655,14 +661,20 @@ marginal</p>
 p_{\vec{\theta}}(\vec{v})=\sum_{\vec{h}}p_{\vec{\theta}}(\vec{v},\vec{h})
 =\frac1Z\sum_{\vec{h}}e^{-E(\vec{v},\vec{h})} .\tag{12.5}
 \]</div>
-<p>Hidden units matter because a quadratic energy in the visible units
-alone can only represent distributions with pairwise structure; the
-parity distribution of two bits, which is the XOR problem of
-Chapter 9 read as a distribution, is the standard
-example of one it cannot. With hidden units the marginal of a quadratic
-energy is a non-quadratic function of <span class="math notranslate nohighlight">\(\vec{v}\)</span>, and with enough hidden
-units any distribution over <span class="math notranslate nohighlight">\(\{0,1\}^{n_v}\)</span> can be approximated
-[LeRoux2008].</p>
+<p>Which interactions require hidden units? For two visible bits
+the functions <span class="math notranslate nohighlight">\(1,v_1,v_2,v_1v_2\)</span> span every possible energy table.
+For example, <span class="math notranslate nohighlight">\(E=J(v_1-v_2)^2\)</span> assigns zero energy to <span class="math notranslate nohighlight">\(00,11\)</span> and
+energy <span class="math notranslate nohighlight">\(J\)</span> to <span class="math notranslate nohighlight">\(01,10\)</span>. As <span class="math notranslate nohighlight">\(J\to\infty\)</span> the two equal-bit strings
+each acquire probability <span class="math notranslate nohighlight">\(1/2\)</span>. The programs call this target XOR
+because it conditions on <span class="math notranslate nohighlight">\(v_1\mathbin{\mathrm{XOR}}v_2=0\)</span>.
+Chapter 9 instead predicts a label from two inputs.</p>
+<p>For three bits, consider <span class="math notranslate nohighlight">\(p(\vec v)\propto
+\exp[\eta(-1)^{v_1+v_2+v_3}]\)</span> with <span class="math notranslate nohighlight">\(\eta\ne0\)</span>. Its log probability
+contains the product <span class="math notranslate nohighlight">\(\eta(1-2v_1)(1-2v_2)(1-2v_3)\)</span> with a nonzero
+cubic coefficient. No quadratic visible energy can produce it.
+Summing over hidden units can generate such higher-order terms in
+the effective energy. With enough hidden units any distribution on
+<span class="math notranslate nohighlight">\(\{0,1\}^{n_v}\)</span> can be approximated [LeRoux2008].</p>
 <p>The <em>restricted</em> Boltzmann machine (RBM) [Smolensky1986,Hinton2002]
 keeps only the couplings between the two layers,</p>
 <div class="math notranslate nohighlight">
@@ -814,11 +826,11 @@ between the three is where the negative-phase configurations come from.</p>
 steps of plain gradient descent (rate <span class="math notranslate nohighlight">\(0.5\)</span>) with the exact gradient,
 contrastive divergence with <span class="math notranslate nohighlight">\(k=1\)</span> and <span class="math notranslate nohighlight">\(k=10\)</span> steps, and persistent CD
 (rate <span class="math notranslate nohighlight">\(0.2\)</span>, 50 chains); CD and PCD see a data set of 200 samples of
-<span class="math notranslate nohighlight">\(\pi\)</span>. XOR is the even-parity distribution on two bits, bars and
+<span class="math notranslate nohighlight">\(\pi\)</span>. XOR denotes the uniform distribution on <span class="math notranslate nohighlight">\(00\)</span> and <span class="math notranslate nohighlight">\(11\)</span>, bars and
 stripes the uniform distribution over the six <span class="math notranslate nohighlight">\(2\times2\)</span> images whose
 rows or columns are constant (patterns 0000, 0011, 1100, 1111, 0101,
 1010). From <code class="docutils literal notranslate"><span class="pre">rbm.py</span></code>.</em></p>
-<p><img alt="Left the divergence of Table 12.1 against the gradient step for the ba" src="../BookFigures/chapter12/rbm.png" /></p>
+<p><img alt="Left the divergence of Table 12.1 against the gradient step for the ba" src="../_images/rbm.png" /></p>
 <p><em>Figure 12.1: Left: the divergence of Table 12.1 against the gradient step for the bars-and-stripes RBM with the four estimators of the negative phase. Right: the learned distributions with the exact gradient and with CD-1 against the target. From <code class="docutils literal notranslate"><span class="pre">rbm.py</span></code>.</em></p>
 <p>Table 12.1 and Fig. 12.1 measure the estimators
 on the two distributions that will be used throughout the chapter,
@@ -836,7 +848,7 @@ bias with <span class="math notranslate nohighlight">\(k\)</span> predicts. PCD 
 of the table is the worst of the four and still fluctuating at the end,
 a reminder that the persistent chains track the model only when the
 parameters move slowly; with a tenth of the rate and ten times the
-chains it overtakes CD-1 (Exercise 12.3). The point to retain
+chains it overtakes CD-1 (Exercise 3). The point to retain
 is not that one estimator is best but that all of them are
 approximations to a quantity, the negative phase, that the quantum
 model of the next section inherits unchanged, together with one new
@@ -845,7 +857,7 @@ difficulty of its own.</p>
 with CD-1 from the same start, and prints the two divergences.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 <span class="kn">from</span> <span class="nn">rbm</span> <span class="kn">import</span> <span class="n">RBM</span><span class="p">,</span> <span class="n">parity</span><span class="p">,</span> <span class="n">kl_divergence</span>
 
 <span class="n">target</span> <span class="o">=</span> <span class="n">parity</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>                       <span class="c1"># p(00) = p(11) = 1/2: the XOR distribution</span>
@@ -859,9 +871,7 @@ with CD-1 from the same start, and prints the two divergences.</p>
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>exact: KL(target || model) = 0.0044, p(v) = [0.498 0.002 0.002 0.498]
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>   cd: KL(target || model) = 0.0967, p(v) = [0.294 0.003 0.003 0.7  ]
+   cd: KL(target || model) = 0.0967, p(v) = [0.294 0.003 0.003 0.7  ]
 </pre></div>
 </div>
 </div>
@@ -925,7 +935,7 @@ more useful family of such functions than the classical one. The loss
 is the same negative log-likelihood Eq. (12.2) with
 Eq. (12.15) inserted, and we keep calling it
 <span class="math notranslate nohighlight">\(\mathcal{L}(\vec{\theta})\)</span>.</p>
-<p><img alt="The restricted quantum Boltzmann machine of Eq. 12.14 used for the bar" src="../BookFigures/chapter12/12-rqbm.png" /></p>
+<p><img alt="The restricted quantum Boltzmann machine of Eq. 12.14 used for the bar" src="../_images/12-rqbm.png" /></p>
 <p><em>Figure 12.2: The restricted quantum Boltzmann machine of Eq. (12.14) used for the bars-and-stripes data in Section <em>Boltzmann machines on classical data</em>: four visible and three hidden qubits, <span class="math notranslate nohighlight">\(ZZ\)</span> couplings <span class="math notranslate nohighlight">\(W_{ij}\)</span> between the layers only, longitudinal fields <span class="math notranslate nohighlight">\(a_i,b_j\)</span> and transverse fields <span class="math notranslate nohighlight">\(\Gamma_q\)</span> on every qubit. With <span class="math notranslate nohighlight">\(\Gamma_q=0\)</span> it is the classical RBM of Eq. (12.6) in spin variables. The model has <span class="math notranslate nohighlight">\(P=2(n_v+n_h)+n_vn_h=26\)</span> parameters.</em></p>
 <p>The class <code class="docutils literal notranslate"><span class="pre">QBM</span></code> of <code class="docutils literal notranslate"><span class="pre">qbm.py</span></code> represents a model by a
 list of Pauli strings (as dictionaries <code class="docutils literal notranslate"><span class="pre">{qubit:</span> <span class="pre">&quot;X&quot;/&quot;Y&quot;/&quot;Z&quot;</span></code>}),
@@ -979,7 +989,7 @@ The correct derivative is <em>Duhamel’s formula</em></p>
 \]</div>
 <p>which follows from differentiating the identity
 <span class="math notranslate nohighlight">\(e^{-\beta H}=e^{-(\beta-s)H}e^{-sH}\)</span> with respect to <span class="math notranslate nohighlight">\(s\)</span> under the
-perturbation and integrating (Exercise 12.4). The perturbing
+perturbation and integrating (Exercise 4). The perturbing
 operator is inserted at every imaginary time <span class="math notranslate nohighlight">\(s\)</span> between <span class="math notranslate nohighlight">\(0\)</span> and
 <span class="math notranslate nohighlight">\(\beta\)</span> and the insertions are averaged: this is the imaginary-time
 correlation function of many-body perturbation theory, and it is what
@@ -1096,8 +1106,8 @@ Eq. (12.24), not of the likelihood, and the two differ
 in a way that matters. For a visible transverse field the clamped
 operator vanishes, so Eq. (12.25) gives
 <span class="math notranslate nohighlight">\(\partial\widetilde{\mathcal{L}}/\partial\Gamma_i=\beta\langle X_i\rangle_\rho\)</span>
-whatever the data: descending the bound always reduces
-<span class="math notranslate nohighlight">\(\vert\Gamma_i\vert\)</span>, since <span class="math notranslate nohighlight">\(\langle X_i\rangle_\rho\)</span> has the sign of
+whatever the data. A sufficiently small gradient step reduces
+any nonzero <span class="math notranslate nohighlight">\(\vert\Gamma_i\vert\)</span>, since <span class="math notranslate nohighlight">\(\langle X_i\rangle_\rho\)</span> has the sign of
 <span class="math notranslate nohighlight">\(\Gamma_i\)</span>, and the bound cannot learn the visible transverse fields
 at all. Amin and coworkers therefore keep them fixed; the program
 <code class="docutils literal notranslate"><span class="pre">qbm.py</span></code> trains them anyway, so that the effect can be seen.</p>
@@ -1196,7 +1206,7 @@ checks that with all <span class="math notranslate nohighlight">\(\Gamma_q=0\)</
 reproduces the comparison.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 <span class="kn">from</span> <span class="nn">qbm</span> <span class="kn">import</span> <span class="n">QBM</span><span class="p">,</span> <span class="n">rqbm_terms</span>
 <span class="kn">from</span> <span class="nn">rbm</span> <span class="kn">import</span> <span class="n">parity</span>
 <span class="kn">from</span> <span class="nn">optimize</span> <span class="kn">import</span> <span class="n">numerical_gradient</span>
@@ -1289,7 +1299,7 @@ binary-unit RBM (1000 steps, rate <span class="math notranslate nohighlight">\(0
 transverse fields, the restricted QBM with transverse fields and the
 Duhamel gradient, and the same model with the clamped-state gradient;
 <span class="math notranslate nohighlight">\(\beta=1\)</span> throughout. From <code class="docutils literal notranslate"><span class="pre">classical_data.py</span></code>.</em></p>
-<p><img alt="Left the divergence against the Adam step for the four models of Table" src="../BookFigures/chapter12/classical.png" /></p>
+<p><img alt="Left the divergence against the Adam step for the four models of Table" src="../_images/classical.png" /></p>
 <p><em>Figure 12.3: Left: the divergence against the Adam step for the four models of Table 12.3 on XOR (solid) and bars and stripes (dashed). Middle: the divergence of the trained XOR model when a common transverse field <span class="math notranslate nohighlight">\(\Gamma\)</span> is applied to all four qubits on top of the learned couplings. Right: the bars-and-stripes distribution learned by the quantum model with the exact and with the bound gradient against the target. From <code class="docutils literal notranslate"><span class="pre">classical_data.py</span></code>.</em></p>
 <p>Three observations. First, every model learns both distributions:
 the divergences are a few times <span class="math notranslate nohighlight">\(10^{-4}\)</span> for XOR and a few times
@@ -1306,44 +1316,36 @@ not of the model. On the small differences in the table, the
 binary-unit RBM reaches the lowest divergence on bars and stripes
 simply because it was given more steps; the left panel shows all
 curves still descending.</p>
-<p>Second, the transverse fields go away. The quantum model trained with
-the exact gradient ends with <span class="math notranslate nohighlight">\(\Gamma_q=(0.000,0.000,0.018,0.000)\)</span> on
-its four qubits for XOR: the fields on both visible qubits are zero to
-three decimals, and the one surviving hidden field is small. The
-middle panel of Fig. 12.3 shows why: a common
-transverse field <span class="math notranslate nohighlight">\(\Gamma\)</span> applied to the trained couplings raises the
-divergence monotonically, from <span class="math notranslate nohighlight">\(0.0002\)</span> at <span class="math notranslate nohighlight">\(\Gamma=0\)</span> to <span class="math notranslate nohighlight">\(0.1085\)</span> at
-<span class="math notranslate nohighlight">\(\Gamma=2\)</span>, with the minimum at <span class="math notranslate nohighlight">\(\Gamma=0\)</span>. The visible state of the
-trained model, <span class="math notranslate nohighlight">\(\rho_v=\mathrm{Tr}_h\rho\)</span>, has the diagonal
-<span class="math notranslate nohighlight">\((0.4999,\,0.0001,\,0.0001,\,0.4999)\)</span> and off-diagonal elements that
-sum to <span class="math notranslate nohighlight">\(0.0000\)</span> in absolute value: it is a classical mixture. This is
-not an accident of the start but what the likelihood must do. The data
-are a distribution over computational-basis strings and the loss sees
-only the diagonal of <span class="math notranslate nohighlight">\(\rho_v\)</span>; a transverse field moves weight off the
-diagonal, into coherences that no term of the loss rewards, and the
-diagonal it leaves behind is, for these couplings, a worse fit. Amin
-and coworkers [Amin2018] report instances in which a fixed
-transverse field helps, but the mechanism there is the optimization
-(the field smooths the landscape of the bound) rather than the
-representation, and the exact optimum on classical data lies, in all
-examples we have tried, at <span class="math notranslate nohighlight">\(\Gamma_q\approx0\)</span>. The model is at best as
-good as its classical limit on classical data, and the extra
-parameters are, in the end, unused.</p>
-<p>Third, the bound gradient works about as well as the exact one on
-these problems, reaching <span class="math notranslate nohighlight">\(0.0002\)</span> against <span class="math notranslate nohighlight">\(0.0002\)</span> for XOR and <span class="math notranslate nohighlight">\(0.0099\)</span>
-against <span class="math notranslate nohighlight">\(0.0082\)</span> for bars and stripes, and it drives the transverse
-fields to the same values, <span class="math notranslate nohighlight">\((0.000,0.000,0.017,0.000)\)</span>. This is less
-surprising than it looks after Table 12.2. The bound
-is loose only where the transverse fields are large, and the bound
-gradient’s own tendency to shrink them, which there looked like a
-defect, is here the right thing to do: the exact likelihood also wants
-them gone. On classical data the two gradients agree where it
-matters, and a device that could prepare the thermal states of <span class="math notranslate nohighlight">\(H\)</span> and
-of the clamped <span class="math notranslate nohighlight">\(H_{\vec{v}}\)</span> could train the model with expectation
-values alone. What it would obtain is a classical Boltzmann machine
-sampled by a quantum thermal process, which may be a useful thing to
-have if the device thermalizes faster than a Gibbs chain mixes
-(Section <em>Connections</em>), but it is not a richer model.</p>
+<p>Second, the exact gradient on XOR gives
+<span class="math notranslate nohighlight">\(\Gamma_q=(0.000,0.000,0.018,0.000)\)</span>. Both visible fields are zero to
+three decimals. Holding the trained couplings fixed and applying a common
+field raises the divergence from <span class="math notranslate nohighlight">\(0.0002\)</span> at <span class="math notranslate nohighlight">\(\Gamma=0\)</span> to <span class="math notranslate nohighlight">\(0.1085\)</span> at
+<span class="math notranslate nohighlight">\(\Gamma=2\)</span> (Fig. 12.3). This probes one direction
+through the fitted parameters. Reoptimizing the other couplings at each
+field could give a different curve.</p>
+<p><strong>What does the likelihood identify?</strong>
+The fitted visible state has diagonal
+<span class="math notranslate nohighlight">\((0.4999,\,0.0001,\,0.0001,\,0.4999)\)</span> and negligible off-diagonal
+elements. Computational-basis samples alone cannot establish this
+last property. Take one qubit with <span class="math notranslate nohighlight">\(H=-gX\)</span> at fixed <span class="math notranslate nohighlight">\(\beta&gt;0\)</span>. Since
+<span class="math notranslate nohighlight">\(X^2=I\)</span>, summing odd and even powers separately gives</p>
+<div class="math notranslate nohighlight">
+\[
+\rho_g=\frac{e^{\beta g X}}{2\cosh(\beta g)}
+       =\tfrac12[I+\tanh(\beta g)X].
+\]</div>
+<p>Every <span class="math notranslate nohighlight">\(g\)</span> gives <span class="math notranslate nohighlight">\(p(0)=p(1)=1/2\)</span>, while <span class="math notranslate nohighlight">\(\langle X\rangle=\tanh(\beta g)\)</span>.
+For uniform classical data every field is optimal. The check in
+<code class="docutils literal notranslate"><span class="pre">gibbs.py</span></code> varies <span class="math notranslate nohighlight">\(g\)</span> at <span class="math notranslate nohighlight">\(\beta=1\)</span>. Which additional measurement
+would distinguish <span class="math notranslate nohighlight">\(g\)</span> from <span class="math notranslate nohighlight">\(-g\)</span>?</p>
+<p>Third, training with the bound gives divergences close to the exact
+gradient on these two problems, <span class="math notranslate nohighlight">\(0.0002\)</span> against <span class="math notranslate nohighlight">\(0.0002\)</span> for XOR and
+<span class="math notranslate nohighlight">\(0.0099\)</span> against <span class="math notranslate nohighlight">\(0.0082\)</span> for bars and stripes. The bound gives XOR
+fields <span class="math notranslate nohighlight">\((0.000,0.000,0.017,0.000)\)</span>. The small visible fields help
+explain this agreement. Table 12.2 illustrates the
+risk of substituting the bound when those fields are appreciable.
+The attraction of the bound is that it requires only expectation values
+in the thermal states of <span class="math notranslate nohighlight">\(H\)</span> and the clamped <span class="math notranslate nohighlight">\(H_{\vec{v}}\)</span>.</p>
 </section>
 <section id="learning-quantum-states">
 <h2>Learning quantum states<a class="headerlink" href="#learning-quantum-states" title="Link to this heading">#</a></h2>
@@ -1380,9 +1382,13 @@ Section <em>The gradient: Duhamel’s formula</em> has vanished. There is no pro
 the trace, no imaginary-time integral and no bound: the gradient is
 the difference between the expectation values of the model’s own
 operators in the model and in the target, both measurable, and the
-loss is convex, so gradient descent converges to the global minimum.
-If the target is itself a Gibbs state of a Hamiltonian in the family,
-that minimum is the target’s couplings, and the problem is one of
+loss is convex. Any finite stationary point is a global minimum.
+Convergence still depends on the update rule and step size. If the
+target is a Gibbs state in the family at known <span class="math notranslate nohighlight">\(\beta&gt;0\)</span>, then
+<span class="math notranslate nohighlight">\(H=-\beta^{-1}\log\rho_t+cI\)</span> for a scalar <span class="math notranslate nohighlight">\(c\)</span>. Linearly independent
+traceless operators fix the energy offset and give unique couplings.
+A rank-deficient target cannot be matched exactly by finite couplings
+at finite temperature. Recovering couplings from thermal data is called
 <em>Hamiltonian learning</em> [Anshu2021]: reconstruct <span class="math notranslate nohighlight">\(H\)</span> from
 measurements on its thermal state. The expectation values on the
 target side are the only data needed, which for <span class="math notranslate nohighlight">\(P\)</span> Pauli strings
@@ -1448,7 +1454,7 @@ the right panel. The listing below is the whole computation: the
 relative-entropy gradient is one line.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 <span class="kn">from</span> <span class="nn">qbm</span> <span class="kn">import</span> <span class="n">QBM</span><span class="p">,</span> <span class="n">ising_terms</span>
 <span class="kn">from</span> <span class="nn">optimize</span> <span class="kn">import</span> <span class="n">Adam</span>
 
@@ -1467,8 +1473,8 @@ relative-entropy gradient is one line.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>max |theta - theta*| = 1.558503770482389e-09
-relative entropy S(rho_t || rho_theta) = 0.0
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>max |theta - theta*| = 1.5585046586608087e-09
+relative entropy S(rho_t || rho_theta) = 4.4042150693076693e-16
 </pre></div>
 </div>
 </div>
@@ -1540,7 +1546,7 @@ three fully visible families of growing operator content, 400 Adam
 steps on the relative entropy: the final relative entropy, the
 fidelity with the target and the classical divergence of the
 diagonals. From <code class="docutils literal notranslate"><span class="pre">quantum_data.py</span></code>.</em></p>
-<p><img alt="Left the relative entropy against the Adam step for the Hamiltonian-le" src="../BookFigures/chapter12/quantumdata.png" /></p>
+<p><img alt="Left the relative entropy against the Adam step for the Hamiltonian-le" src="../_images/quantumdata.png" /></p>
 <p><em>Figure 12.4: Left: the relative entropy against the Adam step for the Hamiltonian-learning problem of Table 12.4 (solid) and for the three families fitted to the XXZ target of Table 12.5 (dashed). Right: learned against target couplings for the Hamiltonian-learning problem. From <code class="docutils literal notranslate"><span class="pre">quantum_data.py</span></code>.</em></p>
 <p>Hidden qubits can be added to this setting too, with the model
 <span class="math notranslate nohighlight">\(\rho_v=\mathrm{Tr}_h\rho_{\vec{\theta}}\)</span> and the loss
@@ -1554,7 +1560,7 @@ quantum sample is a copy of <span class="math notranslate nohighlight">\(\rho_t\
 measurement, and the <span class="math notranslate nohighlight">\(P\)</span> expectation values of
 Eq. (12.27) must be estimated from a finite number of
 copies with the shot noise of Chapter 9
-(Exercise 12.7). The model side has the same cost: every
+(Exercise 7). The model side has the same cost: every
 gradient step needs <span class="math notranslate nohighlight">\(P\)</span> expectation values of the current Gibbs state,
 which brings us to the question of how that state is prepared.</p>
 </section>
@@ -1615,7 +1621,7 @@ vector <span class="math notranslate nohighlight">\((0.390,0,0.780)\)</span>, en
 the minimum over the plotted grid is <span class="math notranslate nohighlight">\(-1.1731\)</span> as well.
 <code class="docutils literal notranslate"><span class="pre">gibbs.py</span></code> also checks Eq. (12.30) at a random state
 to <span class="math notranslate nohighlight">\(10^{-10}\)</span>.</p>
-<p><img alt="The free-energy principle for one qubit, H-Z-X2, beta1.2. Left Frho ov" src="../BookFigures/chapter12/freeenergy.png" /></p>
+<p><img alt="The free-energy principle for one qubit, H-Z-X2, beta1.2. Left Frho ov" src="../_images/freeenergy.png" /></p>
 <p><em>Figure 12.5: The free-energy principle for one qubit, <span class="math notranslate nohighlight">\(H=-Z-X/2\)</span>, <span class="math notranslate nohighlight">\(\beta=1.2\)</span>. Left: <span class="math notranslate nohighlight">\(F(\rho)\)</span> over the states <span class="math notranslate nohighlight">\(\rho=\tfrac12(I+r\sin\vartheta\,X+r\cos\vartheta\,Z)\)</span> of the <span class="math notranslate nohighlight">\(xz\)</span>-plane of the Bloch ball; the star is the Gibbs state, the unique minimum. Right: the von Neumann entropy of the same states, which depends on <span class="math notranslate nohighlight">\(r\)</span> only. From <code class="docutils literal notranslate"><span class="pre">gibbs.py</span></code>.</em></p>
 </section>
 <section id="the-thermofield-double">
@@ -1841,7 +1847,7 @@ starts after 300 Adam steps (rate <span class="math notranslate nohighlight">\(0
 <span class="math notranslate nohighlight">\(F-F_{\rm exact}\)</span>, the fidelity with the exact Gibbs state and the
 entropy of the prepared state against the exact thermal entropy. From
 <code class="docutils literal notranslate"><span class="pre">vqt.py</span></code>.</em></p>
-<p><img alt="The excess free energy Fvecw,vecphi-Frm exact, equal to SrhorhoGbeta b" src="../BookFigures/chapter12/vqt.png" /></p>
+<p><img alt="The excess free energy Fvecw,vecphi-Frm exact, equal to SrhorhoGbeta b" src="../_images/vqt.png" /></p>
 <p><em>Figure 12.6: The excess free energy <span class="math notranslate nohighlight">\(F(\vec{w},\vec{\phi})-F_{\rm exact}\)</span>, equal to <span class="math notranslate nohighlight">\(S(\rho\|\rho_G)/\beta\)</span> by Eq. (12.30), against the Adam step for the <span class="math notranslate nohighlight">\(\beta=1\)</span> runs of Table 12.6: product latent (dashed) and full latent (solid) with one, two and three circuit layers. From <code class="docutils literal notranslate"><span class="pre">vqt.py</span></code>.</em></p>
 <p>Table 12.6 and Fig. 12.6 show the thermalizer on
 the transverse-field Ising chain of Chapter 11, here on
@@ -1863,7 +1869,7 @@ do well on the fidelity; the remaining entropy deficit is again the
 signature of the ansatz. The listing below runs one case.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 <span class="kn">from</span> <span class="nn">vqt</span> <span class="kn">import</span> <span class="n">VQT</span><span class="p">,</span> <span class="n">transverse_ising</span>
 <span class="kn">from</span> <span class="nn">gibbs</span> <span class="kn">import</span> <span class="n">gibbs_state</span><span class="p">,</span> <span class="n">fidelity</span><span class="p">,</span> <span class="n">log_partition</span>
 
@@ -2020,23 +2026,18 @@ its couplings are set.</p>
 </section>
 <section id="expressivity-hardware-and-honest-expectations">
 <h3>Expressivity, hardware and honest expectations<a class="headerlink" href="#expressivity-hardware-and-honest-expectations" title="Link to this heading">#</a></h3>
-<p>Is a QBM more expressive than a classical Boltzmann machine? On
-classical data the exact computations of Section <em>Boltzmann machines on classical data</em>
-answer no, in the sense that matters for learning: the likelihood of
-computational-basis data is maximized at vanishing transverse fields,
-and the model falls back on its classical limit. A transverse field
-can still help as an optimization device, and there are distributions,
-those whose diagonal is the diagonal of a thermal state with coherent
-terms, which a QBM with hidden units represents with fewer parameters
-than an RBM; but the general result [Amin2018,Kappen2020] is that
-the diagonal of a Gibbs state of a local Hamiltonian is a Gibbs
-distribution of a classical energy function with, in general, many-body
-terms, so that the question is one of economy of parameters rather than
-of what can be represented at all. On quantum data the answer is yes
-without qualification, because the classical model cannot represent
-coherences at all, and Table 12.5 is the elementary
-demonstration: a target with exchange couplings is not learnable by
-any family without them.</p>
+<p>Is a QBM more expressive than a classical Boltzmann machine? For
+computational-basis outcomes the experiments in
+Section <em>Boltzmann machines on classical data</em> show no clear gain on the two small
+data sets. Every strictly positive distribution <span class="math notranslate nohighlight">\(p(v)\)</span> has a classical
+energy <span class="math notranslate nohighlight">\(E(v)=-\beta^{-1}\log p(v)\)</span>, including the distribution measured
+on a quantum Gibbs state. Its expansion in spin products can involve
+many-body terms. A useful comparison therefore specifies the number
+of hidden units, allowed interactions, fit accuracy and sampling cost
+[Amin2018,Kappen2020]. For a quantum target the observable content
+also matters. A diagonal density matrix cannot reproduce coherences.
+Table 12.5 compares restricted operator families on a target
+with exchange couplings.</p>
 <p>The hardware question is separate. The negative phase of a Boltzmann
 machine is a sampling problem, and sampling the Gibbs distribution of
 a frustrated Ising model is hard for Monte Carlo at low temperature,
@@ -2079,25 +2080,25 @@ imaginary-time correlation function that no device is known to
 measure efficiently, the
 negative phase survives by the cyclicity of the trace, and the
 practical rule of the literature, Eq. (12.25), is the
-gradient of a Golden–Thompson bound that cannot see the visible
-transverse fields. On classical data the exact gradient drove those
-fields to zero and the bound was good enough; on quantum data the
+gradient of a Golden–Thompson bound whose clamped Hamiltonian
+omits the visible transverse fields. In our classical examples the fitted visible fields
+were small and both training rules gave similar fits. On quantum data the
 relative entropy of Eq. (12.26) gave a convex problem
-with a gradient of pure expectation values, Hamiltonians were learned
-exactly from their Gibbs states, and the operator content of the
-family set the limit of what could be learned. The free-energy
+with a gradient of pure expectation values. Recovering the traceless
+Hamiltonian from its Gibbs state required a known temperature and
+a family containing the necessary operators. The free-energy
 principle Eq. (12.30), the thermofield double
 Eq. (12.31) and the variational thermalizer
 Eq. (12.33) showed how a gate-based computer supplies the
 thermal states that the whole construction presupposes, with the
 circuits of Chapter 11 and an entropy that is computed
 classically because it is put into the model by hand.</p>
-<p>This chapter ends the sequence of models. Chapter 13
-reserves a place for the third kind of learning of
-Section <em>What machine learning is</em>, reinforcement learning and its quantum
-versions, and Chapter 14 looks back over the five
-models with the reassessment of Section <em>Variational circuits reconsidered</em> in
-mind and sets out where we think the subject is going.</p>
+<p>Chapter 13 turns to reinforcement learning in a six-pulse
+qubit control problem with imperfect actuation. A classical dynamic
+program provides a reference for tabular Q-learning, and we compare
+a measured one-qubit policy with its classical trigonometric equivalent.
+Chapter 14 returns to the criteria of
+Section <em>Variational circuits reconsidered</em>.</p>
 </section>
 <section id="exercises">
 <h2>Exercises<a class="headerlink" href="#exercises" title="Link to this heading">#</a></h2>
@@ -2185,7 +2186,7 @@ from the diagonal of <span class="math notranslate nohighlight">\(\rho_{\vec{\th
 (for the <span class="math notranslate nohighlight">\(X\)</span>-type ones), which is what a device would provide, and
 train with <span class="math notranslate nohighlight">\(M=100\)</span> and <span class="math notranslate nohighlight">\(1000\)</span> samples per step. Compare the
 convergence with Fig. 12.4 and with the shot-noise
-discussion of Exercise 12.7.</p></li>
+discussion of Exercise 7.</p></li>
 </ol>
 </section>
 <section id="programs-for-this-chapter">
@@ -2211,7 +2212,7 @@ thermalizer the class <code class="docutils literal notranslate"><span class="pr
 <p>Each cell below runs one of the programs listed above as a script and shows the figures it writes to <code class="docutils literal notranslate"><span class="pre">BookFigures/</span></code>.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter12/gibbs.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2222,21 +2223,22 @@ thermalizer the class <code class="docutils literal notranslate"><span class="pr
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>single qubit H = -Z - X/2, beta = 1.2: Gibbs state Bloch vector (0.3900, 0, 0.7800), |r| = 0.8721, S = 0.2377, F = -1.173121; minimum of F over the Bloch ball on the grid -1.173086
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>g=0.0  p(0)=0.500  &lt;X&gt;=0.0000
+g=0.5  p(0)=0.500  &lt;X&gt;=0.4621
+g=2.0  p(0)=0.500  &lt;X&gt;=0.9640
+single qubit H = -Z - X/2, beta = 1.2: Gibbs state Bloch vector (0.3900, 0, 0.7800), |r| = 0.8721, S = 0.2377, F = -1.173121; minimum of F over the Bloch ball on the grid -1.173086
 F(rho) - F(rho_Gibbs) = S(rho || rho_Gibbs)/beta verified
-Duhamel derivative of exp(-H) along X_1: max difference from finite differences 8.6e-11
-thermofield double: norm 1.0000000000, max |Tr_A|TFD&gt;&lt;TFD| - rho| = 1.7e-16, entanglement entropy S_A = 1.7146 = thermal entropy
+Duhamel derivative of exp(-H) along X_1: max difference from finite differences 2.7e-10
+thermofield double: norm 1.0000000000, max |Tr_A|TFD&gt;&lt;TFD| - rho| = 1.8e-16, entanglement entropy S_A = 1.7146 = thermal entropy
+figure freeenergy written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure freeenergy written
-</pre></div>
-</div>
-<img alt="../_images/d5285bd94c1214b91778f7de745619c5a24c01ed7b0fc8f6e62f26919e35603d.png" src="../_images/d5285bd94c1214b91778f7de745619c5a24c01ed7b0fc8f6e62f26919e35603d.png" />
+<img alt="../_images/550d2c70a42e4a4739860622bde56cec99e1cb8d6ad87eefeff595635a2e0916.png" src="../_images/550d2c70a42e4a4739860622bde56cec99e1cb8d6ad87eefeff595635a2e0916.png" />
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter12/rbm.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2251,23 +2253,17 @@ thermofield double: norm 1.0000000000, max |Tr_A|TFD&gt;&lt;TFD| - rho| = 1.7e-1
 
 Table 12-cd: KL(target || model) after 3000 gradient steps, lr = 0.5 (PCD: 0.2, 50 chains)
             target  n_h     exact      CD-1     CD-10       PCD    time
+ XOR (parity, n=2)    2    0.0044    0.0967    0.0228    0.0331    2.2s
+  bars and stripes    4    0.0230    0.0823    0.0531    0.4814    2.5s
+figure rbm written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span> XOR (parity, n=2)    2    0.0044    0.0967    0.0228    0.0331    1.3s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  bars and stripes    4    0.0230    0.0823    0.0531    0.4814    1.8s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure rbm written
-</pre></div>
-</div>
-<img alt="../_images/fc034c78f5ce7a5fcaf4936edcff5c7e3e6eebd4decfd53c2f04789db02bd3e0.png" src="../_images/fc034c78f5ce7a5fcaf4936edcff5c7e3e6eebd4decfd53c2f04789db02bd3e0.png" />
+<img alt="../_images/346b6bcdbbcb28f8c212d9f800ad2ff50b588aaee2684c4238f6082834091734.png" src="../_images/346b6bcdbbcb28f8c212d9f800ad2ff50b588aaee2684c4238f6082834091734.png" />
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter12/qbm.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2293,14 +2289,14 @@ Table 12-cd: KL(target || model) after 3000 gradient steps, lr = 0.5 (PCD: 0.2, 
   Z1Z2          0.202632       0.202632        0.211565
   Z1Z3          0.465294       0.465294        0.479711
 no transverse fields: max |exact - bound| = 1.1e-16
-relative-entropy gradient against finite differences: max |diff| = 6.4e-10
+relative-entropy gradient against finite differences: max |diff| = 1.0e-09
 </pre></div>
 </div>
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter12/classical_data.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2313,28 +2309,22 @@ relative-entropy gradient against finite differences: max |diff| = 6.4e-10
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Table 12-classical: NLL - entropy of the target = KL(target || model) after training with Adam
            target  n_v  n_h  steps    lr  RBM (1000 steps)   QBM, no X   QBM exact   QBM bound    time
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>              XOR    2    2    300   0.1            0.0004      0.0003      0.0002      0.0002    1.1s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span> bars and stripes    4    3    200  0.05            0.0028      0.0074      0.0082      0.0099   53.7s
+              XOR    2    2    300   0.1            0.0004      0.0003      0.0002      0.0002    0.9s
+ bars and stripes    4    3    200  0.05            0.0028      0.0074      0.0082      0.0099   60.1s
 
 XOR, model trained with the exact gradient: transverse fields [ 0.    -0.     0.018  0.   ] (qubits 0-3)
 KL against a common transverse field Gamma: 0.0002 at Gamma = 0, 0.0002 at Gamma = 0.00, 0.1085 at Gamma = 2
 visible state of the trained XOR model: diagonal [4.999e-01 1.000e-04 1.000e-04 4.999e-01], sum of |off-diagonal| elements 0.0000
 bound-trained model: transverse fields [-0.    -0.     0.017 -0.   ], visible diagonal [4.999e-01 1.000e-04 1.000e-04 4.999e-01]
+figure classical written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure classical written
-</pre></div>
-</div>
-<img alt="../_images/f29981fbae76c7e71c77addecb54fee76c701cf3b8a35d93bafad294294ab1c2.png" src="../_images/f29981fbae76c7e71c77addecb54fee76c701cf3b8a35d93bafad294294ab1c2.png" />
+<img alt="../_images/c0c7c0eca1d73818f8ebd8f548f242bb46ac81c5858b4b9aa8b1092688532479.png" src="../_images/c0c7c0eca1d73818f8ebd8f548f242bb46ac81c5858b4b9aa8b1092688532479.png" />
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter12/quantum_data.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2355,28 +2345,22 @@ bound-trained model: transverse fields [-0.    -0.     0.017 -0.   ], visible di
     X2   -0.0042   -0.0042
   Z0Z1   -0.4988   -0.4988
   Z1Z2    0.1189    0.1189
-relative entropy 1.1288 -&gt; 0.00e+00, fidelity 1.00000000, max |theta - theta*| = 1.6e-09 (0.1 s)
+relative entropy 1.1288 -&gt; 4.40e-16, fidelity 1.00000000, max |theta - theta*| = 1.6e-09 (0.1 s)
 
 XXZ-chain target (tilted field, next-nearest-neighbour Z Z), beta = 1.0: three model families, 400 Adam steps
                  model    P  S(rho_t||rho)   fidelity  diagonal KL
     Z + ZZ (classical)    5        0.94102   0.539826      0.07516
+            Z + X + ZZ    8        0.86078   0.571801      0.07575
+  Z + X + ZZ + XX + YY   12        0.02033   0.990646      0.01294
+figure quantumdata written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>            Z + X + ZZ    8        0.86078   0.571801      0.07575
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  Z + X + ZZ + XX + YY   12        0.02033   0.990646      0.01294
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure quantumdata written
-</pre></div>
-</div>
-<img alt="../_images/c0206ec0e051c813842ae6857555c9eddd63fa130f0eb56204738feb7e757423.png" src="../_images/c0206ec0e051c813842ae6857555c9eddd63fa130f0eb56204738feb7e757423.png" />
+<img alt="../_images/2f33eb068d025d904ba2e37023ddfbc95de10a96e527bb5f4708c0e829dd7987.png" src="../_images/2f33eb068d025d904ba2e37023ddfbc95de10a96e527bb5f4708c0e829dd7987.png" />
 </div>
 </div>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">runpy</span><span class="o">,</span> <span class="nn">time</span>
 <span class="kn">from</span> <span class="nn">IPython.display</span> <span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 <span class="n">runpy</span><span class="o">.</span><span class="n">run_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span> <span class="o">/</span> <span class="s1">&#39;BookPrograms&#39;</span> <span class="o">/</span> <span class="s1">&#39;chapter12/vqt.py&#39;</span><span class="p">),</span> <span class="n">run_name</span><span class="o">=</span><span class="s1">&#39;__main__&#39;</span><span class="p">)</span>
@@ -2387,52 +2371,26 @@ XXZ-chain target (tilted field, next-nearest-neighbour Z Z), beta = 1.0: three m
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>free-energy gradient against finite differences: max |diff| = 3.2e-10
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>free-energy gradient against finite differences: max |diff| = 3.4e-10
 
 Table 12-vqt: variational Gibbs states of the transverse-field Ising chain, n = 3, h = 1 (300 Adam steps, lr 0.05)
  beta   latent   L    P    F_exact      F_vqt  F - F_exact   fidelity   S_vqt  S_exact   time
+  1.0  product   1    9   -3.94419   -3.68842     2.56e-01   0.857190   0.678    0.995   0.2s
+  1.0  product   2   15   -3.94419   -3.85558     8.86e-02   0.954488   0.845    0.995   0.4s
+  1.0  product   3   21   -3.94419   -3.86777     7.64e-02   0.967747   0.887    0.995   0.5s
+  1.0     full   1   14   -3.94419   -3.75879     1.85e-01   0.911664   0.858    0.995   0.2s
+  1.0     full   2   20   -3.94419   -3.88883     5.54e-02   0.976643   0.918    0.995   0.4s
+  1.0     full   3   26   -3.94419   -3.91320     3.10e-02   0.986600   0.948    0.995   0.6s
+  3.0  product   1    9   -3.51647   -3.46439     5.21e-02   0.947448   0.104    0.245   0.2s
+  3.0  product   2   15   -3.51647   -3.47404     4.24e-02   0.955470   0.116    0.245   0.4s
+  3.0  product   3   21   -3.51647   -3.48592     3.05e-02   0.971999   0.185    0.245   0.6s
+  3.0     full   1   14   -3.51647   -3.48258     3.39e-02   0.958353   0.074    0.245   0.2s
+  3.0     full   2   20   -3.51647   -3.50346     1.30e-02   0.990986   0.196    0.245   0.3s
+  3.0     full   3   26   -3.51647   -3.50758     8.89e-03   0.995714   0.236    0.245   0.5s
+figure vqt written
 </pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  1.0  product   1    9   -3.94419   -3.68842     2.56e-01   0.857190   0.678    0.995   0.3s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  1.0  product   2   15   -3.94419   -3.85558     8.86e-02   0.954488   0.845    0.995   0.6s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  1.0  product   3   21   -3.94419   -3.86777     7.64e-02   0.967747   0.887    0.995   0.8s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  1.0     full   1   14   -3.94419   -3.75879     1.85e-01   0.911664   0.858    0.995   0.3s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  1.0     full   2   20   -3.94419   -3.88883     5.54e-02   0.976643   0.918    0.995   0.6s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  1.0     full   3   26   -3.94419   -3.91320     3.10e-02   0.986600   0.948    0.995   0.7s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  3.0  product   1    9   -3.51647   -3.46439     5.21e-02   0.947448   0.104    0.245   0.3s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  3.0  product   2   15   -3.51647   -3.47405     4.24e-02   0.955472   0.116    0.245   0.6s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  3.0  product   3   21   -3.51647   -3.48592     3.05e-02   0.971999   0.185    0.245   0.8s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  3.0     full   1   14   -3.51647   -3.48258     3.39e-02   0.958353   0.074    0.245   0.3s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  3.0     full   2   20   -3.51647   -3.50346     1.30e-02   0.990986   0.196    0.245   0.5s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>  3.0     full   3   26   -3.51647   -3.50758     8.89e-03   0.995714   0.236    0.245   0.8s
-</pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>figure vqt written
-</pre></div>
-</div>
-<img alt="../_images/de877def622ddf2f90c44c0812ba17b04b9f25d5d68af7f6259de54a1a9f8d88.png" src="../_images/de877def622ddf2f90c44c0812ba17b04b9f25d5d68af7f6259de54a1a9f8d88.png" />
+<img alt="../_images/6a0486c4325fe1d33ce1267f7760787fde32ca97439b54335a6790e019d6ab82.png" src="../_images/6a0486c4325fe1d33ce1267f7760787fde32ca97439b54335a6790e019d6ab82.png" />
 </div>
 </div>
 </section>

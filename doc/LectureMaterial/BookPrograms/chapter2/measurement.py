@@ -28,7 +28,8 @@ def measure_qubit(psi, qubit, rng=None, outcome=None):
     if (not isinstance(qubit, (int, np.integer))
             or not 0 <= qubit < n):
         raise ValueError("Invalid qubit index")
-    if not np.all(np.isfinite(psi)) or not np.isclose(np.vdot(psi, psi), 1):
+    if not np.all(np.isfinite(psi)) or not np.isclose(
+            np.vdot(psi, psi), 1, rtol=0, atol=1e-10):
         raise ValueError("Expected a normalized finite state")
     tensor = psi.reshape((2,) * n).copy()
     axes = tuple(a for a in range(n) if a != qubit)
@@ -57,8 +58,19 @@ def projectors(n_qubits, qubit):
 def born_rule(psi, P):
     """p = <psi|P|psi> and the collapsed state P|psi>/sqrt(p)."""
     p = float(np.real(np.vdot(psi, P @ psi)))
-    post = P @ psi / np.sqrt(p) if p > 1e-15 else None
+    post = P @ psi / np.sqrt(p) if p > 0 else None
     return p, post
+
+
+def zero_count_upper(shots, alpha=0.05):
+    """One-sided binomial upper confidence limit after zero successes.
+
+    The number of independent shots and the event are fixed in advance.
+    """
+    if (isinstance(shots, bool) or not isinstance(shots, (int, np.integer))
+            or shots < 1 or not 0 < alpha < 1):
+        raise ValueError("Use positive integer shots and 0 < alpha < 1")
+    return -np.expm1(np.log(alpha) / shots)
 
 
 def shots_experiment(psi, shots_list, rng):
@@ -134,6 +146,15 @@ if __name__ == "__main__":
     # For an eigenvalue +/-1 observable, Var(mean) = (1 - <P>**2)/N.
     mean_z = np.vdot(psi, G.Z @ psi).real
     assert np.isclose(1 - mean_z ** 2, 4 * 0.3 * 0.7)
+
+    # Zero successes in a fixed number of independent shots.
+    upper = zero_count_upper(100)
+    assert np.isclose((1-upper)**100, .05)
+    n = int(np.ceil(np.log(.05) / np.log1p(-.01)))
+    assert .99**n <= .05 < .99**(n-1)
+    print(f"Zero counts in 100 shots give a one-sided 95% upper limit of {upper:.6f}")
+    print(f"At p=0.01 the probability of no hits in 100 shots is {.99**100:.6f}.")
+    print(f"At least {n} shots give a 95% chance of one or more hits.")
 
     # --- Fig. 2.shots: statistics of repeated measurements
     shots = np.unique(np.logspace(0, 5, 40).astype(int))
