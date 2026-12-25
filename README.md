@@ -130,7 +130,7 @@ algorithm are also discussed. This is also a possibility during spring 2027.
   - QPE for the Ising and Heisenberg models and the choice of the input state
   - Start of the HHL algorithm for solving linear algebra problems
   - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week10/week10.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week10/week10.ipynb)
-  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, sections 5.3.3, 5.4.2, 5.6, 5.7.1 and 5.7.3, and chapter 4, sections 4.3 and 4.6
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 5, sections 5.3.3, 5.4.2, 5.6, 5.7.1 and 5.7.3, and chapter 4, sections 4.4 and 4.7
 
 ## Week 11, Thursday April 8, 2027. The HHL Algorithm and the Poisson Equation
   - The circuit of the HHL algorithm, codes and algorithms
@@ -145,7 +145,7 @@ algorithm are also discussed. This is also a possibility during spring 2027.
   - One layer solved by hand for one edge and for a ring
   - Optimization of the angles, local minima and performance, and comparison with the VQE
   - _Weekly material_ (slides, codes and the exercises of the week): [slides in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week12/week12.pdf) and [Jupyter notebook](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/WeeklySlides/week12/week12.ipynb)
-  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 10, sections 10.1-10.4, section 6.9 of chapter 6 and section 4.8 of chapter 4
+  - _Reading recommendation_: [Lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf), chapter 10, sections 10.1-10.4, section 6.9 of chapter 6 and section 4.9 of chapter 4
 
 ## Week 13, Thursday April 22, 2027. The QAOA with Applications: A First Encounter with Quantum Machine Learning
   - Gradients for the QAOA and the parameter-shift rule
