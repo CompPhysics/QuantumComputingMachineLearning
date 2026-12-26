@@ -32,3 +32,5 @@ jupyter nbconvert --to notebook --execute --inplace Notebooks/chapter2/chapter2.
 ```
 
 Keep the closing program list in the chapter synchronized with this README. Optional independent checks are in `validation/validate_update.py` in the update package.
+
+For the cut comparison, put `../chapter1` on the import path along with `../common`. The notebook does so automatically. In `two_level_system.py` the `ground_projector` method returns the full spectral projector at a crossing. `ground_weight` requires a unique ground state.

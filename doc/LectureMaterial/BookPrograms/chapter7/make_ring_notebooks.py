@@ -304,6 +304,34 @@ for a,b in zip(rows, revised):
           f"{b['cnots']/a['cnots']:5.2f}            {b['max_cnots']:9,d}")
 ''')
     add(r"""
+### Does a selected setting work on fresh trials?
+
+Here we tune a QPE repetition count on a **known test Hamiltonian**. Only the scorer uses the exact energy. Fix the original ten-bit grid and product formula. Try odd repetition counts in ascending order and stop at the first pilot fraction of at least $0.95$. Freeze that choice, including the clock origin. Evaluate it once on a separate random stream. Report the pilot expense separately from the cost of one new estimate.
+
+The Wilson interval refers to the chosen setting on fresh trials. If the test disappoints, retain that result. Choosing again on the same test data would make them part of the tuning process.
+""")
+    code('''
+pilot_seed, test_seed = np.random.SeedSequence(bench.SEED + 100).spawn(2)
+pilot, test = np.random.default_rng(pilot_seed), np.random.default_rng(test_seed)
+trials = 1000
+pilot_preps = 0
+for r in range(1, 32, 2):
+    trial = protocol.qpe(trials, pilot, repeats=r)
+    pilot_preps += trials*trial["shots"]
+    fraction = bench.hit_mask(trial["energy"], E0).mean()
+    if fraction >= bench.TARGET:
+        held = protocol.qpe(trials, test, repeats=r)
+        hits = bench.hit_mask(held["energy"], E0).sum()
+        low, high = bench.wilson(hits, trials)
+        gates = model.REF_CNOT*r + model.CONTROLLED_CNOT*held["steps"] + held["qft_cnots"]
+        print(f"Frozen repetitions {r}, pilot {fraction:.3f}, test {hits/trials:.3f}")
+        print(f"Test 95% interval [{low:.4f}, {high:.4f}], CNOTs per new estimate {gates:,}")
+        print(f"Pilot preparations {pilot_preps:,}, test preparations {r*trials:,}")
+        break
+else:
+    print(f"No pilot setting qualified in {pilot_preps:,} preparations.")
+''')
+    add(r"""
 ## Compare all four Hamiltonians
 
 Regenerate the pairing and Lipkin results as well as the other ring. Each column uses a specified protocol and the same absolute tolerance in that model's units. Comparing absolute energy errors across different Hamiltonians does not normalize their spectral widths. A measured fraction of 100% in 1,000 trials still allows future failures.

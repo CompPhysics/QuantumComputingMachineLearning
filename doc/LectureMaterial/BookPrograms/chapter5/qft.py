@@ -56,7 +56,10 @@ def R(k):
 
 
 def qft_circuit(n, swaps=True, max_k=None):
-    """The QFT circuit on n qubits (qubit 0 = most significant bit).
+    """The QFT circuit on n qubits. Wire 0 holds the most significant bit x_1.
+
+    The digits of x are numbered from 1. Python wire j carries x_{j+1}.
+
 
     For j = 0..n-1: a Hadamard on qubit j, then for every later qubit k > j a
     controlled R_{k-j+1} with control k and target j; finally the register is

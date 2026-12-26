@@ -149,6 +149,25 @@ def main():
     assert empty.stop_reason == "empty_pool"
     print("ADAPT threshold, operator-limit and empty-pool statuses passed")
 
+    # A mean cut of three is impossible as an individual outcome on the ring.
+    edges = [(0, 1), (1, 2), (2, 3), (3, 0)]
+    ring = QAOA(maxcut_hamiltonian(4, edges), 1)
+    angles = [np.pi/4, np.pi/8]
+    prob = ring.distribution(angles)
+    assert np.isclose(ring.expectation(angles), 3)
+    assert np.isclose(prob[0b0101] + prob[0b1010], 17/32)
+    assert 1 - (15/32)**3 < 0.95 < 1 - (15/32)**4
+    for bad in (True, 0, -1, 2.5):
+        rejects(lambda: ring.sample(bad, angles))
+    rejects(lambda: ring.sample(5))
+    strings = ring.sample(1000, angles, rng=17)
+    assert strings == ring.sample(1000, angles, rng=17)
+    assert len(strings) == 1000 and all(len(z) == 4 for z in strings)
+    cuts = [sum(z[i] != z[j] for i, j in edges) for z in strings]
+    assert set(cuts) == {0, 2, 4}
+    np.testing.assert_array_equal(cuts, [ring.diag[int(z, 2)] for z in strings])
+    print("Ring readout, mean and fraction optimal", np.mean(cuts), cuts.count(4)/len(cuts))
+
     # Weighted QAOA: the optimum gamma is outside [0,2*pi), so unconditional
     # wrapping changes the returned state. Return value must describe that state.
     weighted = QAOA(maxcut_hamiltonian(2, [(0, 1)], {(0, 1): 0.1}), 1)

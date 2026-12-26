@@ -22,7 +22,7 @@ normalization in the text are corrected.
 Run each program with a Python installation containing NumPy and Matplotlib.
 `validation.py` imports those same modules. Measured runtimes in the review
 environment were about 19 s for `fci.py`, 11 s for `coupledcluster.py`, 5 s for
-`hartreefock.py` and under 1 s for the remaining programs. They depend on BLAS
+`hartreefock.py` and under 1 s for the other programs in the first table. They depend on BLAS
 configuration; excessive threading can slow these small matrices substantially.
 
 ## Important conventions
@@ -42,18 +42,6 @@ configuration; excessive threading can slow these small matrices substantially.
 - For Heisenberg spins, `|0>` is up and `|1>` is down. This differs from interpreting
   `|1>` as an occupied fermionic orbital.
 
-Regenerate from `doc/Book/BookFYS5419` with:
-
-```sh
-python3 BookPrograms/tex_to_notebook.py Notebooks 3
-```
-
-Then execute from the notebook directory with Jupyter. The reviewed notebook
-contains outputs from all 17 code cells, executed sequentially in a fresh IPython
-process. The review sandbox disallowed the local sockets needed to launch an
-ordinary Jupyter kernel; execution method and cell timings are recorded in the
-notebook metadata.
-
 ## Programs of Sections 3.7 and 3.8 (from fermions to qubits; circuits and measurements)
 
 These programs come from the chapter on mapping many-body Hamiltonians to
@@ -70,8 +58,7 @@ that chapter, more than the two sections reproduce.
 
 Shared dependencies are in `../common/`. The circuit program also uses
 `../chapter3/hartreefock.py` and `../chapter3/coupledcluster.py` to recompute
-comparison energies. In the review environment, all notebook cells ran in
-seconds; BLAS thread configuration can strongly affect these small matrices.
+comparison energies.
 
 ### Conventions and limits
 
@@ -96,20 +83,48 @@ seconds; BLAS thread configuration can strongly affect these small matrices.
   benchmark, not proof of equal ansatz families or global optimization.
 - The dense educational BK mapper explicitly supports at most eight modes.
 
-From `doc/Book/BookFYS5419`, regenerate the notebook with:
+## Sections 3.9 and 3.10 · DMRG, matrix product states and circuits
+
+Start with `dmrg_mps.ipynb` in `Notebooks/chapter3`, then use
+`mpo_circuits.ipynb`. Chapters 4–7 reuse these programs for time
+evolution, phase estimation, variational optimization and filtering.
+
+| Program | What to check |
+|---|---|
+| `dmrg.py` | Two-site finite-system sweeps with local charge constraints. Compare the energy change at a fixed cap with the change when increasing the cap. |
+| `dmrg_models.py` | Four model Hamiltonians as matrix product operators. The exact small-system solver supplies independent reference values. |
+| `mps_tools.py` | Schmidt weights, compression of a known vector, canonical form and coherent preparation. Dense unitaries model ideal preparation before synthesis. |
+| `dmrg_examples.py` | Four-model comparison, twelve-spin chain and the block truncation experiment from Chapter 12. The laboratory also runs a forty-spin example without a dense state vector. |
+| `mpo_pauli.py` | Compare Pauli coefficients extracted from local tensors with those from an independent mapping. |
+| `orbital_order.py`, `order_scan.py` | Change fermionic ordering with the exchange signs and compare all 8! orders of the Hubbard ring. |
+| `line_gadgets.py`, `mpo_circuits.py` | Test nearest-neighbour circuits and count CNOTs for the same ordered evolution step. |
+
+The four-doublet Lipkin benchmark uses ε = 2, V = −1/3 and W = −1/4.
+For the autoencoder comparison, `lipkin_block()` switches to eight
+doublets with ε = 1, W = 0 and V = −1.2/7. The latter chapter denotes
+the coupling by χ, so D denotes the number of retained block states.
+For a block of four doublets the optimal rejection probabilities are
+0.00630626 for D = 2 and 0.00000115335 for D = 4. The same code reports
+the loss of a successive SVD pass and the infidelity of an energy-optimized
+MPS. These are different objectives.
+
+## Run the checks and rebuild the notebooks
+
+From `doc/Book/BookFYS5419`, run the checks with NumPy and Matplotlib.
+
+```sh
+python3 BookPrograms/chapter3/validation.py
+python3 BookPrograms/chapter3/validation_mapping.py
+python3 BookPrograms/chapter3/validate_dmrg.py
+python3 BookPrograms/chapter3/validate_mpo.py
+```
+
+The laboratory generators require `nbformat`. Regenerating the notebooks
+replaces their saved outputs. Run all cells in a fresh kernel afterwards.
+Rendering TikZ also requires `pdflatex` and either `pdftoppm` or Ghostscript.
 
 ```sh
 python3 BookPrograms/tex_to_notebook.py Notebooks 3
-```
-
-TikZ rendering requires `pdflatex` and either `pdftoppm` or Ghostscript (`gs`).
-The reviewed notebook records execution of all eleven code cells in a fresh
-IPython process with text and image outputs. A standard Jupyter kernel could
-not be launched under the session's local socket restrictions; this execution
-method is stated in notebook metadata.
-
-Run independent validation with:
-
-```sh
-python3 BookPrograms/chapter3/validation_mapping.py
+python3 BookPrograms/chapter3/make_dmrg_notebook.py > Notebooks/chapter3/dmrg_mps.ipynb
+python3 BookPrograms/chapter3/make_mpo_notebook.py > Notebooks/chapter3/mpo_circuits.ipynb
 ```

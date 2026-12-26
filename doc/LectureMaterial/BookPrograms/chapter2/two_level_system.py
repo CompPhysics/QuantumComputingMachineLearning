@@ -59,6 +59,14 @@ class TwoLevelSystem:
         radius = np.hypot(b, c)
         return np.array([a - radius, a + radius])
 
+    def ground_projector(self, lam):
+        """Spectral projector of the lowest energy, including exact degeneracy."""
+        _, b, c = self.coefficients(lam)
+        radius = np.hypot(b, c)
+        if radius == 0:
+            return G.I.copy()
+        return (G.I - (b * G.Z + c * G.X) / radius) / 2
+
     def ground_weight(self, lam):
         """Probability of |0> in the unique ground state; undefined at degeneracy."""
         _, b, c = self.coefficients(lam)
@@ -107,6 +115,18 @@ if __name__ == "__main__":
         eigvals, eigvecs = tls.eigen(coupling)
         assert np.allclose(eigvals, tls.analytic_eigenvalues(coupling))
         assert np.isclose(abs(eigvecs[0, 0]) ** 2, tls.ground_weight(coupling))
+        P = tls.ground_projector(coupling)
+        assert np.allclose(P, np.outer(eigvecs[:, 0], eigvecs[:, 0].conj()))
+
+    crossing = TwoLevelSystem(V12=0.)
+    P = crossing.ground_projector(2/3)
+    assert np.allclose(crossing.hamiltonian(2/3), 2*G.I)
+    assert np.allclose(P, G.I)
+    psi = np.array([1, 1j]) / np.sqrt(2)
+    probability = np.vdot(psi, P @ psi).real
+    assert np.isclose(probability, 1.)
+    print(f"Exact crossing with V12=0 at lambda=2/3: P(E=2)={probability:.6f}")
+
     character_crossing = -tls.E_minus / tls.V_minus
     minimum_gap = -tls.E_minus * tls.V_minus / (tls.V_minus ** 2 + tls.V_o ** 2)
     assert np.isclose(tls.ground_weight(character_crossing), 0.5)

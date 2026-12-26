@@ -15,7 +15,7 @@ from rodeo import RodeoFilter, infidelity_bound
 from uccsd_sector import UCCSDSector
 from filters_compared import PhaseEstimationFilter, dirichlet_amplitude
 from trotter_pipeline import PairingSplit
-from gate_budget import second_order, uccsd_counts
+from gate_budget import second_order, uccsd_counts, uccsd_weights
 from nucleation import (IsingNucleation, even_sector_matrix, even_states, hadamard_all, chain_modes,
                         chain_sector_gap, adiabatic_time_bound, trotter_step_bound)
 from nucleation_compared import GaussianChain, all_at_once, pairing_growth
@@ -221,6 +221,7 @@ class SolverAndCompilationChecks(unittest.TestCase):
         self.assertGreater(np.linalg.norm(evolve(.7+1.1)-U@V),1e-4)
 
     def test_gate_budget_endpoints_and_pruned_ansatz(self):
+        self.assertEqual(uccsd_weights(4), {3: 4, 4: 72, 5: 8, 6: 64, 7: 4, 8: 8})
         self.assertEqual(uccsd_counts(4),(26,160,1312))
         self.assertEqual(uccsd_counts(4,pairs_only=True),(4,32,192))
         # Count D/2, hop/2,...,hop,...,hop/2,D/2 explicitly for one step.

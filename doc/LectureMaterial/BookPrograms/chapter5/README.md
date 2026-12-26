@@ -8,6 +8,8 @@ python BookPrograms/chapter5/phase_estimation.py
 python BookPrograms/chapter5/qpe_models.py
 python BookPrograms/chapter5/hhl.py
 python BookPrograms/chapter5/validation.py
+python BookPrograms/chapter5/mps_qpe_examples.py
+python BookPrograms/chapter5/validate_mps_qpe.py
 ```
 
 Each script runs numerical assertions. Plotting scripts regenerate the figures in `BookFigures/chapter5`. The notebook is generated from the authoritative `chapter5.tex`; avoid editing its prose independently:
@@ -25,6 +27,10 @@ The generator also renders the TikZ circuits when a TeX installation and a PDF-t
 | `qpe_models.py` | One- and two-qubit examples; Lipkin, pairing, Hubbard and Heisenberg energies; Trotter budget; overlaps and spectroscopy. Histogram windows use their stated energy width. Sector diagonalization checks that the sector is invariant. |
 | `hhl.py` | Signed Hermitian linear systems, uniform/sine clocks, explicit reciprocal cutoff, exact and inexact examples, Poisson and real-frequency resolvents. |
 | `validation.py` | Independent complete-unitary and conditional-state checks, complex eigenbases, iterative superpositions, global phases under control, HHL normalization, mixed-source Poisson, complex-frequency Hermitian embedding and invalid inputs. |
+| `mps_preparation.py` | Real isometries as uniformly controlled rotations, Gray cycles, reusable bond qubits and a signed Hubbard permutation. |
+| `mps_qpe.py` | DMRG, sector projections, exact clock kernels, fixed energy windows, repetition budgets and a first-order Heisenberg simulation. |
+| `mps_qpe_examples.py` | Table 5.11, Figs. 5.11 and 5.12, and the numerical examples in Section 5.6.4. |
+| `validate_mps_qpe.py` | Independent preparation, clock, repetition and Trotter checks. |
 
 These are **classical educational simulators**, not scalable quantum solvers. Dense diagonalization constructs exact eigenvectors and propagators. HHL selects its time and inversion constant from the known spectrum; no efficient hardware implementation of those choices, the sine-window preparation or the multiplexed reciprocal rotation is claimed. Shared dependencies are `BookPrograms/common/` and the Chapter 3 modules. No Qiskit or PennyLane is used.
 
@@ -58,3 +64,66 @@ For final amplitudes `v[a,k,:]`, `run(b)` records:
 Clock labels with absolute value below `C`, including zero, receive zero success amplitude. This is a **hard spectral cutoff**, not the smooth regularization of the original HHL complexity analysis. The sine window suppresses tails but does not eliminate finite-clock errors. The efficient classical Householder application avoids a dense clock matrix; it is not a hardware gate synthesis.
 
 A non-Hermitian matrix (including `omega+i*eta-H`) is rejected. Use the Hermitian block matrix shown in Chapter 5; `validation.py` demonstrates it for a small complex-frequency resolvent. A singular matrix, zero source, invalid window, aliased time, or inadmissible `C` is rejected explicitly.
+
+## Section 5.6.4 · A DMRG input for phase estimation
+
+Use `trial(name, chi)` with `lipkin`, `pairing`, `heisenberg` or `hubbard`.
+The default `chi=None` loads a basis state directly. Cap one runs a fresh
+DMRG calculation, which can select a different determinant. Basis kets
+take only X gates in the final order. The larger caps use the real
+isometry synthesis of `mps_preparation.py`. For Hubbard, the conversion
+from site to spin order uses six adjacent fermionic exchanges. The count
+includes those 24 CNOTs. Virtual wires can be reused after preparation.
+Small differences can arise from choices of singular vectors at degeneracy.
+
+Use `inverse_probability(tr.circuit, phi)` in `mps_preparation.py` to
+reverse the preparation on a physical input `phi`. Testing zero on
+all wires measures the overlap with a single state. In Section 12.7.3
+a latent register is left free, so a whole subspace can pass the test.
+
+For a trial `tr`, `analyse(tr, m=8)` accepts the single bin nearest the exact
+sector energy. `analyse(tr, m=8, tolerance=0.1)` accepts all bins within
+0.1 of that energy. The output distinguishes
+
+- `overlap`, the initial ground-space weight,
+- `probability`, the total accepted clock probability,
+- `joint`, the ground contribution to that probability,
+- `fidelity`, their ratio after conditioning, undefined for zero acceptance,
+- `mean_runs` and `runs95`, the mean wait and the independent-trial budget
+  for at least one hit with probability at least 0.95.
+
+To move the clock origin by half a bin without changing its resolution,
+set `shift = analyse(tr)["spacing"]/2` and compare the eight-bit result with
+`analyse(tr, origin_shift=shift)`. The shift is in energy units, affects
+both phase accumulation and decoding and must leave all sector energies
+inside the signed phase interval. An empty acceptance window gives
+zero probability, infinite mean wait and undefined fidelity.
+
+The known energy and projector are benchmark information. For the exact
+clock experiments, the non-preparation CNOT cost is a variable in a
+sensitivity analysis. `heisenberg_step(tr, r, m)` instead compiles a
+first-order Pauli product for each base unitary, runs its controlled
+powers, and counts a specified implementation including the inverse QFT.
+The modal reading can differ from the desired bin. Counts assume ideal
+gates, unrestricted connectivity and no fusion between rotations. No
+noise, routing, classical optimization, hardware execution or error
+correction is included.
+
+To obtain the four data tables and regenerate both plots, start in
+`doc/Book/BookFYS5419` and run
+
+```sh
+cd BookPrograms/chapter5
+python3 -c "import mps_qpe_examples as e; e.main('../../results')"
+```
+
+The files `mps_qpe_inputs.csv`, `mps_qpe_clocks.csv`, `mps_qpe_costs.csv`
+and `mps_qpe_trotter.csv` contain the eight-bit results, clock and
+acceptance scans, CNOT comparisons, and Trotterized Heisenberg examples.
+An empty window is marked with zero probability, infinite mean wait and
+undefined conditional fidelity. To regenerate the separate lab, run from
+`doc/Book/BookFYS5419` and execute all cells in order.
+
+```sh
+python3 BookPrograms/chapter5/make_mps_qpe_notebook.py > Notebooks/chapter5/mps_qpe.ipynb
+```

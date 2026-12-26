@@ -26,6 +26,14 @@ def state(phi):
     return np.array([0., 1., np.exp(1j*phi), 0.]) / sqrt(2)
 
 
+def retained_weights(delta):
+    """Best rank-one weights across the spin cut and the pair/label cut."""
+    spins = state(0).reshape(2, 2)
+    family = np.column_stack((state(0), state(delta))) / sqrt(2)
+    return tuple(float(np.linalg.svd(a, compute_uv=False)[0]**2)
+                 for a in (spins, family))
+
+
 def expectation(psi, op):
     return np.vdot(psi, op @ psi).real
 
@@ -65,6 +73,11 @@ def main():
     for label, size in dimensions().items():
         print(f"{label:15s} {size:25,d} states")
     assert np.allclose(abs(state(0.))**2, abs(state(np.pi))**2)
+    print("phase difference    spin | spin    pair | label")
+    for delta in (0., np.pi/2, np.pi):
+        spin, family = retained_weights(delta)
+        print(f"{delta:16.6f}    {spin:.6f}       {family:.6f}")
+        np.testing.assert_allclose([spin, family], [.5, .5*(1 + abs(np.cos(delta/2)))])
     print(f"\nSeed {SEED}, {TRIALS:,} experiments per row")
     print("   c  shots    E        sd(E)  observed     P(wrong sign)  observed")
     rng = np.random.default_rng(SEED)

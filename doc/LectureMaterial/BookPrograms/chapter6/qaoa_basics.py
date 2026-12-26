@@ -131,6 +131,21 @@ class QAOA:
     def distribution(self, params=None):
         return np.abs(self.state(self.params if params is None else params)) ** 2
 
+    def sample(self, shots, params=None, rng=None):
+        """Draw independent bit strings at fixed angles, with wire 0 leftmost.
+
+        Supply a seed or NumPy generator for reproducibility. If params is
+        omitted, use the angles from optimize(). This is ideal readout.
+        """
+        if (isinstance(shots, (bool, np.bool_))
+                or not isinstance(shots, (int, np.integer)) or shots < 1):
+            raise ValueError("shots must be a positive integer")
+        if params is None and not hasattr(self, "params"):
+            raise ValueError("Supply angles or run optimize() before sampling")
+        prob = self.distribution(params)
+        draws = np.random.default_rng(rng).choice(len(prob), size=shots, p=prob)
+        return [format(z, f"0{self.n}b") for z in draws]
+
 
 if __name__ == "__main__":
     np.set_printoptions(precision=6, suppress=True, linewidth=120)
@@ -167,6 +182,16 @@ if __name__ == "__main__":
     gb, F = q1.optimize()
     print(f"  optimum F = {F:.6f} at gamma = {gb[0]:.4f}, beta = {gb[1]:.4f} (the cut of one edge is 1: the single edge is solved exactly at p = 1)")
     assert abs(F - 1) < 1e-8
+
+    ring = QAOA(maxcut_hamiltonian(4, [(0, 1), (1, 2), (2, 3), (3, 0)]), 1)
+    angles = [np.pi/4, np.pi/8]
+    prob = ring.distribution(angles)
+    mass = [prob[ring.diag == k].sum() for k in (0, 2, 4)]
+    np.testing.assert_allclose(mass, np.array([1, 14, 17])/32)
+    print("\n=== Readout of the four-vertex ring at fixed angles")
+    print("P(C=0), P(C=2), P(C=4)", np.array(mass))
+    cuts = np.array([ring.diag[int(z, 2)] for z in ring.sample(1000, angles, rng=17)])
+    print("1000 shots, mean and fraction optimal", cuts.mean(), np.mean(cuts == 4))
 
     # ------------------------------------------------ the four-vertex ring and a six-vertex graph (Table 6.qaoa)
     graphs = {"ring $C_4$": (4, [(0, 1), (1, 2), (2, 3), (3, 0)]),

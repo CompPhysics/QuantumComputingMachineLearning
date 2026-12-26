@@ -23,6 +23,7 @@ import sys, pathlib
 root = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent)] + sorted(str(p) for p in root.iterdir() if p.is_dir())
 
+from collections import Counter
 import itertools
 import math
 import numpy as np
@@ -64,6 +65,14 @@ def uccsd_pool(k, N):
     doubles = [((i, j), (a, b)) for i, j in itertools.combinations(occ, 2)
                for a, b in itertools.combinations(virt, 2) if i % 2 + j % 2 == a % 2 + b % 2]
     return singles + doubles
+
+
+def uccsd_weights(k, N=4):
+    """Count Pauli rotations by weight before pruning zero-angle gates."""
+    histogram = Counter()
+    for occ, virt in uccsd_pool(k, N):
+        histogram.update(excitation_strings(2 * k, occ, virt).weights())
+    return dict(sorted(histogram.items()))
 
 
 def uccsd_counts(k, N=4, pairs_only=False):
@@ -119,7 +128,12 @@ if __name__ == "__main__":
         po, pr, pc = uccsd_counts(k, pairs_only=True)
         print(f"  {k}   {o:6d}   {r:8d}   {c:6d}                         {po:6d}   {pc:6d}")
         if k == 3: assert (o, r, c) == (8, 40, 272)
-        if k == 4: assert (o, r, c) == (26, 160, 1312)
+        if k == 4:
+            counts = uccsd_weights(k)
+            print("  rotations by Pauli weight:", counts)
+            assert (o, r, c) == (26, 160, 1312)
+            assert sum(counts.values()) == r
+            assert sum(2*(w-1)*n for w, n in counts.items()) == c
 
     # ---- one Trotter step of the pairing Hamiltonian
     print("\nOne first-order Trotter step of the pairing Hamiltonian: CNOTs plain / controlled")

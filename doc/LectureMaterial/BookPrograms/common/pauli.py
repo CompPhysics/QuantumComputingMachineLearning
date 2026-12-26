@@ -46,7 +46,7 @@ def strings_commute(a, b):
 
 def strings_qubitwise_commute(a, b):
     """Stronger: the letters agree wherever both are not I, so both strings can be
-    read off from the same single-qubit basis rotations (Sec. 3.5)."""
+    read off from the same single-qubit basis rotations (Sec. 3.8.4)."""
     return all(x == "I" or y == "I" or x == y for x, y in zip(a, b))
 
 
@@ -181,7 +181,7 @@ class PauliSum:
 
     def apply(self, psi):
         """H psi without forming the matrix: each string acts factor by factor on
-        the tensor of amplitudes, O(w 2^n) per weight-w string (Sec. 3.2)."""
+        the tensor of amplitudes, O(w 2^n) per weight-w string (Sec. 3.7.1)."""
         psi = np.asarray(psi, dtype=complex).reshape((2,) * self.n)
         out = np.zeros_like(psi)
         for k, c in self.terms.items():
@@ -194,7 +194,7 @@ class PauliSum:
 
     def commutator_bound(self):
         """sum_{a<b} |h_a h_b| ||[P_a, P_b]|| = 2 sum over anticommuting pairs of |h_a h_b|,
-        the quantity that bounds the first-order Trotter error (Sec. 3.5)."""
+        the quantity that bounds the first-order Trotter error (Sec. 3.8.2)."""
         keys = list(self.terms)
         total = 0.0
         for i, a in enumerate(keys):
@@ -214,7 +214,7 @@ class PauliSum:
     def commuting_groups(self, qubitwise=True):
         """Greedy partition of the strings into sets that commute pairwise;
         with qubitwise=True each set can be measured after one layer of
-        single-qubit basis rotations (Sec. 3.5)."""
+        single-qubit basis rotations (Sec. 3.8.4)."""
         test = strings_qubitwise_commute if qubitwise else strings_commute
         groups = []
         for k in sorted(self.terms, key=lambda s: -weight(s)):

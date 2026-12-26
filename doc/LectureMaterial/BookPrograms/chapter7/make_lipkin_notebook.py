@@ -214,13 +214,17 @@ Each bond preserves parity. The full ramp Hamiltonian also preserves total spin.
 code('''
 odd = np.array([bin(j).count("1") % 2 == 1 for j in range(16)])
 print(f"Initial probability outside the symmetric even block for growth = {dyn.leakage(dyn.seed()):.7f}")
-print("Path    slices   energy excess    odd parity   outside block")
+print("Path    slices   energy excess    odd parity   outside block   previous/current leakage")
 for name, prepare in [("Ramp", dyn.ramp), ("Growth", dyn.growth)]:
+    previous = None
     for steps in (20, 40, 80, 160, 320):
         state = prepare(5., steps)
         excess = np.vdot(state, H @ state).real - E0
         odd_prob = np.sum(abs(state[odd])**2)
-        print(f"{name:7s} {steps:5d}    {excess:12.8f}    {odd_prob:.2e}     {dyn.leakage(state):.3e}")
+        leakage = dyn.leakage(state)
+        ratio = previous/leakage if previous is not None and leakage > 0 else np.nan
+        print(f"{name:7s} {steps:5d}    {excess:12.8f}    {odd_prob:.2e}     {leakage:.3e}      {ratio:8.2f}")
+        previous = leakage
         assert odd_prob < 1e-14 and excess > -1e-12
 ''')
 
@@ -255,8 +259,10 @@ Finally impose a limit of 10,000 CNOTs per circuit. Which methods meet both cons
 
 code('''
 half = lab.score(lab.run(seed=lab.SEED + 17, readout=lab.READOUT//2))
+print("Half budget, seed", lab.SEED + 17, "shots per final basis", lab.READOUT//2)
 print("Method    full hits   half hits    95% interval at half budget   half-budget preparations")
 for a, b in zip(rows[3:], half[3:]):
+    assert a["shots"] - b["shots"] == 3*(lab.READOUT - lab.READOUT//2)
     print(f"{a['method']:8s}    {a['hits']:4d}        {b['hits']:4d}        "
           f"[{b['low']:.4f}, {b['high']:.4f}]                {b['shots']:,.0f}")
 cap = 10_000

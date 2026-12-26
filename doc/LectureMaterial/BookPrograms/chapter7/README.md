@@ -76,3 +76,26 @@ python3 -m unittest discover -s . -p 'validate_*.py'
 ```
 
 `results/four_model_results.csv` includes the seeds, hit counts, intervals, estimator errors, preparations and gate estimates. The initial and revised budgets are different experiments. The estimates assume ideal gates and omit hardware routing. See [the laboratory guide](../../Notebooks/chapter7/README.md) to rebuild the four notebooks independently.
+
+The ring laboratories use separate random streams for selecting the QPE shot count on pilot trials and scoring it on fresh trials. `gate_budget.py` reports the full distribution of UCCSD Pauli weights before pruning.
+
+## Section 7.7.8 · DMRG inputs for refinement, nucleation and rodeo
+
+From `doc/Book/BookFYS5419` or from the extracted package root, run
+
+```sh
+python3 BookPrograms/chapter7/validate_mps_rodeo.py
+python3 BookPrograms/chapter7/mps_rodeo_examples.py --csv results
+```
+
+The example program writes two figures into `BookFigures/chapter7` and, if requested, six CSV tables into the directory specified by `--csv`.
+
+- `mps_paths.py` builds DMRG inputs with the Chapter 3 solver and uses Chapter 5 state preparation. The Chapter 6 VQE controls reuse one set of optimized parameters after training. `Paths(name, chi)` fixes the decoupled and projected Hamiltonians while changing the old block. The added dimer is always solved at full cap. Pairing uses two pairs on three levels and an empty fourth level. `Paths.evolve("refine")` and `Paths.evolve("grow")` default to T=5 and 40 midpoint slices. Use `exact=True` to remove splitting error within a slice. These exact exponentials are unpriced.
+- `mps_projector.py` implements one exponential of the projected coarse operator, using real Gray-code loaders, a diagonal phase and their inverses. All coarse columns count, including zero coefficients. The controlled evolution always retains the absolute energy origin. Only the uncontrolled preparation may omit a global phase.
+- `mps_filter.py` averages ancilla-zero branches before normalization and samples independent attempts. Times are signed uniform grid multiples of 1/8 with magnitude indices 1 through 32. This experiment is distinct from the Gaussian calculations in `rodeo.py`.
+- `mps_rodeo.py` selects the first length from 0 through 100 meeting the 0.9999 conditional ground-weight target. A miss returns `None` in `first_hit` and `reached=False` in the summary. Misses in the summary are evaluated at the limit. The default is two symmetric substeps per grid interval. With `r=0` use the exact propagator on the same grid, with unpriced CNOTs for nonzero cycles.
+- `mps_rodeo.hubbard_dimer_costs()` independently constructs the growth states of Sections 7.5.5 and 7.7.8 and compares them up to phase. The six-CNOT dimer circuit saves 338 CNOTs on every attempt. Divide by the eight-cycle acceptance to find the saving per accepted copy.
+- `validate_mps_rodeo.py` performs 16 checks including direct enumeration of short histories, signed permutations, the physical projector circuit and a seven-CNOT Hubbard symmetry control.
+- `make_mps_rodeo_notebook.py` writes the focused lab to stdout. From `doc/Book/BookFYS5419` run `python3 BookPrograms/chapter7/make_mps_rodeo_notebook.py > Notebooks/chapter7/mps_rodeo.ipynb` and execute all cells.
+
+The CNOT prices assume ideal gates, unrestricted connectivity and immediate restart. The classical calculation, variational training, search for a resonance, final measurement, routing and reset time are separate. Exact diagonalization sets the benchmark resonance and scores accepted states. The tiny projected reference circuit also uses the coarse eigensystem. The data include a detuned experiment with the DMRG energy. Computational basis ordering and phase conventions agree with the four Chapter 7 energy laboratories.

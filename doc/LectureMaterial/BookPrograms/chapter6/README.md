@@ -33,3 +33,22 @@ Use these commands from `doc/LectureMaterial` of the course repository (`doc/Boo
 - The independent validation covers the shared-angle bug, complex-phase sign, state tangents, product-marginal identity, covariance cancellation, safe compilation, Hubbard degeneracies, Lipkin parity, ADAPT statuses and a weighted QAOA optimum outside the unweighted angle period.
 
 The notebook is generated from the chapter and these programs, not maintained independently. See `Notebooks/chapter6/README.md` for regeneration and execution details.
+
+Use `QAOA.sample` in `qaoa_basics.py` to sample the four-vertex MaxCut ring at fixed angles. The average cut is 3 and an optimal cut occurs with probability 17/32. Chapter 10 uses its own `qaoa.py` and the energy-minimization convention.
+
+## Section 6.7.4 · DMRG and VQE
+
+Run from `doc/Book/BookFYS5419` in the full repository or from the directory containing BookPrograms.
+
+```sh
+python3 BookPrograms/chapter6/validate_mps_vqe.py
+python3 BookPrograms/chapter6/mps_vqe_examples.py --csv results
+```
+
+- `mps_vqe.py` uses the two-site DMRG solver and the fermionic permutation and rotation circuits from Chapter 3, together with the compiled MPS inputs from Chapter 5. `Correction(trial("pairing", 2), reverse=True)` reverses the layer in both simulators. `Correction(trial("lipkin"), extended=True)` adds the conditional generator. Independent angle shifts handle the two positive generator gaps.
+- `mps_vqe_examples.py` runs the zero-angle one-layer comparison, perturbed starts, Lipkin bounds and sampled optimization. It regenerates both Section 6.7.4 figures. The optional output directory receives six CSV tables for classical DMRG, paired VQE runs, accepted iterates, depth and starting-angle scans, the Lipkin extension and finite-shot SPSA.
+- `vqe_readout.py` samples one shared score per qubit-wise commuting setting and includes covariances in the predicted variance. The scalar identity shift has zero measurement cost.
+- `validate_mps_vqe.py` checks full-register gates, signed site order, sector and bond leakage, derivatives, evaluation counts, grouped readout, SPSA accounting and the independent Lipkin bound.
+- `make_mps_vqe_notebook.py` generates the focused laboratory on standard output with `nbformat`. From `doc/Book/BookFYS5419` run `python3 BookPrograms/chapter6/make_mps_vqe_notebook.py > Notebooks/chapter6/mps_vqe.ipynb` and then execute all cells.
+
+The matched runs use one fixed product or DMRG input, with every trainable angle initially zero. The optimization uses exact energies and BFGS with a gradient tolerance of 1e-7 and a 60-update limit. The separate depth scan uses up to 120 updates, eight paired seeds and a zero control. Readout precision is distinct from the 0.001 energy-error target. The sampled experiment uses 30 SPSA steps, two energies per step and one final independent measurement. Its exact score is computed after training. Numerical ties in DMRG truncation, line searches and random sampling can lead to small platform-dependent differences.
