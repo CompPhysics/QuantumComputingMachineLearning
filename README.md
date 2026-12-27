@@ -8,7 +8,7 @@ participants. The lectures cover mainly quantum machine learning
 algorithms with an emphasis on variational quantum algorithms for
 NISQ-era quantum computers.  The schedule is adaptive and the lecture
 plan for the spring 2027 (see below) follows the plan from the spring
-2026 and reflects the choices which can be made.
+2026 and reflects the choices which can be made. Please feel free to come with suggestions.
 
 During the spring semester of 2026 we have discussed for example quantum machine learning methods such as
 quantum neural networks, quantum support vector machines, quantum Boltzmann
