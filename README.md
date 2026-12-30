@@ -3,18 +3,22 @@
 The first part of the course (project 1 and till mid march) has its
 focus on studies of quantum-mechanical many-particle systems using
 quantum computing algorithms and quantum computers. The second part
-depends on the interests and backgrounds of the
-participants. The lectures cover mainly quantum machine learning
-algorithms with an emphasis on variational quantum algorithms for
-NISQ-era quantum computers.  The schedule is adaptive and the lecture
-plan for the spring 2027 (see below) follows the plan from the spring
-2026 and reflects the choices which can be made. Please feel free to come with suggestions.
+depends on the interests and backgrounds of the participants. The
+lectures cover mainly quantum machine learning algorithms with an
+emphasis on variational quantum algorithms for NISQ-era quantum
+computers.  The schedule is adaptive and the lecture plan for the
+spring 2027 (see below) follows the plan from the spring 2026 and
+reflects the choices which can be made. Please feel free to come with
+suggestions.
 
-During the spring semester of 2026 we have discussed for example quantum machine learning methods such as
-quantum neural networks, quantum support vector machines, quantum Boltzmann
-machines and the QAOA algorithm. Fault-tolerant algorithms like
-quantum Fourier transforms, quantum phase estimation and the HHL
-algorithm are also discussed. This is also a possibility during spring 2027.
+During the spring semester of 2026 we have discussed for example
+quantum machine learning methods such as quantum neural networks,
+quantum support vector machines, quantum Boltzmann machines and the
+QAOA algorithm. Fault-tolerant algorithms like quantum Fourier
+transforms, quantum phase estimation and the HHL algorithm are also
+discussed. This is also a possibility during spring 2027. The lecture
+notes contain more examples which can be either used for self-studies
+ad own project work or for the lectures.
 
 ###  Lecture notes in PDF format, as a Jupyter-book, programs, and weekly material 
 - [Lecture notes in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf)
