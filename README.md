@@ -9,16 +9,10 @@ emphasis on variational quantum algorithms for NISQ-era quantum
 computers.  The schedule is adaptive and the lecture plan for the
 spring 2027 (see below) follows the plan from the spring 2026 and
 reflects the choices which can be made. Please feel free to come with
-suggestions.
-
-During the spring semester of 2026 we have discussed for example
-quantum machine learning methods such as quantum neural networks,
-quantum support vector machines, quantum Boltzmann machines and the
-QAOA algorithm. Fault-tolerant algorithms like quantum Fourier
-transforms, quantum phase estimation and the HHL algorithm are also
-discussed. This is also a possibility during spring 2027. The lecture
-notes contain more examples which can be either used for self-studies
-ad own project work or for the lectures.
+suggestions. The lecture notes contain more examples which can be
+either used for self-studies ad own project work or for the
+lectures. Many of these possibilities will be discussed during the
+lectures.
 
 ###  Lecture notes in PDF format, as a Jupyter-book, programs, and weekly material 
 - [Lecture notes in PDF format](https://github.com/CompPhysics/QuantumComputingMachineLearning/blob/gh-pages/doc/LectureMaterial/Lecturenotes.pdf)
@@ -26,7 +20,7 @@ ad own project work or for the lectures.
 - [Programs for each chapter of the lecture notes](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/BookPrograms)
 - [Weekly material](https://github.com/CompPhysics/QuantumComputingMachineLearning/tree/gh-pages/doc/LectureMaterial/WeeklySlides) (slides and Jupyter notebook for each week), see also schedule below
 
-### Other textbooks used:
+### Other textbooks used and mentioned:
 - Maria Schuld and Francesco Petruccione, Machine Learning with Quantum Computers, see https://link.springer.com/book/10.1007/978-3-030-83098-4
 - Wolfgang Scherer, Mathematics of Quantum Computing, see https://link.springer.com/book/10.1007/978-3-030-12358-1
 - Hidary, Quantum Computing: An Applied Approach, see https://link.springer.com/book/10.1007/978-3-030-23922-0
@@ -39,6 +33,7 @@ ad own project work or for the lectures.
 - IBM's Quantum Computer Programming: Hands-On Workshop at https://quantgates.com/learn-quantum
 - QuTip at https://github.com/qutip and https://qutip.org/
 - QisKit at https://www.ibm.com/quantum/qiskit
+- Microsoft's QDK at https://quantum.microsoft.com/en-us/tools/microsoft-quantum-development-kit
 - PySCF for traditional quantum mechanical methods at https://pyscf.org/user/install.html#how-to-install-pyscf. This library can be integrated with QisKit for quantum computing simulations.
 - Qbraid at https://www.qbraid.com
 - PennyLane at https://pennylane.ai/ (tailored to machine learning)
